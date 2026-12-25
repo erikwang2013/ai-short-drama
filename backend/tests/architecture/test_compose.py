@@ -176,7 +176,7 @@ def test_backend_env_matches_settings_and_service_hosts() -> None:
     assert "@pgbouncer:6432/" in api_env["DATABASE_URL"]
     assert "@redis:6379/" in api_env["REDIS_URL"]
     assert "@rabbitmq:5672/" in api_env["RABBITMQ_URL"]
-    assert api_env["S3_ENDPOINT"] == "http://minio:9000"
+    assert api_env["S3_ENDPOINT"] == "${S3_ENDPOINT:-http://minio:9000}"
 
 
 def test_nginx_mounts_config_file() -> None:

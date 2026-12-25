@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安装文档 · AI 短剧生产系统</title>
+<meta name="description" content="安装前提、Docker Compose 基础设施、后端迁移与种子数据、Celery worker 与 beat、前端工作台、环境变量表、目录结构与常见排障。">
+<meta name="keywords" content="安装文档,快速开始,Docker Compose,PostgreSQL 18,PgBouncer,Redis,RabbitMQ,MinIO,nginx,Celery,环境变量">
+<meta name="author" content="艾瑞可 erik">
+<meta name="theme-color" content="#0a0910">
+<link rel="canonical" href="https://package.erik.xyz/ai-short-drama/install.html">
+<link rel="alternate" hreflang="zh-CN" href="https://package.erik.xyz/ai-short-drama/install.html">
+<link rel="alternate" hreflang="en" href="https://package.erik.xyz/ai-short-drama/en/install.html">
+<link rel="alternate" hreflang="x-default" href="https://package.erik.xyz/ai-short-drama/install.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="assets/css/main.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI 短剧生产系统 · AI Short Drama Production System">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="安装文档 · AI 短剧生产系统">
+<meta property="og:description" content="安装前提、Docker Compose 基础设施、后端迁移与种子数据、Celery worker 与 beat、前端工作台、环境变量表、目录结构与常见排障。">
+<meta property="og:url" content="https://package.erik.xyz/ai-short-drama/install.html">
+<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="安装文档 · AI 短剧生产系统">
+<meta name="twitter:description" content="安装前提、Docker Compose 基础设施、后端迁移与种子数据、Celery worker 与 beat、前端工作台、环境变量表、目录结构与常见排障。">
+<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
+</head>
+<body data-page="install" data-asset-prefix="">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-header">
+  <div class="nav-bar">
+    <a class="brand" href="index.html" aria-label="AI 短剧 生产系统">
+      <img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="36" height="36">
+      <span class="brand-text"><span class="brand-name">AI 短剧</span><span class="brand-sub">生产系统</span></span>
+    </a>
+    <nav aria-label="主导航">
+      <ul class="nav-links" id="site-nav">
+        <li><a href="index.html">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html" aria-current="page">安装文档</a></li><li><a href="usage.html">使用说明</a></li>
+        <li class="nav-mobile-only"><a href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik ↗</a></li>
+        <li class="nav-mobile-only"><a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 ↗</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn nav-search" type="button" data-open-search aria-label="搜索" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-label">搜索</span><kbd>/</kbd>
+      </button>
+      <a class="icon-btn nav-erik nav-github" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener" aria-label="GitHub 仓库 — erikwang2013/ai-short-drama" title="GitHub 仓库 — erikwang2013/ai-short-drama"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.56-.29-5.25-1.28-5.25-5.71 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.42-5.27 5.7.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg><span>GitHub 仓库</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn nav-erik" href="https://erik.xyz" target="_blank" rel="noopener" aria-label="艾瑞可 erik — erik.xyz" title="艾瑞可 erik — erik.xyz"><span>艾瑞可 erik</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn lang-switch" href="en/install.html" hreflang="en" lang="en" title="Switch to English" aria-label="Switch to English">EN</a>
+      <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="打开菜单">
+        <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap page-hero-grid">
+    <div>
+      <p class="kicker">安装文档 · INSTALL</p>
+      <h1>安装与本地启动指南</h1>
+      <p class="lede">从依赖准备到本地整套服务启动：Docker Compose 基础设施、后端迁移与种子数据、Celery worker 与 beat、前端工作台，以及环境变量、目录结构与排障。</p>
+      <div class="page-meta"><span class="pill pill--amber">v1.0.0 · 2026-12-25</span><span class="pill">Docker Compose</span><span class="pill">Python 3.12+ · uv</span><span class="pill">Node · pnpm</span></div>
+    </div>
+    <div class="page-pet"><img src="assets/img/pet/pet-code.svg" alt="小剧灵在写代码" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><div class="wrap" style="padding-top:28px"><div class="callout callout--amber"><div class="callout-title">v1.0.0 安装说明：脚手架与部署已交付</div><p>v1.0.0（2026-12-25）已交付规划基线、静态官网、Docker 部署支持与后端脚手架（入口 <code>backend/app/main.py</code> 提供 <code>/healthz</code>）；业务模块、数据库迁移与前端工作台随 W1–W10 的 67 项任务逐步落地。本页给出 Phase 1 的完整命令基线，已可执行的部署与开发命令以仓库 README 与 <code>docs/deploy/docker.md</code> 为准。</p></div></div><section class="section section--flush-top" id="prerequisites" aria-labelledby="prerequisites-title"><div class="wrap"><div class="section-head">
+    <p class="kicker">前置条件 · PREREQUISITES</p>
+    <h2 id="prerequisites-title">开始之前，先准备这些依赖</h2>
+    <p class="lede">以下组件全部可在本地以 Docker Compose 或本机进程运行；规划中的本地端口只绑定 <code>127.0.0.1</code>。</p>
+  </div><div class="table-wrap"><table><caption>依赖清单</caption><thead><tr><th scope="col">组件</th><th scope="col">版本 / 要求</th><th scope="col">用途</th></tr></thead><tbody><tr><th scope="row">Docker + Docker Compose v2</th><td><code>较新稳定版</code></td><td>一键启动 PostgreSQL、PgBouncer、Redis、RabbitMQ、MinIO 与 nginx（edge / app / data 网络）。</td></tr><tr><th scope="row">PostgreSQL 18</th><td><code>18.x</code></td><td>核心存储：<code>uuidv7()</code>、RLS 行级隔离、审计月分区、GIN 索引；经 PgBouncer 事务级连接池暴露。</td></tr><tr><th scope="row">PgBouncer</th><td><code>规划内置 compose 服务</code></td><td>事务级连接池（本地对外 6432），配合 <code>SET LOCAL</code> 传递租户上下文。</td></tr><tr><th scope="row">RabbitMQ</th><td><code>3.x 管理版</code></td><td>Celery broker，承载 9 条队列。</td></tr><tr><th scope="row">Redis</th><td><code>7.x</code></td><td>缓存、限流、SSE pub/sub 与分布式锁（不承担并发配额计数）。</td></tr><tr><th scope="row">MinIO</th><td><code>S3 兼容</code></td><td>私有桶，仅内网访问；媒体经 nginx secure_link 网关分发。</td></tr><tr><th scope="row">nginx</th><td><code>稳定版</code></td><td>唯一入口：TLS、静态站点、<code>/api/v1</code> 反代与 <code>/media/{key}</code> 媒体网关（本地 8080）。</td></tr><tr><th scope="row">Python + uv</th><td><code>Python 3.12+（pyproject 要求 ≥ 3.12）</code></td><td>后端依赖管理与虚拟环境（<code>uv sync</code>）。</td></tr><tr><th scope="row">Node.js + pnpm</th><td><code>Node 20 LTS+</code></td><td>前端 Vue 3 + TypeScript 工作台（<code>pnpm</code>）。</td></tr><tr><th scope="row">操作系统</th><td><code>Linux / macOS；Windows 建议 WSL2</code></td><td>需要能运行 Docker 与 bash 脚本。</td></tr></tbody></table></div><div class="mt-4"><div class="table-wrap"><table><caption>本地端口（默认绑定 127.0.0.1）</caption><thead><tr><th scope="col">端口</th><th scope="col">服务</th></tr></thead><tbody><tr><td><code>6432</code></td><td>PostgreSQL（经 PgBouncer）</td></tr><tr><td><code>6379</code></td><td>Redis</td></tr><tr><td><code>5672</code></td><td>RabbitMQ</td></tr><tr><td><code>9000</code></td><td>MinIO S3 API</td></tr><tr><td><code>8080</code></td><td>nginx 入口</td></tr><tr><td><code>8000</code></td><td>FastAPI（仅开发直连，不对外）</td></tr></tbody></table></div></div></div></section><section class="section section-alt" id="quickstart" aria-labelledby="quickstart-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">快速开始 · QUICK START</p>
+    <h2 id="quickstart-title">九步启动本地整套服务</h2>
+    <p class="lede">以下命令在仓库根目录执行；每个代码块右上角可一键复制。</p>
+  </div>
+    <div class="steps"><div class="step" data-reveal><span class="step__num" aria-hidden="true">01</span><div class="step-body"><h3>准备仓库与环境变量</h3><p>从 GitHub 获取仓库（<a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 ↗</a>）并进入根目录，复制环境变量模板；至少修改 <code>JWT_SECRET</code>、<code>MEDIA_SIGN_SECRET</code> 与 MinIO 凭据。规划中的模板为 <code>.env.example</code>。</p><div class="code-block"><div class="code-head"><span>bash · 环境变量</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>git clone https://github.com/erikwang2013/ai-short-drama.git
+cd ai-short-drama
+cp deploy/compose/.env.example deploy/compose/.env
+<span class="c"># 编辑 deploy/compose/.env：JWT_SECRET、MEDIA_SIGN_SECRET、S3_ACCESS_KEY / S3_SECRET_KEY</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">02</span><div class="step-body"><h3>启动基础设施</h3><p>用 Compose 启动 PostgreSQL 18（经 PgBouncer 暴露 <code>127.0.0.1:6432</code>）、Redis、RabbitMQ 与 MinIO。规划中 compose 文件位于 <code>deploy/compose/docker-compose.yml</code>，网络划分为 edge / app / data。</p><div class="code-block"><div class="code-head"><span>bash · 基础设施</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d
+docker compose -f deploy/compose/docker-compose.yml ps</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">03</span><div class="step-body"><h3>安装后端依赖</h3><p>需要 Python 3.12+。依赖由 <code>pyproject.toml</code> 管理（FastAPI、SQLAlchemy 2、psycopg3、Celery、Argon2id、PyJWT 等），<code>uv sync</code> 会创建虚拟环境并安装全部依赖。</p><div class="code-block"><div class="code-head"><span>bash · 后端依赖</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>cd backend
+uv sync</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">04</span><div class="step-body"><h3>执行数据库迁移</h3><p>单头迁移（single Alembic head），包含 36 张核心表、RLS 策略与月分区审计表；可用 <code>alembic heads</code> 确认只有一个 head。</p><div class="code-block"><div class="code-head"><span>bash · 数据库迁移</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>uv run alembic upgrade head
+uv run alembic heads <span class="c">  # 应只有一个 head</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">05</span><div class="step-body"><h3>初始化模型网关种子数据</h3><p><code>seed_models.py</code> 写入 4 个 provider、4 个 model、7 条 route、4 条 price，让模型网关开箱可用；<code>seed_demo.py</code> 可选，用于生成演示租户 / 项目 / 镜头。</p><div class="code-block"><div class="code-head"><span>bash · 种子数据</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>uv run python scripts/seed_models.py
+uv run python scripts/seed_demo.py <span class="c">  # 可选：演示数据</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">06</span><div class="step-body"><h3>启动 API 服务</h3><p>开发环境直连 8000 端口；<code>/healthz</code>（存活）、<code>/readyz</code>（就绪）与 <code>/metrics</code>（指标，不对外）不带版本前缀，业务接口统一在 <code>/api/v1</code>。生产环境 app 端口不直接暴露，只由 nginx 反代。</p><div class="code-block"><div class="code-head"><span>bash · API 服务</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+<span class="c"># 另开终端验证基础端点</span>
+curl -i http://127.0.0.1:8000/healthz
+curl -i http://127.0.0.1:8000/readyz</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">07</span><div class="step-body"><h3>启动 Celery worker 与 beat</h3><p>worker 负责 9 条队列（<code>orchestration</code>、<code>llm</code>、<code>image</code>、<code>video</code>、<code>audio</code>、<code>moderation</code>、<code>check</code>、<code>render</code>、<code>media</code>），无状态、<code>acks_late</code>、可横向加副本；beat 每 10 秒触发 <code>providers.poll_jobs</code>，驱动两段式视频任务 <code>submit → poll_jobs → finalize</code>。</p><div class="code-block"><div class="code-head"><span>bash · Celery worker</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>uv run celery -A app.workers.celery_app worker -l info \
+  -Q orchestration,llm,image,video,audio,moderation,check,render,media</code></pre></div><div class="code-block"><div class="code-head"><span>bash · Celery beat（另开终端）</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>uv run celery -A app.workers.celery_app beat -l info</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">08</span><div class="step-body"><h3>启动前端工作台</h3><p><code>pnpm gen:api</code> 依据 OpenAPI 生成 TypeScript 客户端（CI 做零漂移校验）。前端通过 <code>public/config.js</code> 在运行时读取 API 地址，无需为不同环境重新构建：</p><div class="code-block"><div class="code-head"><span>bash · 前端</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>cd frontend
+pnpm install
+pnpm gen:api
+pnpm dev</code></pre></div><div class="code-block"><div class="code-head"><span>frontend/public/config.js</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>window.__APP_CONFIG__ = { API_BASE_URL: "http://127.0.0.1:8000/api/v1" };
+// 经 nginx 同源部署时改为 "/api/v1" 即可</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">09</span><div class="step-body"><h3>验证安装</h3><p>就绪检查应返回成功；后端测试用 testcontainers 启动依赖，安全套件覆盖权限矩阵、跨租户 404、RLS 连接池泄漏、限流 / 幂等 / 预扣并发等。若已启动 nginx，可访问 <code>http://127.0.0.1:8080</code> 检查统一入口。</p><div class="code-block"><div class="code-head"><span>bash · 验证</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>curl -s http://127.0.0.1:8000/readyz
+cd backend &amp;&amp; uv run pytest -q</code></pre></div></div></div></div>
+  </div>
+</section><section class="section" id="env" aria-labelledby="env-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">环境变量 · ENV</p>
+    <h2 id="env-title">后端配置（Settings）</h2>
+    <p class="lede">以下为后端 <code>Settings</code> 已定义的字段；生产环境请使用高熵随机密钥并通过密钥管理注入，<strong>不要提交真实 .env</strong>。</p>
+  </div>
+    <div class="table-wrap"><table>
+      <caption>后端 Settings 字段（backend/app/core/config.py）</caption>
+      <thead><tr><th scope="col">变量</th><th scope="col">说明</th><th scope="col">默认 / 示例</th></tr></thead>
+      <tbody><tr><th scope="row"><code>APP_ENV</code></th><td>运行环境</td><td><code>development / production</code></td></tr><tr><th scope="row"><code>DATABASE_URL</code></th><td>PostgreSQL 18 连接串（经 PgBouncer 6432，asyncpg 驱动）</td><td><code>postgresql+asyncpg://app:…@127.0.0.1:6432/ai_short_drama</code></td></tr><tr><th scope="row"><code>REDIS_URL</code></th><td>Redis：缓存、限流、SSE pub/sub、锁</td><td><code>redis://127.0.0.1:6379/0</code></td></tr><tr><th scope="row"><code>RABBITMQ_URL</code></th><td>Celery broker</td><td><code>amqp://app:…@127.0.0.1:5672//</code></td></tr><tr><th scope="row"><code>S3_ENDPOINT</code></th><td>MinIO / S3 端点（仅内网）</td><td><code>http://127.0.0.1:9000</code></td></tr><tr><th scope="row"><code>S3_ACCESS_KEY</code></th><td>S3 访问密钥</td><td><code>（必填；勿用默认值上线）</code></td></tr><tr><th scope="row"><code>S3_SECRET_KEY</code></th><td>S3 密钥</td><td><code>（必填）</code></td></tr><tr><th scope="row"><code>S3_BUCKET</code></th><td>媒体私有桶</td><td><code>ai-short-drama-media</code></td></tr><tr><th scope="row"><code>MEDIA_SIGN_SECRET</code></th><td><code>/media/{key}</code> secure_link HMAC 签名密钥（TTL ≤ 10 分钟）</td><td><code>（必填；高熵随机值）</code></td></tr><tr><th scope="row"><code>JWT_SECRET</code></th><td>访问 / 刷新令牌签名密钥</td><td><code>（必填；高熵随机值）</code></td></tr><tr><th scope="row"><code>JWT_ISSUER</code></th><td>JWT 签发者</td><td><code>ai-short-drama</code></td></tr><tr><th scope="row"><code>JWT_AUDIENCE</code></th><td>JWT 受众</td><td><code>api</code></td></tr><tr><th scope="row"><code>TRUSTED_PROXIES</code></th><td>受信任反代列表；只信任 nginx 的 X-Forwarded-For</td><td><code>（默认空）</code></td></tr></tbody>
+    </table></div>
+    <div class="pet-tip pet-tip--right"><img src="assets/img/pet/pet-think.svg" alt="小剧灵在思考" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>小剧灵：</b>模型供应商密钥不属于 <code>Settings</code>：平台凭据通过 env / KMS 引用，租户 BYOK 以 AES-256-GCM 密文存于 <code>provider_credential</code>，只写不读、仅内存解密。</div></div>
+  </div>
+</section><section class="section section-alt" id="structure" aria-labelledby="structure-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">目录结构 · STRUCTURE</p>
+    <h2 id="structure-title">规划中的仓库结构</h2>
+    <p class="lede">Phase 1 落地后以实际仓库为准；本静态站点位于 <code>site/</code>，可独立部署。</p>
+  </div>
+    <div class="code-block"><div class="code-head"><span>ai-short-drama/</span><button class="copy-btn" type="button" data-i18n="copy">复制</button></div><pre><code>ai-short-drama/
+├── README.md
+├── docs/                   <span class="c">  # PRD、架构、模式配置、模型网关、API、范围冻结、ADRs</span>
+├── backend/
+│   ├── pyproject.toml      <span class="c">  # Python 3.12+ / uv</span>
+│   ├── alembic/            <span class="c">  # 数据库迁移（单头）</span>
+│   ├── app/
+│   │   ├── main.py         <span class="c">  # create_app()</span>
+│   │   ├── core/           <span class="c">  # 配置、鉴权、中间件、错误体</span>
+│   │   ├── modules/        <span class="c">  # 14 个业务模块（auth … audit）</span>
+│   │   └── workers/        <span class="c">  # Celery 应用与 9 条队列任务</span>
+│   └── scripts/
+│       ├── seed_models.py  <span class="c">  # 模型网关种子（4 provider / 4 model / 7 route / 4 price）</span>
+│       └── seed_demo.py    <span class="c">  # 演示数据</span>
+├── frontend/
+│   ├── public/config.js    <span class="c">  # 运行时配置 window.__APP_CONFIG__</span>
+│   └── src/                <span class="c">  # Vue 3 + TypeScript + Naive UI</span>
+├── deploy/
+│   └── compose/docker-compose.yml <span class="c">  # edge / app / data 网络</span>
+└── site/                   <span class="c">  # 本静态站点（纯静态、无构建步骤）</span></code></pre></div>
+    <p class="mt-2" style="color:var(--dim);font-size:.88rem">目录结构为规划基线（docs/architecture-readiness.md、backend/pyproject.toml、deploy 约定），非当前仓库快照。</p>
+  </div>
+</section><section class="section" id="troubleshooting" aria-labelledby="troubleshooting-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">排障 · TROUBLESHOOTING</p>
+    <h2 id="troubleshooting-title">常见问题与排查顺序</h2>
+    <p class="lede">先看容器状态与日志，再检查 <code>.env</code> 与端口占用；下面是最容易遇到的几类问题。</p>
+  </div>
+    <div class="faq"><details><summary>端口被占用（6432 / 6379 / 5672 / 9000 / 8080 / 8000）</summary><div class="faq-body"><p>用 <code>docker compose -f deploy/compose/docker-compose.yml ps</code> 查看容器状态，<code>ss -ltnp</code> 找到占用进程。规划中所有本地端口只绑定 <code>127.0.0.1</code>，可在 compose 覆盖文件中调整宿主机端口映射。</p></div></details><details><summary>数据库迁移失败，或出现多个 Alembic head</summary><div class="faq-body"><p>先运行 <code>uv run alembic heads</code> 确认只有一个 head；检查 <code>DATABASE_URL</code> 是否指向 PgBouncer 的 6432 端口并使用 <code>postgresql+asyncpg://</code> 驱动。迁移前确认 PostgreSQL 容器已就绪（<code>pg_isready</code>）。</p></div></details><details><summary>Celery worker 启动了但不消费任务</summary><div class="faq-body"><p>确认 RabbitMQ 已启动、<code>RABBITMQ_URL</code> 正确，并检查 worker 的 <code>-Q</code> 参数是否覆盖全部 9 条队列；视频任务还需要 beat 进程每 10 秒触发 <code>providers.poll_jobs</code>。</p></div></details><details><summary>视频任务长时间停在处理中</summary><div class="faq-body"><p>视频是两段式任务：<code>video.submit → providers.poll_jobs（beat 10s）→ video.finalize</code>。依次确认 beat 在运行、供应商凭据有效、供应商侧任务已返回成功状态；worker 不会 sleep 等长任务，缺 beat 就会一直不推进。</p></div></details><details><summary>访问 /media/… 返回 403 或链接失效</summary><div class="faq-body"><p>媒体链接由 nginx secure_link 校验 HMAC 与过期时间（TTL ≤ 10 分钟）。确认 nginx 与后端使用同一个 <code>MEDIA_SIGN_SECRET</code>、服务器时间同步，并在过期前重新获取签名链接。</p></div></details><details><summary>前端请求 API 返回 404 或跨域错误</summary><div class="faq-body"><p>检查 <code>frontend/public/config.js</code> 中的 <code>API_BASE_URL</code>：本地直连后端用 <code>http://127.0.0.1:8000/api/v1</code>；经 nginx 同源部署改为 <code>/api/v1</code>。业务接口一定带 <code>/api/v1</code> 前缀，<code>/healthz</code> 等基础端点除外。</p></div></details><details><summary>模型路由为空 / 没有可用模型</summary><div class="faq-body"><p>运行 <code>uv run python scripts/seed_models.py</code> 写入种子数据（4 provider / 4 model / 7 route / 4 price），并确认供应商凭据已配置在 <code>provider_credential</code> 或环境变量中。</p></div></details></div>
+  </div>
+</section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
+  <div>
+    <h2>服务起来了？接着走一遍完整生产流程</h2>
+    <p>使用说明覆盖从建项目到导出成片的七步流程、模式差异、角色权限、计费预扣与 API 版本化约定。</p>
+  </div>
+  <div class="cta-actions"><a class="btn btn-primary" href="usage.html">阅读使用说明 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="roadmap.html">查看功能迭代</a></div>
+  <img class="cta-pet" src="assets/img/pet/pet-run.svg" alt="小剧灵在奔跑" width="108" height="108" loading="lazy" decoding="async">
+</div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <div class="footer-brand"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="32" height="32" loading="lazy" decoding="async"><span>AI 短剧生产系统</span></div>
+        <p>短剧生产状态管理系统：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多模型网关与安全合规基线默认开启。</p>
+        <a class="footer-erik" href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="footer-erik" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      </div>
+      <div class="footer-col">
+        <h4>站点</h4>
+        <ul><li><a href="index.html">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li></ul>
+      </div>
+      <div class="footer-col">
+        <h4>文档与专题</h4>
+        <ul><li><a href="install.html#prerequisites">安装前置条件</a></li><li><a href="install.html#quickstart">快速开始</a></li><li><a href="usage.html#workflow">生产流程总览</a></li><li><a href="usage.html#api">API 版本化</a></li><li><a href="about.html#architecture">系统架构</a></li><li><a href="README.project.md">参考 README</a></li></ul>
+      </div>
+      <div class="footer-col footer-donate">
+        <h4>支持项目</h4>
+        <button class="btn btn-donate" type="button" data-open-donate aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>赞赏支持</span></button>
+        <p>如果这个项目对你有帮助，欢迎请作者喝杯咖啡。你的支持会让小剧灵跑得更快。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.0.0</div>
+      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
+    </div>
+  </div>
+</footer>
+<div class="modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog" role="document">
+    <div class="modal__head">
+      <div><h2 id="search-title">搜索站点</h2><p>搜索功能、文档、API 与常见问题</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="关闭搜索" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+    <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></span></div>
+    <ul class="search-results" id="search-results" aria-label="搜索结果"></ul>
+    <div class="search-foot"><span>站内搜索 · 在浏览器本地运行</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
+  </div>
+</div>
+<div class="modal" id="donate-modal" role="dialog" aria-modal="true" aria-labelledby="donate-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog modal__dialog--donate" role="document">
+    <div class="modal__head">
+      <div><h2 id="donate-title">赞赏支持</h2><p>感谢你支持这个开源项目</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="关闭赞赏弹窗" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="donate-body">
+      <p class="donate-note">扫码请作者喝杯咖啡 · 点击二维码可放大查看</p>
+      <div class="donate-grid">
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="放大查看微信收款码">
+            <img class="zoomable" src="assets/img/zh/donate-wechat.svg" alt="微信支付收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>微信支付</b>长按或扫码识别</figcaption>
+        </figure>
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="放大查看支付宝收款码">
+            <img class="zoomable" src="assets/img/zh/donate-alipay.svg" alt="支付宝收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>支付宝</b>长按或扫码识别</figcaption>
+        </figure>
+      </div>
+      <p class="donate-placeholder">示意二维码：正式发布前请替换为真实收款码（见 site/README.md）。</p>
+    </div>
+  </div>
+</div>
+<button class="to-top" id="to-top" type="button" aria-label="返回顶部" title="返回顶部">
+  <img src="assets/img/pet/pet-run.svg" alt="" width="46" height="46">
+</button>
+<script defer src="assets/js/search-data.js"></script>
+<script defer src="assets/js/main.js"></script>
+</body>
+</html>

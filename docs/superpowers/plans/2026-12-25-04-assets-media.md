@@ -6,7 +6,7 @@
 ### Task A1: 上传预签名、完成确认与存储配额
 
 **Files:**
-- Create: `backend/app/core/storage.py`, `backend/app/modules/asset/{__init__.py,_service.py,schemas.py,router.py}`, `backend/tests/integration/test_uploads.py`
+- Create: `backend/app/core/storage.py`（S3 兼容：MinIO 或 erikwang2013/oss，`S3_PRESIGN_MODE=post|put`）, `backend/app/modules/asset/{__init__.py,_service.py,schemas.py,router.py}`, `backend/tests/integration/test_uploads.py`
 - Modify: `backend/app/core/config.py`（`S3_PUBLIC_ORIGIN`, `S3_BUCKET`, `MAX_UPLOAD_MB_DEFAULT=200`）、`backend/app/main.py`
 
 **Interfaces:**

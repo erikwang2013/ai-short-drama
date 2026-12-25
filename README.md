@@ -1,72 +1,204 @@
-# AI 短剧生产系统 · 规划文档
+# AI 短剧生产系统
 
-一套生产内核 + 三种工作台皮肤（快速创作 / 工作室 / 企业）。
-当前目录只有规划产物，尚未开始写代码。
+![项目宠物：小剧灵](assets/pet/pet-wave.svg)
+
+**一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
+
+[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html)
+
+## 项目简介
+
+AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产状态管理系统**：
+
+- **结构化镜头（Shot）是核心聚合根**：景别、机位、运镜、动作、对白、情绪、时长、资产绑定、连续性锚点全部落库，由状态机驱动。
+- **资产库保障一致性**：角色 / 场景 / 道具 / 服装 / 风格统一为 `asset + asset_version`；参考图注入 + 轴线/站位约束 + 生成后规则校验 + 人工审片，四层保障。
+- **状态机 + 任务队列保障可重跑**：任意镜头、任意阶段可单镜头重跑 / 批量重跑；每次 provider 调用单独落 `generation_attempt`，失败可追溯。
+- **审片与版本保障可交付**：审片队列、版本快照与恢复、FFmpeg 分阶段合成导出、AI 生成显式 + 隐式标识。
+- **多租户与计费支撑三类客户**：同一内核，通过 `plan + tenant.settings` 配置化出三种模式与计费。
+- **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
+- **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
+
+当前版本 **v1.0.0**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+
+## 项目宠物：小剧灵（Drama Sprite）
+
+「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
+
+| 形态 | 预览 | 用途 |
+|---|---|---|
+| 挥手 | ![小剧灵挥手](assets/pet/pet-wave.svg) | README 顶部 / 官网首页 |
+| 待机 | ![小剧灵待机](assets/pet/pet-idle.svg) | 页面角落点缀 |
+| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 / 规划 |
+| 写码 | ![小剧灵写码](assets/pet/pet-code.svg) | 安装文档 / 开发 |
+| 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
+| 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
+| 睡觉 | ![小剧灵睡觉](assets/pet/pet-sleep.svg) | 404 页面 |
+
+## 核心能力
+
+| 领域 | 能力 |
+|---|---|
+| 剧本与分镜 | 剧本导入 → LLM 结构化（场景/角色/动作/对白）→ 人工确认 → 按场景生成分镜表（增删、复制、排序、锁定、批量改字段、对白行） |
+| 资产库 | 角色/场景/道具/服装/风格资产与版本、参考图、标签、授权记录（肖像/声音/版权）、引用保护、派生媒体（缩略图/poster/预览） |
+| 生成流水线 | 关键帧、视频（两段式 submit→poll→finalize）、配音（按对白行）、字幕 SRT、连续性校验、审片、FFmpeg 分阶段渲染导出 |
+| 一致性 | 资产 ID 绑定 → 参考图注入 → 轴线/站位/服装连续规则 → 生成后校验与人工审片；陈旧结果 `stale` 不覆盖当前版本 |
+| 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 优先级路由、能力校验、参数白名单、transient fallback（≤2）、熔断、按生效时间版本化计价、租户 BYOK |
+| 计费与成本 | credits 账本、`credit_hold` 预扣/结算/释放、三级预算（项目/剧集/镜头）、每日上限、80%/100% 告警、成本-收入毛利 |
+| 审核与合规 | 输入/输出双向内容审核门禁与人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 |
+| 安全基线 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描/去 EXIF/防炸弹、SSRF/DNS rebinding 防护、审计只追加、密钥加密与轮换 |
+| 协作 | 审片队列、时间点批注、通知中心（站内+邮件）、回收站/恢复、审计日志、运营后台 |
+| 三种模式 | 快速创作（personal）/ 工作室生产（team）/ 企业项目（enterprise）共用同一内核，配置化流程检查点与权限 |
+
+### 三种工作模式
+
+| 模式 | 用户 | 核心诉求 | 形态 |
+|---|---|---|---|
+| 快速创作 | C 端个人创作者 | 低门槛、快出片、便宜 | 向导式、模板化、一键生成、少量替换 |
+| 工作室生产 | MCN / 小工作室（P0 / MVP） | 批量、协作、资产复用、成本可控 | 分镜表、资产库、批量任务、审片队列、成本看板 |
+| 企业项目 | B 端制作团队 | 权限、审批、审计、私有化、SLA | 多级审批、审计导出、API、私有化、组织隔离 |
+
+## 项目架构
+
+![系统架构图](docs/assets/zh/architecture.svg)
+
+![生产流水线](docs/assets/zh/pipeline.svg)
+
+**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· nginx 媒体网关 · FFmpeg（分阶段渲染、AI 标识）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI · OpenTelemetry + Prometheus + Sentry。
+
+**模块化单体（`backend/app/modules/`）**：`auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`。
+
+**关键设计**：
+
+- 所有生成（含 LLM 结构化）落 `generation_task`，每次重试/fallback 落 `generation_attempt`；两段式视频任务轮询不占 worker。
+- 任务快照（`input_snapshot` / `render_job.shot_versions`）冻结输入，配置变更不影响已排队任务。
+- 模型网关：`provider → provider_model → model_route（tenant? × kind × purpose × priority）→ model_price（effective_from）`；新增供应商 = 新 adapter 类 + 后台配置。
+- 对象存储走 S3 兼容协议：默认 MinIO，可切自研 `erikwang2013/oss`（`S3_ENDPOINT` 切换，上传签名支持 `S3_PRESIGN_MODE=post|put`）。
+- API 版本化：所有业务接口挂在 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
+
+![模型网关](docs/assets/zh/model-gateway.svg)
+
+更多设计见 [docs/plan.md](docs/plan.md)、[docs/model-gateway.md](docs/model-gateway.md)、[docs/architecture-review.md](docs/architecture-review.md) 与 [docs/adr/](docs/adr/)。
+
+## 项目结构
+
+```text
+ai-short-drama/
+├── README.md                    # 本文件：简介 / 结构 / 架构 / 部署入口
+├── assets/pet/                  # 项目宠物「小剧灵」独立资源（7 种形态 SVG）
+├── backend/                     # Python 3.12 + FastAPI 后端（模块化单体）
+│   ├── app/
+│   │   ├── main.py              # FastAPI 入口（/healthz）
+│   │   ├── core/                # 配置、DB/RLS 上下文、安全、中间件（按计划逐步落地）
+│   │   ├── modules/             # auth/tenant/project/script/storyboard/asset/...（规划）
+│   │   ├── providers/           # ProviderAdapter 注册表与适配器（规划）
+│   │   └── workers/             # Celery app 与任务（规划）
+│   ├── tests/                   # unit / architecture / integration / security / e2e
+│   ├── alembic/                 # 数据库迁移（规划）
+│   ├── pyproject.toml / uv.lock
+│   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体）
+├── deploy/
+│   ├── compose/                 # docker-compose.yml + test override + .env.example
+│   ├── nginx/                   # 媒体网关 secure_link 配置（规划）
+│   ├── site/                    # 静态官网镜像（nginx 子路径托管）
+│   └── scripts/                 # deploy.sh 等运维脚本
+├── docs/
+│   ├── plan.md                  # 总体规划与 10 周排期
+│   ├── schema.sql               # 36 张核心表 DDL + RLS + 分区 + seed
+│   ├── api.md                   # /api/v1 接口清单与版本策略
+│   ├── celery-tasks.md          # 队列 / 任务 / 状态机 / 幂等重试
+│   ├── model-gateway.md         # 多模型接入与配置
+│   ├── mode-config.md           # 三种模式配置表
+│   ├── architecture-*.md        # 架构评审记录
+│   ├── pm-additions*.md         # PM 评审补充（P0 已合入）
+│   ├── scope-freeze.md          # 范围冻结
+│   ├── deploy/docker.md         # Docker 部署与使用说明
+│   ├── adr/                     # 架构决策记录 ADR-0001..0005
+│   ├── assets/                  # 架构/流水线等示意图
+│   └── superpowers/plans/       # 67 项开发任务（总纲 + 8 份子计划）
+├── site/                        # 静态官网（中英文独立页面与图片、three.js、搜索、404）
+└── docker-compose 见 deploy/compose/
+```
+
+## 快速开始（Docker 部署）
+
+完整步骤、环境变量表、MinIO / `erikwang2013/oss` 切换、备份恢复与排障见 [docs/deploy/docker.md](docs/deploy/docker.md)。
+
+```bash
+# 1. 准备环境变量（生产环境务必修改所有 change-me）
+cp deploy/compose/.env.example deploy/compose/.env
+
+# 2. 启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx）
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
+
+# 3. 查看状态与健康检查
+docker compose -f deploy/compose/docker-compose.yml ps
+curl http://localhost:8080/healthz
+```
+
+对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
+
+静态官网可单独容器化部署（子路径 `/ai-short-drama/`）：
+
+```bash
+docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
+docker run -d -p 8080:80 ai-short-drama-site
+```
+
+本地开发：
+
+```bash
+cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
+```
+
+## 使用说明（规划流程）
+
+1. **建项目 / 导剧本**：创建项目与剧集，导入剧本原文。
+2. **结构化确认**：异步 LLM 提取场景、角色、动作、对白 → 人工确认生成场景。
+3. **分镜表**：按场景生成分镜（不整集一次输出），人工编辑 / 排序 / 复制 / 锁定。
+4. **资产绑定**：角色 / 场景 / 道具 / 服装资产 + 参考图 + 授权记录绑定到镜头。
+5. **生成**：估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）；全程审核门禁与失败可重跑。
+6. **连续性 / 审片**：规则校验 → 审片队列（通过 / 驳回 / 需修改）→ 版本对比与恢复。
+7. **合成导出**：FFmpeg 分阶段合成（9:16 默认、字幕、响度归一、AI 显式水印 + 隐式元数据）→ 下载成片。
+
+接口遵循 `/api/v1`（版本策略见 [docs/api.md](docs/api.md)）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/plan.md](docs/plan.md) | 总体取舍、模块边界、9 周 MVP 排期、验收指标、迭代路线 |
-| [docs/schema.sql](docs/schema.sql) | PostgreSQL 核心表 DDL（36 表 + audit_log 月分区 + RLS，PG18/UUIDv7）+ 最小 seed（plan / provider / provider_model / model_route） |
-| [docs/model-gateway.md](docs/model-gateway.md) | 多模型接入与配置：provider / provider_model / provider_credential / model_route / model_price、路由解析与 fallback、BYOK 安全、后台 API |
-| [docs/api.md](docs/api.md) | REST API 清单（/api/v1）与 SSE 事件 |
-| [docs/celery-tasks.md](docs/celery-tasks.md) | 队列划分、任务清单、镜头状态机、审核门禁、幂等/重试/取消、沙箱与序列化约束 |
-| [docs/mode-config.md](docs/mode-config.md) | 三种模式的配置矩阵与 feature flag 示例 |
-| [docs/pm-additions.md](docs/pm-additions.md) | 第一轮 PM 评审补充（P0 已合入基线；P1/P2 为 backlog） |
-| [docs/pm-additions-r2.md](docs/pm-additions-r2.md) | 第二轮 PM 评审补充（P0 已合入基线；P1/P2 为 backlog） |
-| [docs/pm-additions-r3.md](docs/pm-additions-r3.md) | 第三轮 PM 评审补充（P0 已合入基线；P1/P2 为 backlog；范围就此冻结） |
-| [docs/pm-additions-r4.md](docs/pm-additions-r4.md) | 第四轮 PM 评审补充（安全加固收尾：代理转发头、账号双重验证、软删作用域、载荷卫生、DNS rebinding 等；P0 已合入基线） |
-| [docs/scope-freeze.md](docs/scope-freeze.md) | 第五轮评审结论：**范围冻结**，不再新增 P0；仅登记 backlog 与变更控制规则 |
-| [docs/architecture-readiness.md](docs/architecture-readiness.md) | 架构就绪清单：W1 实现约定、PoC、扩容阈值、CI 架构护栏（已合入基线） |
-| [docs/superpowers/plans/](docs/superpowers/plans/) | **开发任务计划**：总纲 + 8 份子计划，共 67 个任务（F12/M6/P7/A8/G10/R7/O7/FE10），按 W1–W10 排期、可逐任务执行 |
-| [docs/architecture-review.md](docs/architecture-review.md) | 架构评审：5 项架构级调整（两段式 provider 任务、RabbitMQ、媒体网关、UUIDv7/model_price、GIN+活跃任务唯一约束）+ 选型确认与落地顺序（已合入基线） |
-| [docs/adr/](docs/adr/) | 5 项架构决策记录（队列与两段式任务、媒体网关与大对象、数据层、前端工程、可观测性与部署） |
-| [docs/architecture-review-r2.md](docs/architecture-review-r2.md) | 架构评审第二轮：attempt 记账、陈旧结果、hold 差额、DB 配额真相源、PgBouncer/asyncpg、媒体派生与网关定型（P0 已合入基线） |
+| [docs/plan.md](docs/plan.md) | 总体规划、模块边界、关键实现取舍、10 周排期、验收指标、路线图 |
+| [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 核心表 DDL（36 表 + audit_log 月分区 + 28 条 RLS）+ seed |
+| [docs/api.md](docs/api.md) | `/api/v1` 接口清单、版本策略、状态码与 SSE 事件 |
+| [docs/celery-tasks.md](docs/celery-tasks.md) | 队列划分、任务清单、镜头状态机、模型路由 fallback、测试门禁 |
+| [docs/model-gateway.md](docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
+| [docs/mode-config.md](docs/mode-config.md) | 三种模式能力矩阵与配置示例 |
+| [docs/architecture-review.md](docs/architecture-review.md) / [docs/architecture-review-r2.md](docs/architecture-review-r2.md) | 两轮架构评审记录 |
+| [docs/architecture-readiness.md](docs/architecture-readiness.md) | 架构就绪清单（PoC、扩容阈值、CI 护栏） |
+| [docs/pm-additions.md](docs/pm-additions.md) 等 r2–r4 | PM 评审补充（安全、合规、收尾加固） |
+| [docs/scope-freeze.md](docs/scope-freeze.md) | 范围冻结与变更控制 |
+| [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
+| [docs/adr/](docs/adr/) | 架构决策记录（队列、媒体网关、数据层、前端工程、可观测性） |
+| [docs/superpowers/plans/](docs/superpowers/plans/) | 67 项可执行开发任务（总纲 + 8 份子计划，W1–W10） |
+| [site/](site/) | 静态官网源码（中英文、响应式、three.js、搜索、404；部署于 https://package.erik.xyz/ai-short-drama） |
 
-## 规划中的关键取舍
+## 开发任务与路线
 
-1. Tenant 统一承载个人/团队/企业，不建 organization/workspace 两层。
-2. 资产统一为 `asset + asset_version`（type 区分角色/场景/道具/服装/风格）；授权留痕独立 `asset_consent`。
-3. 镜头引用资产用 `uuid[]` + 应用层校验，不建中间表。
-4. 所有生成（含 LLM 结构化）都落 `generation_task`，统一记录模型/prompt/seed/成本/错误。
-5. 审核 MVP 一行一条（review），多级审批 Phase 3 再加。
-6. 编排用模块化单体 + Celery，不上工作流引擎。
-7. 分镜按场景拆分生成，禁止整集一次输出。
-8. 状态流转用 CAS UPDATE，任务幂等靠 idempotency_key + input_hash，扣费靠 ledger 唯一索引。
-9. 合规门禁默认开启：输入/输出内容审核 + 人工复核队列、导出 AI 显式+隐式标识、授权记录校验。
-10. 安全基线默认开启：Argon2id、refresh 轮换 + 重用检测、限流、上传扫描、对象级授权 + RLS、审计只追加。
-11. 删除为软删（回收站），保留期后定时物理清理。
-12. 导出默认竖屏 9:16 1080×1920，平台预设可扩展。
-13. 对白按说话人/音色结构化（`shot_dialogue`）；生成与渲染都用不可变输入快照（`input_snapshot` / `render_job.shot_versions`）。
-14. 协作安全：镜头 `rev` 乐观锁 + `locked` 锁定；资产引用保护（被引用禁删、换版返回受影响镜头）。
-15. 配额在入口执行（存储/任务队列/剧本长度/镜头数/每日消费上限），超限即拒。
-16. 运行期安全：Celery 仅 JSON 序列化、FFmpeg 沙箱（无网络 + 协议白名单 + 资源上限）、token 只存哈希 + `auth_version` 即时失效、平台/租户管理员分离与 break-glass 审计、审计表仅 INSERT。
-17. 计费预扣：入队写 `credit_hold` 占用 available，成功结算、失败/取消释放；`summary` 区分 balance/held/available。
-18. 权限即时生效：成员移除/降权/租户冻结即自增 `auth_version`，旧 token 立即失效。
-19. 幂等语义：同 `Idempotency-Key` 不同 payload → 409 `IDEMPOTENCY_CONFLICT`；整集 preflight 提前列出 blockers 与预估费用。
-20. 存储生命周期：生成产物计入配额，保留 N 版 + 失败产物 7 天 TTL + 孤儿清理；安全基线测试（权限矩阵/跨租户/RLS 池化/预扣并发）进 CI 门禁。
-21. 队列：Celery + RabbitMQ broker，Redis 只做缓存/限流/SSE/锁；视频生成两段式（submit → poll_jobs → finalize），worker 不 sleep 等长任务。
-22. 媒体访问统一走媒体网关 `/media/{key}?t=...`（MinIO 仅内网）；大对象不进 PG。
-23. 数据层：PG18 + `uuidv7()`；`model_price` 表；`cost_amount numeric(18,6)`；数组 GIN 索引；同镜头同阶段单活跃任务唯一约束；版本号行锁取号。
-24. 架构决策记录在 `docs/adr/0001–0005`（队列、媒体、数据层、前端工程、可观测性与部署）。
-25. 多模型接入配置（DB 驱动）：`provider` → `provider_model` → `model_route`（tenant?×kind×purpose×priority 形成 fallback 链）→ `model_price`（挂在模型上按生效时间版本化）；租户 BYOK 存 `provider_credential`（密文、只写不读）。新增供应商 = adapter 类 + 后台配置。
-26. 路由服务端解析并写入任务 `input_snapshot`（候选链/合并参数/取定单价），客户端不能指定 provider/model；transient 失败或熔断按 priority fallback（≤2 次），`content`/`moderation_blocked`/`invalid` 不 fallback。
-27. 模型配置变更全审计（`model.*`）；`base_url` 仅 https + 白名单、禁内网；`byok` / `custom_model_route` 为套餐 feature。
-28. 调用记账：`generation_attempt` 记录每次重试/fallback 调用（provider_job_id、成本、耗时、错误）；`generation_task` 留逻辑作业与汇总，poll/finalize 按 attempt 走。
-29. 陈旧结果：任务快照记 `shot_rev`，完成时 rev 变化/已锁定 → 版本标 `stale`、不更新 current、不推进状态、通知，仍按成功结算。
-30. 计费差额：实际 > hold 时差额从 available 扣，余额可为负（仅差额）并阻断新任务；并发配额以 DB 计数为准（Redis 只做限流/缓存）；PgBouncer 下 asyncpg `statement_cache_size=0`。
-31. 媒体网关定型 nginx `secure_link` HMAC；派生媒体 `thumb / poster / H.264-AAC preview` 由 `media.derive` 异步生成；`audit_log` 按月分区；`provider_credential.key_version` 支持 KMS 轮换。
-32. 安全收尾：nginx 唯一入口 + `forwarded-allow-ips`（限流/审计只信可信代理 XFF）；改邮箱双验证（旧邮箱通知）；JWT 校验 alg/iss/aud/exp；软删按 ID 一律 404；SSE/通知/审计只放实体 id 与状态；media token TTL ≤10min；BYOK/结果 URL 防 DNS rebinding；独立生成资产写隐式 AI 元数据；留存清理覆盖 prompt/原始报文/预览；分支保护 + lockfile 校验。
-33. 架构就绪：W1 头两天先做 3 个 PoC（PG18+PgBouncer、nginx secure_link、Celery+RabbitMQ 两段式）；架构护栏进 CI（import-linter、RLS 覆盖扫描、Alembic 单头、OpenAPI diff）；扩容阈值（异步作业 >200、单集 >80 镜头、attempt >5000 万行等）到点再演进；组件库定 Naive UI。
+- **Phase 1（MVP，W1–W10）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本/预扣 + 三级预算 + 安全基线；P0 工作室专业台。任务拆解见 [docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md](docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md)。
+- **Phase 2**：多候选抽卡、外部审片链接、对口型 Lip-sync、音乐/音效库、帧级批注、租户 BYOK/自定义路由 UI、支付/订阅等。
+- **Phase 3**：SSO/SCIM、多级审批、开放 API/Webhook、私有化部署包、SLA 等企业能力。
 
-## 待确认的假设
+## 版本与发布
 
-- 团队按 后端 2 + 前端 1 + 产品/AI 1 估算 9 周计划 + 1 周缓冲（共 10 周）；人少按比例拉长。
-- 运行环境要求：PostgreSQL 18（`uuidv7()`）与 RabbitMQ；若只能 PG16/17 需应用层生成 UUIDv7/ULID。
-- 前端组件库与 SSE/乐观锁客户端细节见 `docs/adr/0004`。
-- 模型接入为 DB 驱动的多供应商配置（provider/provider_model/route/price），MVP 每类至少接 1 家、建议 2 家以启用 fallback；具体供应商与报价待商务确认。
-- MVP 计费只做 credit 账本 + 估费 + 三级预算校验 + 告警，不接支付。
-- 内容安全审核由「规则 + 模型供应商审核」组成，独立审核服务 / 自建审核模型 Phase 2 再评估。
-- 合规口径（生成式 AI 标识、深度合成、微短剧备案）待法务确认。
-- 私有化目标环境未定（Phase 3 再确认 compose 或 K8s）。
+- 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.0`、`v1.0.1`），不加后缀或其它文字。
+- **v1.0.0（2026-12-25）**：规划基线（PM 四轮 + 架构两轮评审、模型网关、范围冻结、67 项任务计划）、静态官网（中英文/响应式/three.js/搜索/404）、Docker 部署（后端镜像 + compose + 静态站镜像 + 文档）、项目宠物「小剧灵」及本 README。
+- 后续变更见 [docs/superpowers/plans/](docs/superpowers/plans/) 实施记录与版本日志。
+
+## 链接
+
+- 作者：[艾瑞可 erik](https://erik.xyz)
+- GitHub：[erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)
+- 官网 / 文档站：[package.erik.xyz/ai-short-drama](https://package.erik.xyz/ai-short-drama/)
+- 对象存储：MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)
+
+![小剧灵庆祝](assets/pet/pet-celebrate.svg)

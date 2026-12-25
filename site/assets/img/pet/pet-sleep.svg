@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="pt pd">
+  <title id="pt">Drama Sprite — sleep</title>
+  <desc id="pd">The mascot curled up asleep with closed eyes and floating dream bubbles.</desc>
+  <ellipse cx="100" cy="180" rx="64" ry="9" fill="#06050a" opacity=".28"/>
+  <!-- reel as pillow -->
+  <g transform="translate(150 154)">
+    <circle r="26" fill="#FF5F7E" stroke="#1B1728" stroke-width="6"/>
+    <circle cx="-15" cy="-8" r="5.6" fill="#1B1728"/><circle cx="2" cy="-17" r="5.6" fill="#1B1728"/>
+    <circle cx="15" cy="2" r="5.6" fill="#1B1728"/><circle cx="4" cy="17" r="5.6" fill="#1B1728"/>
+    <circle cx="-13" cy="11" r="5.6" fill="#1B1728"/>
+    <circle r="5.5" fill="#FFE9C9" stroke="#1B1728" stroke-width="3"/>
+  </g>
+  <!-- tucked feet -->
+  <ellipse cx="76" cy="170" rx="15" ry="9" fill="#FFD49B" stroke="#1B1728" stroke-width="5"/>
+  <ellipse cx="116" cy="172" rx="15" ry="9" fill="#FFD49B" stroke="#1B1728" stroke-width="5"/>
+  <!-- body tilted, sleepy -->
+  <g transform="rotate(-7 100 130)">
+    <path d="M100 84 C128 84 143 103 143 130 C143 158 126 175 100 175 C74 175 57 158 57 130 C57 103 72 84 100 84 Z" fill="#FFE9C9" stroke="#1B1728" stroke-width="6"/>
+    <ellipse cx="84" cy="156" rx="26" ry="12" fill="#FFD49B" opacity=".55"/>
+    <!-- closed eyes -->
+    <path d="M72 126 q9 7 18 0" fill="none" stroke="#1B1728" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M110 126 q9 7 18 0" fill="none" stroke="#1B1728" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="64" cy="141" r="7.5" fill="#FF5F7E" opacity=".42"/>
+    <circle cx="136" cy="141" r="7.5" fill="#FF5F7E" opacity=".42"/>
+    <ellipse cx="100" cy="145" rx="5.5" ry="6.5" fill="#1B1728"/>
+    <!-- relaxed arms -->
+    <path d="M62 146 Q52 156 58 164" fill="none" stroke="#1B1728" stroke-width="17" stroke-linecap="round"/>
+    <path d="M62 146 Q52 156 58 164" fill="none" stroke="#FFE9C9" stroke-width="8" stroke-linecap="round"/>
+    <path d="M138 146 Q148 156 142 164" fill="none" stroke="#1B1728" stroke-width="17" stroke-linecap="round"/>
+    <path d="M138 146 Q148 156 142 164" fill="none" stroke="#FFE9C9" stroke-width="8" stroke-linecap="round"/>
+    <!-- clapper hat drooping -->
+    <g transform="rotate(-10 100 80)">
+      <rect x="55" y="64" width="90" height="22" rx="7" fill="#2B2442" stroke="#1B1728" stroke-width="6"/>
+      <g clip-path="url(#cap-sleep)" fill="#FFF4E2">
+        <path d="M76 60h10l-14 32h-10z"/><path d="M96 60h10l-14 32h-10z"/><path d="M116 60h10l-14 32h-10z"/><path d="M136 60h10l-14 32h-10z"/><path d="M156 60h10l-14 32h-10z"/>
+      </g>
+      <g transform="rotate(6 60 68)">
+        <rect x="55" y="43" width="92" height="21" rx="7" fill="#1B1728" stroke="#1B1728" stroke-width="6"/>
+        <g clip-path="url(#clap-sleep)" fill="#FFF4E2">
+          <path d="M76 39h10l-14 30h-10z"/><path d="M96 39h10l-14 30h-10z"/><path d="M116 39h10l-14 30h-10z"/><path d="M136 39h10l-14 30h-10z"/><path d="M156 39h10l-14 30h-10z"/>
+        </g>
+      </g>
+      <circle cx="61" cy="70" r="7" fill="#FFB454" stroke="#1B1728" stroke-width="5"/>
+    </g>
+  </g>
+  <defs>
+    <clipPath id="cap-sleep"><rect x="55" y="64" width="90" height="22" rx="7"/></clipPath>
+    <clipPath id="clap-sleep"><rect x="55" y="43" width="92" height="21" rx="7"/></clipPath>
+  </defs>
+  <!-- dream bubbles (no text) -->
+  <circle cx="48" cy="74" r="5" fill="#FFF9F0" stroke="#1B1728" stroke-width="4"/>
+  <circle cx="38" cy="58" r="8" fill="#FFF9F0" stroke="#1B1728" stroke-width="4"/>
+  <circle cx="36" cy="30" r="15" fill="#FFF9F0" stroke="#1B1728" stroke-width="4"/>
+  <path d="M36 19 l3.2 7.3 7.3 3.2 -7.3 3.2 -3.2 7.3 -3.2 -7.3 -7.3 -3.2 7.3 -3.2z" fill="#FFB454"/>
+  <circle cx="26" cy="44" r="3" fill="#FF5F7E"/>
+  <path d="M170 62 l2.5 5.5 5.5 2.5 -5.5 2.5 -2.5 5.5 -2.5 -5.5 -5.5 -2.5 5.5 -2.5z" fill="#FF5F7E"/>
+  <circle cx="180" cy="94" r="3.5" fill="#9C8CFF"/>
+</svg>

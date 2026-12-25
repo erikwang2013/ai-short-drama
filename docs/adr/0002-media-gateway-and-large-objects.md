@@ -18,3 +18,9 @@
 
 - `api.md` 所有媒体 URL 格式统一为 `/media/...`；`render-jobs/{id}/download` 302 到网关签名 URL。
 - compose 网络分段（edge / app / data），MinIO 只加入 data 网络；nginx 配置媒体路由。
+
+## 存储后端兼容
+
+- 对象存储统一走 S3 兼容协议（boto3 SigV4，path-style）：默认 MinIO，也可指向自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（`S3_ENDPOINT` 切换，无需改业务代码）。
+- 浏览器直传签名支持两种模式：`S3_PRESIGN_MODE=post`（presigned POST policy，MinIO 默认）或 `put`（presigned PUT，后端未实现 POST policy 时使用）；两种都约束 key 前缀、大小与 Content-Type。
+- 所需最小 S3 API：PutObject / HeadObject / GetObject(Range) / DeleteObject(s) / ListObjectsV2 / presigned POST 或 PUT。

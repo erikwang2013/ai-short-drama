@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://package.erik.xyz/ai-short-drama/sitemap.xml

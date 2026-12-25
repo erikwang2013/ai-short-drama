@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目介绍 · AI 短剧生产系统</title>
+<meta name="description" content="了解 AI 短剧生产系统的定位、目标用户、三种模式、核心生产对象与六段流水线、一致性四层防线、模型网关、安全合规基线与技术栈。">
+<meta name="keywords" content="项目介绍,系统架构,生产对象,一致性四层,模型网关,安全合规,技术栈,AI短剧">
+<meta name="author" content="艾瑞可 erik">
+<meta name="theme-color" content="#0a0910">
+<link rel="canonical" href="https://package.erik.xyz/ai-short-drama/about.html">
+<link rel="alternate" hreflang="zh-CN" href="https://package.erik.xyz/ai-short-drama/about.html">
+<link rel="alternate" hreflang="en" href="https://package.erik.xyz/ai-short-drama/en/about.html">
+<link rel="alternate" hreflang="x-default" href="https://package.erik.xyz/ai-short-drama/about.html">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="assets/css/main.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI 短剧生产系统 · AI Short Drama Production System">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="项目介绍 · AI 短剧生产系统">
+<meta property="og:description" content="了解 AI 短剧生产系统的定位、目标用户、三种模式、核心生产对象与六段流水线、一致性四层防线、模型网关、安全合规基线与技术栈。">
+<meta property="og:url" content="https://package.erik.xyz/ai-short-drama/about.html">
+<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="项目介绍 · AI 短剧生产系统">
+<meta name="twitter:description" content="了解 AI 短剧生产系统的定位、目标用户、三种模式、核心生产对象与六段流水线、一致性四层防线、模型网关、安全合规基线与技术栈。">
+<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
+</head>
+<body data-page="about" data-asset-prefix="">
+<a class="skip-link" href="#main">跳到主要内容</a>
+<header class="site-header">
+  <div class="nav-bar">
+    <a class="brand" href="index.html" aria-label="AI 短剧 生产系统">
+      <img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="36" height="36">
+      <span class="brand-text"><span class="brand-name">AI 短剧</span><span class="brand-sub">生产系统</span></span>
+    </a>
+    <nav aria-label="主导航">
+      <ul class="nav-links" id="site-nav">
+        <li><a href="index.html">首页</a></li><li><a href="about.html" aria-current="page">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li>
+        <li class="nav-mobile-only"><a href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik ↗</a></li>
+        <li class="nav-mobile-only"><a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 ↗</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn nav-search" type="button" data-open-search aria-label="搜索" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-label">搜索</span><kbd>/</kbd>
+      </button>
+      <a class="icon-btn nav-erik nav-github" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener" aria-label="GitHub 仓库 — erikwang2013/ai-short-drama" title="GitHub 仓库 — erikwang2013/ai-short-drama"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.56-.29-5.25-1.28-5.25-5.71 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.42-5.27 5.7.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg><span>GitHub 仓库</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn nav-erik" href="https://erik.xyz" target="_blank" rel="noopener" aria-label="艾瑞可 erik — erik.xyz" title="艾瑞可 erik — erik.xyz"><span>艾瑞可 erik</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn lang-switch" href="en/about.html" hreflang="en" lang="en" title="Switch to English" aria-label="Switch to English">EN</a>
+      <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="打开菜单">
+        <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap page-hero-grid">
+    <div>
+      <p class="kicker">项目介绍 · ABOUT</p>
+      <h1>一个生产内核，三种工作台皮肤</h1>
+      <p class="lede">短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片 / 版本保障可交付，多租户与计费支撑三类客户。</p>
+      <div class="page-meta"><span class="pill pill--amber">v1.0.0</span><span class="pill">36 张核心表</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span></div>
+    </div>
+    <div class="page-pet"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="positioning">
+  <div class="wrap split split--wide-left">
+    <div>
+      <p class="kicker">定位 · POSITIONING</p>
+      <h2>不是单点生成工具，而是短剧生产的<em style="font-style:normal;color:var(--amber)">状态内核</em></h2>
+      <p style="color:var(--muted)">短剧团队的痛点很少是「生成不出来」，而是角色串脸、场景跳轴、抽卡不可控、失败不能重跑、成本算不清、审片版本对不上。这个项目把剧本、镜头、资产、生成、审片、导出串成<strong>状态可追踪、失败可重跑、结果可交付</strong>的闭环。</p>
+      <ul class="ticks">
+        <li><strong>结构化镜头数据驱动生成</strong>：LLM 把剧本整理为镜头数据，生成围绕 Shot 展开。</li>
+        <li><strong>资产库保障一致性</strong>：角色 / 场景 / 道具 / 服装 / 风格统一建模为资产与版本。</li>
+        <li><strong>状态机 + 任务队列保障可重跑</strong>：失败只重跑失败镜头，不推倒重来。</li>
+        <li><strong>审片 / 版本保障可交付</strong>：审片通过才进入成片渲染，版本快照可回溯。</li>
+        <li><strong>多租户与计费支撑三类客户</strong>：一套内核，通过配置服务个人、工作室与企业。</li>
+      </ul>
+    </div>
+    <div class="grid" style="gap:14px">
+      <article class="card card--amber"><p class="audience" style="font-size:.78rem;color:var(--amber);font-weight:700;letter-spacing:.06em">P0 · MVP · 主力</p><h3>MCN / 小工作室</h3><p>用工作室生产模式跑通 30 镜头单集闭环：分镜表、资产库、批量重跑、审片队列与成本看板；W7 起 1 家种子 MCN 试点。</p></article>
+      <article class="card card--mint"><p class="audience" style="font-size:.78rem;color:var(--mint);font-weight:700;letter-spacing:.06em">P2 · 企业项目</p><h3>企业项目团队</h3><p>专业台 + 管理后台：5 个检查点、多级审批、组织与审计、开放 API，支持租户自定义路由、BYOK 与私有化部署。</p></article>
+      <article class="card card--rose"><p class="audience" style="font-size:.78rem;color:var(--rose);font-weight:700;letter-spacing:.06em">P1 · 快速创作</p><h3>个人创作者</h3><p>向导式模板：一键生成、换角配音、仅成片确认，进入 Phase 2 交付（W11–W20）。</p></article>
+    </div>
+  </div>
+</section><section class="section section-alt" id="principles">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">设计原则 · PRINCIPLES</p>
+    <h2>六条原则，决定系统的形状</h2>
+    <p class="lede">它们来自产品评审与架构评审中反复出现的取舍：能晚点做的先不做，但一致性、安全与可重跑不能欠账。</p>
+  </div>
+    <div class="grid grid-3"><article class="card card--amber" data-reveal><span class="card-icon card-icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></span><h3>结构化镜头数据驱动生成</h3><p>LLM 只负责把剧本整理为结构化镜头数据，生成围绕 <strong>Shot</strong> 展开。镜头是聚合根，有 CAS 状态机、<code>shot.rev</code> 乐观锁与 <code>locked</code> 锁定。</p></article><article class="card card--rose" data-reveal><span class="card-icon card-icon--rose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.6"/><rect x="14" y="4" width="7" height="6" rx="1.6"/><rect x="8.5" y="14" width="7" height="6" rx="1.6"/><path d="M6.5 10v2.5h11V10M12 12.5V14"/></svg></span><h3>状态机 + 任务队列，失败可重跑</h3><p>每次生成落 <code>generation_task / generation_attempt</code>；worker 无状态、JSON-only、<code>acks_late</code>；只有临时故障才 fallback，且最多 2 次。</p></article><article class="card card--violet" data-reveal><span class="card-icon card-icon--violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="5" height="14" rx="1.6"/><rect x="9.5" y="5" width="5" height="14" rx="1.6"/><rect x="16" y="5" width="5" height="14" rx="1.6"/></svg></span><h3>先加 worker，最后才拆服务</h3><p>模块化单体 FastAPI <code>/api/v1</code> + 独立 worker，模块只经 service 调用。先横向加 worker、再分区 / 读副本，达到阈值后才考虑拆服务。</p></article><article class="card card--mint" data-reveal><span class="card-icon card-icon--mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/><path d="M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span><h3>幂等，且先预扣后调用</h3><p>入队即预扣 <code>credit_hold</code>，唯一索引幂等结算；差额可致余额为负并阻断后续提交。写请求带 <code>Idempotency-Key</code>，避免重复扣费。</p></article><article class="card card--blue" data-reveal><span class="card-icon card-icon--blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6z"/><path d="m9 12 2.1 2.1L15 10.2"/></svg></span><h3>安全与合规默认开启</h3><p>租户隔离、双向内容审核、AI 标识、授权留痕是所有租户的共用底座，不在 <code>plan.features</code> 中，任何模式都不可关闭。</p></article><article class="card card--amber" data-reveal><span class="card-icon card-icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.6 2.6L16 9.4"/></svg></span><h3>一致性别靠运气，靠四层防线</h3><p>资产 ID 绑定 → 参考图注入 → 轴线 / 站位约束 → 生成后规则校验 + 人工审片。一致性是可校验、可回溯的工程约束。</p></article></div>
+  </div>
+</section><section class="section" id="objects">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">生产对象 · OBJECTS</p>
+    <h2>以 Shot 为聚合根的生产数据模型</h2>
+    <p class="lede">从租户到成片，一条清晰的对象链；共 36 张核心表，所有租户表启用 RLS。</p>
+  </div>
+    <ul class="object-flow"><li><code>Tenant</code></li><li><code>Project</code></li><li><code>Episode</code></li><li><code>Scene</code></li><li><code>Shot</code></li><li><code>Asset / asset_version</code></li><li><code>generation_task / attempt</code></li><li><code>shot_version</code></li><li><code>review</code></li><li><code>render_job</code></li></ul>
+    <div class="grid grid-2 mt-2"><div class="panel">
+  <h3>关键约束</h3>
+  <ul class="ticks">
+    <li><strong>Shot 聚合根</strong>：状态变更走 CAS 状态机；<code>shot.rev</code> 乐观锁，<code>locked</code> 人工定稿后拒绝重跑与批量替换覆盖。</li>
+    <li><strong>输入冻结</strong>：<code>input_snapshot</code> 保存 prompt、参考图版本、参数、候选链与取定单价。</li>
+    <li><strong>资产绑定</strong>：镜头用 <code>uuid[]</code> 绑定资产，服务端校验归属、类型与存在性；缺少角色或场景直接拒绝，不带病生成。</li>
+    <li><strong>软删与回收</strong>：软删资源进 30 天回收站，到期物理清理；跨租户与软删资源一律 404。</li>
+    <li><strong>成片规格</strong>：默认导出 9:16 · 1080×1920 MP4，带可见水印 + 隐式 AI 元数据，导出需重认证 + 一次性签名下载。</li>
+  </ul>
+</div><div class="panel">
+  <h3>状态与任务</h3>
+  <ul class="ticks ticks--violet">
+    <li><strong>任务与尝试</strong>：每次模型调用落 <code>generation_attempt</code>，<code>generation_task</code> 只留汇总；过期（stale）结果按 <code>shot_rev</code> 丢弃。</li>
+    <li><strong>两段式视频</strong>：<code>video.submit → providers.poll_jobs（beat 10s）→ video.finalize</code>；worker 不 sleep 等长任务。</li>
+    <li><strong>渲染快照</strong>：<code>render_job.shot_versions</code> 只读 approved 版本，渲染期间改镜头不影响已排队任务。</li>
+    <li><strong>9 条 Celery 队列</strong>：<code>orchestration</code> · <code>llm</code> · <code>image</code> · <code>video</code> · <code>audio</code> · <code>moderation</code> · <code>check</code> · <code>render</code> · <code>media</code>。</li>
+    <li><strong>只重跑失败镜头</strong>：失败任务可重试，approved 版本不被覆盖；批量重跑受 <code>locked</code> 保护。</li>
+  </ul>
+</div></div>
+    <div class="mt-4"><figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/pipeline.svg" alt="六段短剧生产流水线示意图：剧本、分镜、资产、生成、审片、导出，底部为内容审核、授权留痕、预扣结算与 AI 标识约束" width="1200" height="675" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>六段生产流水线</b> Shot 每一步的状态都持久化、幂等、可重跑；人工审片是流程的一部分。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure></div>
+  </div>
+</section><section class="section section-alt" id="modes">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">三种模式 · MODES</p>
+    <h2>三种模式：同一内核的三种皮肤</h2>
+    <p class="lede">新增模式 = 新增 <code>plan / preset</code> 配置，不新增系统。合规与安全项不在 <code>features</code> 中，任何模式都不可关闭。</p>
+  </div>
+    <figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/modes.svg" alt="三种工作台模式对比：快速创作、工作室生产、企业项目的皮肤、检查点、并发与计费、模型路由和审核标识，底部为共用且不可关闭的底座" width="1200" height="675" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>三种工作台皮肤</b> 同一套 API 与数据模型；差异来自 plan.features / limits 默认值与 tenant.settings 白名单。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure>
+    <div class="table-wrap mt-2"><table>
+<caption>三种模式在六个维度上的差异（来源：docs/mode-config.md）</caption>
+<thead><tr><th scope="col">维度</th><th scope="col">快速创作 · personal · P1</th><th scope="col">工作室生产 · team · P0 / MVP</th><th scope="col">企业项目 · enterprise · P2</th></tr></thead>
+<tbody>
+<tr><th scope="row">目标客户</th><td>C 端个人创作者</td><td>MCN / 小工作室</td><td>B 端企业制作团队</td></tr>
+<tr><th scope="row">前端皮肤</th><td>向导：模板 → 一键生成 → 换角 / 配音 → 导出</td><td>专业台：分镜表 / 资产库 / 审片队列 / 成本看板</td><td>专业台 + 管理后台（审批 / 审计 / API）</td></tr>
+<tr><th scope="row">暴露对象</th><td>镜头卡片、成片；隐藏状态机与版本</td><td>项目 / 剧集 / 场景 / 镜头 / 资产 / 任务 / 版本</td><td>同工作室 + 组织 / 审批 / 审计 / API</td></tr>
+<tr><th scope="row">流程检查点</th><td>仅成片确认，可自动通过；一键跑完</td><td>关键帧确认 + 成片确认（可配置）</td><td>5 个检查点（剧本 / 分镜 / 关键帧 / 视频 / 成片）+ 可配置多级审批（2–3 级）</td></tr>
+<tr><th scope="row">并发与计费</th><td>1–2 并发 · 订阅 + credits + 模板 / 角色包</td><td>4 并发 · 席位 + credits + 并发任务包 + 资产存储</td><td>16+ 并发 · 年费 + 私有化 + API 配额 + SLA</td></tr>
+<tr><th scope="row">模型路由</th><td>固定默认，便宜优先</td><td>平台按 kind × purpose 路由 + fallback</td><td>租户自定义路由 + BYOK + 私有模型端点</td></tr>
+<tr><th scope="row">审核与标识</th><td>强制 · 不可关闭</td><td>强制 · 不可关闭</td><td>强制 + 严格级别 / 人工复核 SLA / 水印样式</td></tr>
+</tbody></table></div>
+<div class="callout callout--amber mt-2"><div class="callout-title">模式 = 配置，不是新系统</div><p><code>plan.features</code> / <code>plan.limits</code> 提供默认值，<code>tenant.settings</code> 只允许白名单覆盖；合规与安全项不在 <code>features</code> 中，永不可关闭。</p></div>
+    <div class="pet-tip"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>小剧灵：</b>三种模式共用同一套 API 与数据模型 —— 从快速创作升级到工作室，不需要换系统，只是换一套 plan / preset 配置。</div></div>
+  </div>
+</section><section class="section" id="architecture">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">系统架构 · ARCHITECTURE</p>
+    <h2>模块化单体 · 两段式任务 · 媒体网关</h2>
+    <p class="lede">一套生产内核，三种工作台皮肤；先加 worker，再分区 / 读副本，最后才考虑拆服务。</p>
+  </div>
+    <figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/architecture.svg" alt="系统架构图：客户端 Web 工作台经 nginx 唯一入口访问 FastAPI /api/v1 模块化单体；Celery Workers 与 RabbitMQ 执行九条队列任务，模型网关 ProviderAdapter 对接多模型；数据层为 PostgreSQL 18、Redis 与 MinIO" width="1200" height="780" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>系统架构总览</b> nginx 唯一入口、FastAPI /api/v1 模块化单体、Celery + RabbitMQ 两段式任务、模型网关与 PG18 / Redis / MinIO 数据层。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure>
+    <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> 模块化单体</h3><p>14 个模块：auth、tenant、project、script、storyboard、asset、generation、continuity、review、render、billing、moderation、notification、audit。模块只经 service 调用；统一错误体 <code>{code, message, request_id}</code>、X-Request-Id、幂等中间件。</p></article><article class="card card--rose" data-reveal><h3>9 条 Celery 队列</h3><p><code>orchestration</code>、<code>llm</code>、<code>image</code>、<code>video</code>、<code>audio</code>、<code>moderation</code>、<code>check</code>、<code>render</code>、<code>media</code>。JSON-only、acks_late；视频走 submit → poll_jobs（beat 10s）→ finalize。</p></article><article class="card card--violet" data-reveal><h3>nginx 唯一入口 + 媒体网关</h3><p>只信任 nginx 转发的 X-Forwarded-For；<code>/media/{key}</code> 走 secure_link HMAC，TTL ≤ 10 分钟；app 端口不对公网，大对象不进 PG，派生媒体异步生成。</p></article><article class="card card--mint" data-reveal><h3>数据层</h3><p>PostgreSQL 18（uuidv7() · RLS · 审计月分区 · GIN）+ PgBouncer transaction pool；Redis（缓存 · 限流 · SSE pub/sub · 锁）；MinIO 私有桶（仅内网）。</p></article></div>
+  </div>
+</section><section class="section section-alt" id="consistency">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">一致性 · CONSISTENCY</p>
+    <h2>一致性四层防线</h2>
+    <p class="lede">把「角色不串脸、场景不跳轴」拆成可执行、可校验、可回溯的四层约束。</p>
+  </div>
+    <figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/consistency.svg" alt="一致性四层防线示意图：资产 ID 绑定、参考图注入、轴线与站位约束 continuity_anchor、生成后校验 continuity_check 与人工审片；底部为 input_snapshot、render_job.shot_versions 与 shot.rev + locked 三条防漂移机制" width="1200" height="675" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>一致性四层防线</b> 资产 ID 绑定 → 参考图注入 → 轴线 / 站位约束 → 生成后规则校验 + 人工审片兜底；两条快照 + 一把锁锁住版本漂移。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure>
+    <div class="callout callout--mint mt-2"><div class="callout-title">两条快照 + 一把锁</div><p><code>input_snapshot</code> 冻结生成输入；<code>render_job.shot_versions</code> 只读 approved 版本；<code>shot.rev + locked</code> 锁住人工定稿后的版本漂移。规则校验 + 人工确认在 MVP 内落地，跨集连续性与资产自动匹配进入 Phase 2。</p></div>
+  </div>
+</section><section class="section" id="gateway">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">模型网关 · MODEL GATEWAY</p>
+    <h2>DB 驱动的多模型网关</h2>
+    <p class="lede">新增供应商 = 一个 adapter 类 + 后台配置，不改业务代码；客户端不能指定 provider / model。</p>
+  </div>
+    <figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/model-gateway.svg" alt="多模型网关示意图：provider、provider_model、model_route、model_price 与 provider_credential；右侧为服务端 resolve_candidates 解析步骤、客户端只提交业务参数；底部为 transient 可 fallback 与 content / moderation_blocked / invalid 永不 fallback 的边界" width="1200" height="675" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>DB 驱动的多模型网关</b> 四层对象模型 + provider_credential；服务端解析并写 input_snapshot，客户端只提交业务参数。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure>
+    <div class="mini-grid"><article class="card card--amber" data-reveal><h3>路由与快照</h3><p><code>model_route</code> 按 <code>tenant? × kind × purpose × priority</code> 组成候选链；<code>resolve_candidates()</code> 在任务创建时完成能力校验（时长 / 画幅 / 参考图数量 / 结构化输出）与参数合并（<code>defaults ← route.params ← 请求白名单</code>，未知参数 422），并写入 <code>input_snapshot</code>（候选链 + 合并参数 + 取定单价 + <code>shot_rev</code>）。</p></article><article class="card card--rose" data-reveal><h3>凭据与 BYOK</h3><p><code>provider_credential</code>：平台用 env / KMS 引用；租户 BYOK 用 AES-256-GCM 密文，只写不读、仅内存解密，支持 <code>key_version</code> 轮换。外部 <code>base_url</code> 仅 https + 白名单，校验全部 IP 防 SSRF / DNS rebinding；密钥不进任务载荷与日志。</p></article><article class="card card--violet" data-reveal><h3>fallback 与熔断</h3><p>只有 transient 错误（超时 / 429 / 5xx / 熔断）才切下一候选，最多 2 次；<code>content</code> / <code>moderation_blocked</code> / <code>invalid</code> 永不 fallback。Redis 熔断按 <code>(provider, provider_model)</code> 维度；每次调用落 <code>generation_attempt</code>，task 只留汇总。media 经 <code>/media/{key}?t=…</code>（secure_link HMAC，TTL ≤ 10 分钟）。</p></article></div>
+  </div>
+</section><section class="section section-alt" id="security">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">安全合规 · SECURITY</p>
+    <h2>默认开启的安全与合规基线</h2>
+    <p class="lede">安全不是某个模式的卖点，而是所有租户共用、任何模式都不可关闭的底座。</p>
+  </div>
+    <figure class="diagram" data-reveal>
+  <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/security.svg" alt="安全与合规基线示意图：边界与账号、租户隔离、数据与媒体、运行期护栏、计费与审计、供应链与护栏六张卡片，底部为不可关闭的强制合规门禁（双向内容审核、AI 生成标识、授权留痕）" width="1200" height="700" loading="lazy" decoding="async"></div>
+  <figcaption><span><b>默认开启的安全与合规基线</b> 六个安全域 + 三项不可由租户关闭的强制合规门禁；安全套件进 CI 门禁。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+</figure>
+    <div class="pet-tip pet-tip--right"><img src="assets/img/pet/pet-think.svg" alt="小剧灵在思考" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>小剧灵：</b>安全套件进 CI 门禁 —— 权限矩阵、跨租户 404、RLS 连接池泄漏、限流 / 幂等 / 预扣并发、上传攻击、备份恢复演练，都由流水线守住。</div></div>
+  </div>
+</section><section class="section" id="stack">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">技术栈 · STACK</p>
+    <h2>克制的技术选型</h2>
+    <p class="lede">以 Python 与 Vue 为主线，所有组件都能在 Docker Compose 与私有化环境中落地。</p>
+  </div>
+    <div class="stack-grid"><div class="stack-col" data-reveal><h3>后端</h3><ul><li>Python 3.12+（pyproject 要求 ≥ 3.12）</li><li>FastAPI · /api/v1</li><li>SQLAlchemy 2 · psycopg3</li><li>Celery · RabbitMQ</li><li>Argon2id · PyJWT</li><li>structlog · orjson · httpx · boto3</li></ul></div><div class="stack-col" data-reveal><h3>前端</h3><ul><li>Vue 3 + TypeScript</li><li>Naive UI</li><li>TanStack Query · Pinia</li><li>SSE（ticket 重连）</li><li>OpenAPI → TS client</li><li>pnpm · public/config.js 运行时配置</li></ul></div><div class="stack-col" data-reveal><h3>数据与中间件</h3><ul><li>PostgreSQL 18（uuidv7 · RLS · 月分区 · GIN）</li><li>PgBouncer（transaction pool）</li><li>Redis（缓存 · 限流 · SSE pub/sub · 锁）</li><li>RabbitMQ</li><li>MinIO（私有桶，仅内网）</li><li>nginx（TLS · 静态站点 · 媒体网关）</li></ul></div><div class="stack-col" data-reveal><h3>交付与质量</h3><ul><li>Docker Compose（edge / app / data 网络）</li><li>pytest + testcontainers</li><li>ruff · mypy · import-linter</li><li>OpenAPI diff · TS client 零漂移</li><li>Alembic 单头迁移</li><li>CI 安全套件 · gitleaks · 非 root 镜像</li></ul></div></div>
+  </div>
+</section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
+  <div>
+    <h2>接下来：看 10 周怎么落地</h2>
+    <p>路线图给出 Phase 1 的逐周计划、三项 PoC 与范围冻结规则；使用说明带你走完生产流程与 API 约定。</p>
+  </div>
+  <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">查看功能迭代 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
+  <img class="cta-pet" src="assets/img/pet/pet-think.svg" alt="小剧灵在思考" width="108" height="108" loading="lazy" decoding="async">
+</div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <div class="footer-brand"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="32" height="32" loading="lazy" decoding="async"><span>AI 短剧生产系统</span></div>
+        <p>短剧生产状态管理系统：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多模型网关与安全合规基线默认开启。</p>
+        <a class="footer-erik" href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="footer-erik" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      </div>
+      <div class="footer-col">
+        <h4>站点</h4>
+        <ul><li><a href="index.html">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li></ul>
+      </div>
+      <div class="footer-col">
+        <h4>文档与专题</h4>
+        <ul><li><a href="install.html#prerequisites">安装前置条件</a></li><li><a href="install.html#quickstart">快速开始</a></li><li><a href="usage.html#workflow">生产流程总览</a></li><li><a href="usage.html#api">API 版本化</a></li><li><a href="about.html#architecture">系统架构</a></li><li><a href="README.project.md">参考 README</a></li></ul>
+      </div>
+      <div class="footer-col footer-donate">
+        <h4>支持项目</h4>
+        <button class="btn btn-donate" type="button" data-open-donate aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>赞赏支持</span></button>
+        <p>如果这个项目对你有帮助，欢迎请作者喝杯咖啡。你的支持会让小剧灵跑得更快。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.0.0</div>
+      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
+    </div>
+  </div>
+</footer>
+<div class="modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog" role="document">
+    <div class="modal__head">
+      <div><h2 id="search-title">搜索站点</h2><p>搜索功能、文档、API 与常见问题</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="关闭搜索" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+    <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></span></div>
+    <ul class="search-results" id="search-results" aria-label="搜索结果"></ul>
+    <div class="search-foot"><span>站内搜索 · 在浏览器本地运行</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
+  </div>
+</div>
+<div class="modal" id="donate-modal" role="dialog" aria-modal="true" aria-labelledby="donate-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog modal__dialog--donate" role="document">
+    <div class="modal__head">
+      <div><h2 id="donate-title">赞赏支持</h2><p>感谢你支持这个开源项目</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="关闭赞赏弹窗" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="donate-body">
+      <p class="donate-note">扫码请作者喝杯咖啡 · 点击二维码可放大查看</p>
+      <div class="donate-grid">
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="放大查看微信收款码">
+            <img class="zoomable" src="assets/img/zh/donate-wechat.svg" alt="微信支付收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>微信支付</b>长按或扫码识别</figcaption>
+        </figure>
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="放大查看支付宝收款码">
+            <img class="zoomable" src="assets/img/zh/donate-alipay.svg" alt="支付宝收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>支付宝</b>长按或扫码识别</figcaption>
+        </figure>
+      </div>
+      <p class="donate-placeholder">示意二维码：正式发布前请替换为真实收款码（见 site/README.md）。</p>
+    </div>
+  </div>
+</div>
+<button class="to-top" id="to-top" type="button" aria-label="返回顶部" title="返回顶部">
+  <img src="assets/img/pet/pet-run.svg" alt="" width="46" height="46">
+</button>
+<script defer src="assets/js/search-data.js"></script>
+<script defer src="assets/js/main.js"></script>
+</body>
+</html>

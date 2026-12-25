@@ -1,0 +1,156 @@
+# AI 短剧生产系统 · 静态站点（site/）
+
+本项目官网与文档站：**纯静态、无构建步骤**，直接部署即可访问。
+目标地址：`https://package.erik.xyz/ai-short-drama/`（子路径托管），中文在站点根，英文在 `en/`。
+
+- 所有内部链接与资源引用均为**相对路径**（`assets/...`、`about.html`、`../index.html`、`en/index.html`），因此可整体挂载在任意子路径下。
+- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）与 GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
+- Three.js 已本地化到 `assets/vendor/three.min.js`（r128，MIT），首页首屏背景动画在无 WebGL / 未加载 THREE / 用户偏好减少动效时自动降级为静态背景。
+
+## 目录结构
+
+```
+site/
+├── index.html  about.html  roadmap.html  changelog.html  install.html  usage.html   # 中文页面
+├── 404.html                                   # 中文 404（由 nginx error_page 指向，自带 <base> 解析）
+├── en/                                        # 英文页面（与中文一一对应）
+│   ├── index.html  about.html  roadmap.html  changelog.html  install.html  usage.html
+│   └── 404.html                               # 英文 404
+├── favicon.svg
+├── robots.txt                                 # 含 Sitemap 绝对地址
+├── sitemap.xml                                # 12 个 URL（zh + en），含 xhtml:link 语言替代
+├── README.md                                  # 本文件：部署与维护说明
+├── README.project.md                          # 项目仓库 README.md 的副本（站内“参考 README”）
+├── tools/check_site.py                        # 静态站点自检脚本（仅依赖 Python 3 标准库）
+└── assets/
+    ├── css/main.css                           # 全部样式（设计变量、响应式、深色电影感主题）
+    ├── js/main.js                             # i18n、搜索、灯箱缩放、弹窗与焦点管理、返回顶部等
+    ├── js/hero3d.js                           # 首页 Three.js 背景（粒子星座 + 线框片格）
+    ├── js/search-data.js                      # 站内搜索索引 window.SITE_SEARCH = { zh: [...], en: [...] }
+    ├── vendor/three.min.js                    # Three.js r128（本地 vendor）
+    └── img/
+        ├── og-zh.svg  og-en.svg               # Open Graph / Twitter 卡片图 1200×630
+        ├── pet/pet-*.svg                      # 小剧灵形象（7 个姿态）
+        ├── zh/                                # 中文图表与赞赏码（pipeline / architecture / modes / consistency / model-gateway / security / roadmap / donate-*）
+        └── en/                                # 英文图表与赞赏码（与 zh/ 独立）
+```
+
+## 本地预览
+
+```bash
+cd site
+python3 -m http.server 8765
+# 中文：http://localhost:8765/
+# 英文：http://localhost:8765/en/
+```
+
+直接双击 `index.html`（`file://`）也能浏览：除 404 页依赖 `<base>` 脚本外，其余页面与搜索均为相对路径，可离线工作。
+
+运行自检（页面存在性、链接/资源解析、图片 alt/本地化、语言切换、busuanzi、搜索索引锚点、sitemap 等）：
+
+```bash
+python3 site/tools/check_site.py
+# 带本地 HTTP 验证（可选）：
+python3 site/tools/check_site.py --http
+```
+
+## 部署到子路径 `/ai-short-drama/`
+
+需要：**静态文件服务**即可；未知路径必须返回 404（不要配置成 SPA 回退到 `index.html`），并把 `error_page 404` 指向 `/ai-short-drama/404.html`。
+
+nginx 参考配置（按实际证书与目录调整）：
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name package.erik.xyz;
+
+    # ssl_certificate     /etc/ssl/.../fullchain.pem;
+    # ssl_certificate_key /etc/ssl/.../privkey.pem;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript image/svg+xml application/xml application/json text/plain;
+
+    # 可选：brotli on; brotli_types text/css application/javascript image/svg+xml application/xml;
+
+    location = /ai-short-drama {
+        return 301 /ai-short-drama/;
+    }
+
+    # 带指纹/内容稳定的静态资源可长缓存
+    location ^~ /ai-short-drama/assets/ {
+        alias /var/www/ai-short-drama/site/assets/;
+        access_log off;
+        expires 7d;
+        add_header Cache-Control "public, max-age=604800";
+        try_files $uri =404;
+    }
+
+    location ^~ /ai-short-drama/ {
+        alias /var/www/ai-short-drama/site/;
+        index index.html;
+        try_files $uri $uri/ =404;
+        error_page 404 /ai-short-drama/404.html;
+        add_header Cache-Control "public, max-age=300";
+    }
+
+    # 404 页本身可禁止直接访问与索引（已带 meta robots=noindex）
+    # location = /ai-short-drama/404.html { internal; }
+}
+```
+
+说明：
+
+- **404 页**：`404.html` 与 `en/404.html` 内联了一段脚本，根据 `location.pathname` 中是否包含 `/ai-short-drama/` 计算 `<base href>`（找不到时回退 `./`），因此无论用户访问的是 `/ai-short-drama/a/b/c` 还是 `/ai-short-drama/en/x/y`，页面样式、脚本与返回链接都能正确解析。说明：浏览器预加载扫描器可能在 `<base>` 生效前按错误路径预取少量相对资源（样式、脚本、小剧灵图片，各一次 404）；这些请求无害，页面仍会按 `<base>` 正确加载。若希望英文路径命中英文 404，可在 nginx 中为 `/ai-short-drama/en/` 增加单独的 `error_page 404 /ai-short-drama/en/404.html;`；只配中文 404 也能正常工作（中文 404 页面提供 English home 入口）。
+- 如需把站点的英文 404 只在 `/en/` 下生效，请保证 nginx 对 `/ai-short-drama/en/...` 的未知路径返回 404 状态码并内部重定向到 `en/404.html`。
+- HTML 页面缓存时间建议保持较短（如 5 分钟），静态资源可 7 天；若使用 CDN，发布后请刷新 HTML。
+- 若启用 HTTPS 强制跳转，请保持相对链接即可，无需修改页面内容。
+- 所有页面 HTML 均小于 80 KB（未压缩约 12–37 KB），gzip 后更小；每张 SVG 图表均小于 30 KB。
+
+## 内容维护
+
+- **页面是直接维护的静态 HTML**（中英文各 7 页：`index / about / roadmap / changelog / install / usage / 404`）。修改文案或锚点时，请同步修改对应英文页面。
+- **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
+  - 首页：`#top #pipeline #modes #governance #start`
+  - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
+  - 功能迭代：`#phase1 #poc #phase2 #phase3 #priorities #freeze`
+  - 版本日志：`#v100 #milestones`
+  - 安装文档：`#prerequisites #quickstart #env #structure #troubleshooting`
+  - 使用说明：`#workflow #modes #roles #billing #api #faq #readme`
+- **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
+- **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
+- **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
+
+  ```bash
+  cp README.md site/README.project.md
+  ```
+- **sitemap.xml / robots.txt**：域名或页面增减时同步更新；`robots.txt` 中的 Sitemap 为绝对地址 `https://package.erik.xyz/ai-short-drama/sitemap.xml`。
+- **OG 图**：`assets/img/og-zh.svg` / `og-en.svg`（1200×630 SVG）。部分社交平台对 SVG 预览支持有限，如需最佳兼容可将同名图片导出为 PNG 并更新各页 `<meta property="og:image">` / `twitter:image` 的绝对地址。
+
+## 上线前必须替换的占位内容
+
+- **赞赏二维码为示意占位图**，必须替换为真实收款码后再上线：
+  - 中文：`assets/img/zh/donate-wechat.svg`、`assets/img/zh/donate-alipay.svg`
+  - 英文：`assets/img/en/donate-wechat.svg`、`assets/img/en/donate-alipay.svg`
+  - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
+  - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
+- 其余图表（pipeline、architecture、modes、consistency、model-gateway、security、roadmap）均为基于规划文档绘制的信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
+- 站点当前描述的是 **v1.0.0（2026-12-25）**：规划基线 + 静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README；业务模块与前端工作台仍在 W1–W10 推进中。后续发版时请同步更新首页首屏徽标、版本日志、安装文档说明、搜索索引与 `README.project.md`。
+
+## 交互与可访问性要点
+
+- **搜索**：导航栏搜索按钮、`/` 键、`Ctrl/⌘ + K` 打开；本地过滤 `window.SITE_SEARCH`，支持标题/章节/关键词/正文匹配与高亮，结果跳转 `url#section`；`Esc` 或点击遮罩关闭，`↑/↓/Enter` 键盘操作，焦点陷阱与焦点归还。
+- **灯箱**：所有 `.zoomable` 图片（含赞赏二维码，位于 `<button class="qr-wrap">` 内）点击打开；支持 `+ / − / 重置` 按钮、滚轮缩放、点击图片在 1× / 2× 间切换、拖拽平移；`Esc` 或点击背景关闭，背景滚动锁定，焦点归还触发元素。
+- **返回顶部**：仅显示小剧灵奔跑图（`pet-run.svg`）的固定圆形按钮，无可见文字，`aria-label` 为“返回顶部 / Back to top”；滚动超过约 300px 出现，平滑滚动。
+- **移动端**：≤960px 导航折叠为汉堡菜单（`aria-expanded` 同步）；首屏高度使用 `100svh`，标题、CTA、数据条与视觉板在手机视口内完整可见；触控目标 ≥ 44px。
+- **减少动效**：`prefers-reduced-motion: reduce` 时关闭 Three.js 背景、滚动显现动画与平滑滚动。
+- **无 JS 降级**：页面为服务端渲染好的静态 HTML，禁用 JS 仍可完整阅读与导航；搜索弹窗、灯箱等增强功能不可用。
+
+## 许可与署名
+
+- 站点内容与图表对应仓库规划文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
+- 源码仓库：[https://github.com/erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)（导航栏、页脚、安装文档快速开始、404 页与搜索索引均提供入口）。
+- `assets/vendor/three.min.js` 为 Three.js r128（MIT License，© three.js authors）。
+- 页脚 busuanzi 访问统计脚本来自 `//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js`（第三方服务，离线或被拦截时不影响页面其余功能）。

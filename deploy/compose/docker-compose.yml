@@ -5,9 +5,10 @@ x-backend-env: &backend-env
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@pgbouncer:6432/${POSTGRES_DB:-postgres}
   REDIS_URL: redis://:${REDIS_PASSWORD:-app}@redis:6379/0
   RABBITMQ_URL: amqp://${RABBITMQ_USER:-app}:${RABBITMQ_PASSWORD:-app}@rabbitmq:5672//
-  S3_ENDPOINT: http://minio:9000
-  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+  # Defaults point at the bundled MinIO; override to use an external S3-compatible store (e.g. erikwang2013/oss).
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin}}
   S3_BUCKET: ${S3_BUCKET:-media}
   MEDIA_SIGN_SECRET: ${MEDIA_SIGN_SECRET:-change-me}
   JWT_SECRET: ${JWT_SECRET:-change-me}
@@ -118,6 +119,8 @@ services:
     image: ai-short-drama-backend:${IMAGE_TAG:-dev}
     build:
       context: ../../backend
+      args:
+        PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://pypi.org/simple}
     user: "1000:1000"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment: *backend-env

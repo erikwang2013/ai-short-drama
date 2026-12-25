@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install · AI Short Drama Production System</title>
+<meta name="description" content="Prerequisites, Docker Compose infrastructure, backend migrations and seed data, Celery worker and beat, the frontend workbench, environment variables, directory layout and troubleshooting.">
+<meta name="keywords" content="install, quick start, Docker Compose, PostgreSQL 18, PgBouncer, Redis, RabbitMQ, MinIO, nginx, Celery, environment variables">
+<meta name="author" content="艾瑞可 erik">
+<meta name="theme-color" content="#0a0910">
+<link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/install.html">
+<link rel="alternate" hreflang="zh-CN" href="https://package.erik.xyz/ai-short-drama/install.html">
+<link rel="alternate" hreflang="en" href="https://package.erik.xyz/ai-short-drama/en/install.html">
+<link rel="alternate" hreflang="x-default" href="https://package.erik.xyz/ai-short-drama/install.html">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../assets/css/main.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI 短剧生产系统 · AI Short Drama Production System">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:title" content="Install · AI Short Drama Production System">
+<meta property="og:description" content="Prerequisites, Docker Compose infrastructure, backend migrations and seed data, Celery worker and beat, the frontend workbench, environment variables, directory layout and troubleshooting.">
+<meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/install.html">
+<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Install · AI Short Drama Production System">
+<meta name="twitter:description" content="Prerequisites, Docker Compose infrastructure, backend migrations and seed data, Celery worker and beat, the frontend workbench, environment variables, directory layout and troubleshooting.">
+<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
+<meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
+</head>
+<body data-page="install" data-asset-prefix="../">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="site-header">
+  <div class="nav-bar">
+    <a class="brand" href="index.html" aria-label="AI Short Drama Production System">
+      <img src="../assets/img/pet/pet-idle.svg" alt="Drama Sprite" width="36" height="36">
+      <span class="brand-text"><span class="brand-name">AI Short Drama</span><span class="brand-sub">Production System</span></span>
+    </a>
+    <nav aria-label="Primary">
+      <ul class="nav-links" id="site-nav">
+        <li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html" aria-current="page">Install</a></li><li><a href="usage.html">Usage</a></li>
+        <li class="nav-mobile-only"><a href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik ↗</a></li>
+        <li class="nav-mobile-only"><a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub repository ↗</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn nav-search" type="button" data-open-search aria-label="Search" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="nav-search-label">Search</span><kbd>/</kbd>
+      </button>
+      <a class="icon-btn nav-erik nav-github" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener" aria-label="GitHub repository — erikwang2013/ai-short-drama" title="GitHub repository — erikwang2013/ai-short-drama"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.72-1.54-2.56-.29-5.25-1.28-5.25-5.71 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.42-5.27 5.7.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A10.52 10.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg><span>GitHub</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn nav-erik" href="https://erik.xyz" target="_blank" rel="noopener" aria-label="艾瑞可 erik — erik.xyz" title="艾瑞可 erik — erik.xyz"><span>艾瑞可 erik</span><svg class="ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      <a class="icon-btn lang-switch" href="../install.html" hreflang="zh-CN" lang="zh-CN" title="切换到中文" aria-label="切换到中文版">中文</a>
+      <button class="icon-btn nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">
+        <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap page-hero-grid">
+    <div>
+      <p class="kicker">INSTALL</p>
+      <h1>Install &amp; Run Locally</h1>
+      <p class="lede">From dependencies to a running local stack: Docker Compose infrastructure, backend migrations and seed data, Celery worker and beat, the frontend workbench, plus environment variables, directory layout and troubleshooting.</p>
+      <div class="page-meta"><span class="pill pill--amber">v1.0.0 · 2026-12-25</span><span class="pill">Docker Compose</span><span class="pill">Python 3.12+ · uv</span><span class="pill">Node · pnpm</span></div>
+    </div>
+    <div class="page-pet"><img src="../assets/img/pet/pet-code.svg" alt="Drama Sprite coding" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><div class="wrap" style="padding-top:28px"><div class="callout callout--amber"><div class="callout-title">v1.0.0 install notes: scaffold and deployment have shipped</div><p>v1.0.0 (2026-12-25) ships the planning baseline, the static site, Docker deployment support and the backend scaffold (<code>backend/app/main.py</code> exposes <code>/healthz</code>); business modules, database migrations and the frontend workbench land over W1–W10 across the 67-task plan. This page gives the full Phase 1 command baseline; for commands runnable today, the repository README and <code>docs/deploy/docker.md</code> are authoritative.</p></div></div><section class="section section--flush-top" id="prerequisites" aria-labelledby="prerequisites-title"><div class="wrap"><div class="section-head">
+    <p class="kicker">PREREQUISITES</p>
+    <h2 id="prerequisites-title">What you need before starting</h2>
+    <p class="lede">Every component runs locally via Docker Compose or a local process; planned local ports bind to <code>127.0.0.1</code> only.</p>
+  </div><div class="table-wrap"><table><caption>Dependency checklist</caption><thead><tr><th scope="col">Component</th><th scope="col">Version / requirement</th><th scope="col">Purpose</th></tr></thead><tbody><tr><th scope="row">Docker + Docker Compose v2</th><td><code>recent stable</code></td><td>Starts PostgreSQL, PgBouncer, Redis, RabbitMQ, MinIO and nginx (edge / app / data networks).</td></tr><tr><th scope="row">PostgreSQL 18</th><td><code>18.x</code></td><td>Core store: <code>uuidv7()</code>, RLS row-level isolation, monthly audit partitions, GIN indexes; exposed through PgBouncer transaction pooling.</td></tr><tr><th scope="row">PgBouncer</th><td><code>bundled in the planned compose</code></td><td>Transaction-level pool (local port 6432), passing tenant context via <code>SET LOCAL</code>.</td></tr><tr><th scope="row">RabbitMQ</th><td><code>3.x management</code></td><td>Celery broker carrying 9 queues.</td></tr><tr><th scope="row">Redis</th><td><code>7.x</code></td><td>Cache, rate limits, SSE pub/sub and distributed locks (not used for concurrency quota counting).</td></tr><tr><th scope="row">MinIO</th><td><code>S3-compatible</code></td><td>Private buckets, internal only; media is served through the nginx secure_link gateway.</td></tr><tr><th scope="row">nginx</th><td><code>stable</code></td><td>Sole entry: TLS, static site, <code>/api/v1</code> reverse proxy and the <code>/media/{key}</code> media gateway (local 8080).</td></tr><tr><th scope="row">Python + uv</th><td><code>Python 3.12+ (pyproject requires ≥ 3.12)</code></td><td>Backend dependency management and virtualenv (<code>uv sync</code>).</td></tr><tr><th scope="row">Node.js + pnpm</th><td><code>Node 20 LTS+</code></td><td>Frontend Vue 3 + TypeScript workbench (<code>pnpm</code>).</td></tr><tr><th scope="row">OS</th><td><code>Linux / macOS; WSL2 on Windows</code></td><td>Needs to run Docker and bash scripts.</td></tr></tbody></table></div><div class="mt-4"><div class="table-wrap"><table><caption>Local ports (bound to 127.0.0.1 by default)</caption><thead><tr><th scope="col">Port</th><th scope="col">Service</th></tr></thead><tbody><tr><td><code>6432</code></td><td>PostgreSQL (via PgBouncer)</td></tr><tr><td><code>6379</code></td><td>Redis</td></tr><tr><td><code>5672</code></td><td>RabbitMQ</td></tr><tr><td><code>9000</code></td><td>MinIO S3 API</td></tr><tr><td><code>8080</code></td><td>nginx entry</td></tr><tr><td><code>8000</code></td><td>FastAPI (dev direct only, not public)</td></tr></tbody></table></div></div></div></section><section class="section section-alt" id="quickstart" aria-labelledby="quickstart-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">QUICK START</p>
+    <h2 id="quickstart-title">Nine steps to a running local stack</h2>
+    <p class="lede">Run everything from the repository root; each code block has a copy button in its top-right corner.</p>
+  </div>
+    <div class="steps"><div class="step" data-reveal><span class="step__num" aria-hidden="true">01</span><div class="step-body"><h3>Prepare the repo and environment</h3><p>Clone the repository from GitHub (<a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub repository ↗</a>), enter its root, then copy the environment template and at least change <code>JWT_SECRET</code>, <code>MEDIA_SIGN_SECRET</code> and the MinIO credentials. The planned template is <code>.env.example</code>.</p><div class="code-block"><div class="code-head"><span>bash · environment</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>git clone https://github.com/erikwang2013/ai-short-drama.git
+cd ai-short-drama
+cp deploy/compose/.env.example deploy/compose/.env
+<span class="c"># edit deploy/compose/.env: JWT_SECRET, MEDIA_SIGN_SECRET, S3_ACCESS_KEY / S3_SECRET_KEY</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">02</span><div class="step-body"><h3>Start infrastructure</h3><p>Use Compose to start PostgreSQL 18 (exposed via PgBouncer on <code>127.0.0.1:6432</code>), Redis, RabbitMQ and MinIO. The planned compose file lives at <code>deploy/compose/docker-compose.yml</code> with edge / app / data networks.</p><div class="code-block"><div class="code-head"><span>bash · infrastructure</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d
+docker compose -f deploy/compose/docker-compose.yml ps</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">03</span><div class="step-body"><h3>Install backend dependencies</h3><p>Requires Python 3.12+. Dependencies are managed in <code>pyproject.toml</code> (FastAPI, SQLAlchemy 2, psycopg3, Celery, Argon2id, PyJWT and more); <code>uv sync</code> creates the virtualenv and installs everything.</p><div class="code-block"><div class="code-head"><span>bash · backend deps</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>cd backend
+uv sync</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">04</span><div class="step-body"><h3>Run database migrations</h3><p>A single-headed migration chain covering 36 core tables, RLS policies and monthly audit partitions; confirm the single head with <code>alembic heads</code>.</p><div class="code-block"><div class="code-head"><span>bash · migrations</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>uv run alembic upgrade head
+uv run alembic heads <span class="c">  # should list exactly one head</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">05</span><div class="step-body"><h3>Seed the model gateway</h3><p><code>seed_models.py</code> inserts 4 providers, 4 models, 7 routes and 4 prices so the gateway works out of the box; <code>seed_demo.py</code> is optional and creates a demo tenant / project / shots.</p><div class="code-block"><div class="code-head"><span>bash · seed data</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>uv run python scripts/seed_models.py
+uv run python scripts/seed_demo.py <span class="c">  # optional: demo data</span></code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">06</span><div class="step-body"><h3>Start the API</h3><p>In development the API listens directly on 8000; <code>/healthz</code> (liveness), <code>/readyz</code> (readiness) and <code>/metrics</code> (not public) carry no version prefix, while business APIs live under <code>/api/v1</code>. In production the app port is not exposed and is only reverse-proxied by nginx.</p><div class="code-block"><div class="code-head"><span>bash · API server</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+<span class="c"># in another terminal, check the base endpoints</span>
+curl -i http://127.0.0.1:8000/healthz
+curl -i http://127.0.0.1:8000/readyz</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">07</span><div class="step-body"><h3>Start the Celery worker and beat</h3><p>The worker serves 9 queues (<code>orchestration</code>, <code>llm</code>, <code>image</code>, <code>video</code>, <code>audio</code>, <code>moderation</code>, <code>check</code>, <code>render</code>, <code>media</code>) and is stateless, <code>acks_late</code> and horizontally scalable. Beat triggers <code>providers.poll_jobs</code> every 10 seconds, driving two-phase video jobs <code>submit → poll_jobs → finalize</code>.</p><div class="code-block"><div class="code-head"><span>bash · Celery worker</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>uv run celery -A app.workers.celery_app worker -l info \
+  -Q orchestration,llm,image,video,audio,moderation,check,render,media</code></pre></div><div class="code-block"><div class="code-head"><span>bash · Celery beat (second terminal)</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>uv run celery -A app.workers.celery_app beat -l info</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">08</span><div class="step-body"><h3>Start the frontend workbench</h3><p><code>pnpm gen:api</code> generates the TypeScript client from OpenAPI (CI checks for zero drift). The frontend reads the API base URL at runtime from <code>public/config.js</code>, so no rebuild is needed per environment:</p><div class="code-block"><div class="code-head"><span>bash · frontend</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>cd frontend
+pnpm install
+pnpm gen:api
+pnpm dev</code></pre></div><div class="code-block"><div class="code-head"><span>frontend/public/config.js</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>window.__APP_CONFIG__ = { API_BASE_URL: "http://127.0.0.1:8000/api/v1" };
+// behind same-origin nginx, set it to "/api/v1"</code></pre></div></div></div><div class="step" data-reveal><span class="step__num" aria-hidden="true">09</span><div class="step-body"><h3>Verify the install</h3><p>The readiness check should succeed; backend tests start dependencies with testcontainers, and the security suite covers the permission matrix, cross-tenant 404, RLS pool leaks and rate-limit / idempotency / hold races. If nginx is running, open <code>http://127.0.0.1:8080</code> to check the single entry.</p><div class="code-block"><div class="code-head"><span>bash · verify</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>curl -s http://127.0.0.1:8000/readyz
+cd backend &amp;&amp; uv run pytest -q</code></pre></div></div></div></div>
+  </div>
+</section><section class="section" id="env" aria-labelledby="env-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">ENVIRONMENT · ENV</p>
+    <h2 id="env-title">Backend settings</h2>
+    <p class="lede">Fields defined on the backend <code>Settings</code>. In production use high-entropy random secrets injected from a secret manager, and <strong>never commit a real .env</strong>.</p>
+  </div>
+    <div class="table-wrap"><table>
+      <caption>Backend Settings fields (backend/app/core/config.py)</caption>
+      <thead><tr><th scope="col">Variable</th><th scope="col">Description</th><th scope="col">Default / example</th></tr></thead>
+      <tbody><tr><th scope="row"><code>APP_ENV</code></th><td>Runtime environment</td><td><code>development / production</code></td></tr><tr><th scope="row"><code>DATABASE_URL</code></th><td>PostgreSQL 18 connection string (via PgBouncer 6432, asyncpg driver)</td><td><code>postgresql+asyncpg://app:…@127.0.0.1:6432/ai_short_drama</code></td></tr><tr><th scope="row"><code>REDIS_URL</code></th><td>Redis: cache, rate limits, SSE pub/sub, locks</td><td><code>redis://127.0.0.1:6379/0</code></td></tr><tr><th scope="row"><code>RABBITMQ_URL</code></th><td>Celery broker</td><td><code>amqp://app:…@127.0.0.1:5672//</code></td></tr><tr><th scope="row"><code>S3_ENDPOINT</code></th><td>MinIO / S3 endpoint (internal only)</td><td><code>http://127.0.0.1:9000</code></td></tr><tr><th scope="row"><code>S3_ACCESS_KEY</code></th><td>S3 access key</td><td><code>(required; never ship defaults)</code></td></tr><tr><th scope="row"><code>S3_SECRET_KEY</code></th><td>S3 secret key</td><td><code>(required)</code></td></tr><tr><th scope="row"><code>S3_BUCKET</code></th><td>Private media bucket</td><td><code>ai-short-drama-media</code></td></tr><tr><th scope="row"><code>MEDIA_SIGN_SECRET</code></th><td>HMAC key for <code>/media/{key}</code> secure_link (TTL ≤ 10 min)</td><td><code>(required; high-entropy random)</code></td></tr><tr><th scope="row"><code>JWT_SECRET</code></th><td>Access / refresh token signing key</td><td><code>(required; high-entropy random)</code></td></tr><tr><th scope="row"><code>JWT_ISSUER</code></th><td>JWT issuer</td><td><code>ai-short-drama</code></td></tr><tr><th scope="row"><code>JWT_AUDIENCE</code></th><td>JWT audience</td><td><code>api</code></td></tr><tr><th scope="row"><code>TRUSTED_PROXIES</code></th><td>Trusted reverse proxies; only nginx X-Forwarded-For is trusted</td><td><code>(empty by default)</code></td></tr></tbody>
+    </table></div>
+    <div class="pet-tip pet-tip--right"><img src="../assets/img/pet/pet-think.svg" alt="Drama Sprite thinking" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>Drama Sprite:</b> Model provider keys are not part of <code>Settings</code>: platform credentials are referenced via env / KMS, and tenant BYOK is stored as AES-256-GCM ciphertext in <code>provider_credential</code> — write-only, decrypted in memory only.</div></div>
+  </div>
+</section><section class="section section-alt" id="structure" aria-labelledby="structure-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">STRUCTURE</p>
+    <h2 id="structure-title">The planned repository layout</h2>
+    <p class="lede">Once Phase 1 lands, the actual repository is authoritative; this static site lives under <code>site/</code> and deploys independently.</p>
+  </div>
+    <div class="code-block"><div class="code-head"><span>ai-short-drama/</span><button class="copy-btn" type="button" data-i18n="copy">Copy</button></div><pre><code>ai-short-drama/
+├── README.md
+├── docs/                   <span class="c">  # PRD, architecture, modes, model gateway, API, scope freeze, ADRs</span>
+├── backend/
+│   ├── pyproject.toml      <span class="c">  # Python 3.12+ / uv</span>
+│   ├── alembic/            <span class="c">  # database migrations (single head)</span>
+│   ├── app/
+│   │   ├── main.py         <span class="c">  # create_app()</span>
+│   │   ├── core/           <span class="c">  # settings, auth, middleware, error envelope</span>
+│   │   ├── modules/        <span class="c">  # 14 business modules (auth … audit)</span>
+│   │   └── workers/        <span class="c">  # Celery app and 9 queue tasks</span>
+│   └── scripts/
+│       ├── seed_models.py  <span class="c">  # gateway seed (4 providers / 4 models / 7 routes / 4 prices)</span>
+│       └── seed_demo.py    <span class="c">  # demo data</span>
+├── frontend/
+│   ├── public/config.js    <span class="c">  # runtime config: window.__APP_CONFIG__</span>
+│   └── src/                <span class="c">  # Vue 3 + TypeScript + Naive UI</span>
+├── deploy/
+│   └── compose/docker-compose.yml <span class="c">  # edge / app / data networks</span>
+└── site/                   <span class="c">  # this static site (pure static, no build step)</span></code></pre></div>
+    <p class="mt-2" style="color:var(--dim);font-size:.88rem">This layout is the planning baseline (docs/architecture-readiness.md, backend/pyproject.toml, deploy conventions), not a snapshot of the current repository.</p>
+  </div>
+</section><section class="section" id="troubleshooting" aria-labelledby="troubleshooting-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">TROUBLESHOOTING</p>
+    <h2 id="troubleshooting-title">Common problems and the order to check them</h2>
+    <p class="lede">Check container status and logs first, then <code>.env</code> and port conflicts; these are the usual suspects.</p>
+  </div>
+    <div class="faq"><details><summary>Port already in use (6432 / 6379 / 5672 / 9000 / 8080 / 8000)</summary><div class="faq-body"><p>Run <code>docker compose -f deploy/compose/docker-compose.yml ps</code> and <code>ss -ltnp</code> to find the process holding the port. Planned local ports bind to <code>127.0.0.1</code> only; override the host port mapping in a compose override file.</p></div></details><details><summary>Migrations fail, or there are multiple Alembic heads</summary><div class="faq-body"><p>Run <code>uv run alembic heads</code> and make sure there is exactly one head; confirm <code>DATABASE_URL</code> points at PgBouncer on 6432 with the <code>postgresql+asyncpg://</code> driver, and that PostgreSQL is ready (<code>pg_isready</code>) before migrating.</p></div></details><details><summary>The Celery worker runs but never consumes tasks</summary><div class="faq-body"><p>Confirm RabbitMQ is up and <code>RABBITMQ_URL</code> is correct, and check that the worker's <code>-Q</code> list covers all 9 queues. Video jobs also need the beat process triggering <code>providers.poll_jobs</code> every 10 seconds.</p></div></details><details><summary>Video jobs stay in processing forever</summary><div class="faq-body"><p>Video is a two-phase job: <code>video.submit → providers.poll_jobs (beat 10s) → video.finalize</code>. Check that beat is running, provider credentials are valid and the provider reports the job succeeded; workers never sleep on long jobs, so without beat nothing advances.</p></div></details><details><summary>/media/… returns 403 or the link is expired</summary><div class="faq-body"><p>Media URLs are verified by nginx secure_link for HMAC and expiry (TTL ≤ 10 min). Make sure nginx and the backend share the same <code>MEDIA_SIGN_SECRET</code>, clocks are in sync, and request a fresh signed URL before expiry.</p></div></details><details><summary>Frontend API calls return 404 or a CORS error</summary><div class="faq-body"><p>Check <code>API_BASE_URL</code> in <code>frontend/public/config.js</code>: use <code>http://127.0.0.1:8000/api/v1</code> when calling the API directly in dev, or <code>/api/v1</code> behind same-origin nginx. Business routes always carry the <code>/api/v1</code> prefix; base endpoints like <code>/healthz</code> are the exceptions.</p></div></details><details><summary>No model routes / no models available</summary><div class="faq-body"><p>Run <code>uv run python scripts/seed_models.py</code> to insert seed data (4 providers / 4 models / 7 routes / 4 prices), and confirm provider credentials are configured in <code>provider_credential</code> or the environment.</p></div></details></div>
+  </div>
+</section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
+  <div>
+    <h2>Stack running? Walk through the full production flow</h2>
+    <p>The usage guide covers the seven steps from project setup to final export, mode differences, roles, credit holds and API versioning.</p>
+  </div>
+  <div class="cta-actions"><a class="btn btn-primary" href="usage.html">Read the usage guide <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="roadmap.html">View the roadmap</a></div>
+  <img class="cta-pet" src="../assets/img/pet/pet-run.svg" alt="Drama Sprite running" width="108" height="108" loading="lazy" decoding="async">
+</div></div></section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-about">
+        <div class="footer-brand"><img src="../assets/img/pet/pet-idle.svg" alt="Drama Sprite" width="32" height="32" loading="lazy" decoding="async"><span>AI Short Drama Production System</span></div>
+        <p>A production state management system for short dramas: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep runs retryable, reviews and versions make output deliverable, and a DB-driven model gateway ships with security and compliance on by default.</p>
+        <a class="footer-erik" href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        <a class="footer-erik" href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+      </div>
+      <div class="footer-col">
+        <h4>Site</h4>
+        <ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html">Install</a></li><li><a href="usage.html">Usage</a></li></ul>
+      </div>
+      <div class="footer-col">
+        <h4>Docs & topics</h4>
+        <ul><li><a href="install.html#prerequisites">Install prerequisites</a></li><li><a href="install.html#quickstart">Quick start</a></li><li><a href="usage.html#workflow">Production workflow</a></li><li><a href="usage.html#api">API versioning</a></li><li><a href="about.html#architecture">System architecture</a></li><li><a href="../README.project.md">Project README</a></li></ul>
+      </div>
+      <div class="footer-col footer-donate">
+        <h4>Support</h4>
+        <button class="btn btn-donate" type="button" data-open-donate aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span>Donate</span></button>
+        <p>If this project helps you, consider buying the author a coffee. Your support keeps Drama Sprite running.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.0.0</div>
+      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
+    </div>
+  </div>
+</footer>
+<div class="modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog" role="document">
+    <div class="modal__head">
+      <div><h2 id="search-title">Search the site</h2><p>Search features, docs, API and FAQ</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Close search" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search-input" type="search" placeholder="Search features, docs, API…" aria-label="Search the site" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <kbd>/</kbd>
+    </div>
+    <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> select</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></span></div>
+    <ul class="search-results" id="search-results" aria-label="Search results"></ul>
+    <div class="search-foot"><span>On-site search · runs locally in your browser</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
+  </div>
+</div>
+<div class="modal" id="donate-modal" role="dialog" aria-modal="true" aria-labelledby="donate-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog modal__dialog--donate" role="document">
+    <div class="modal__head">
+      <div><h2 id="donate-title">Donate</h2><p>Thanks for supporting this open project</p></div>
+      <button class="modal-close" type="button" data-close-modal aria-label="Close donation dialog" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="donate-body">
+      <p class="donate-note">Scan to buy the author a coffee · click a QR code to zoom</p>
+      <div class="donate-grid">
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="Zoom in on the WeChat Pay QR code">
+            <img class="zoomable" src="../assets/img/en/donate-wechat.svg" alt="WeChat Pay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>WeChat Pay</b>Scan with WeChat</figcaption>
+        </figure>
+        <figure class="donate-item">
+          <button type="button" class="qr-wrap" aria-label="Zoom in on the Alipay QR code">
+            <img class="zoomable" src="../assets/img/en/donate-alipay.svg" alt="Alipay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
+          </button>
+          <figcaption><b>Alipay</b>Scan with Alipay</figcaption>
+        </figure>
+      </div>
+      <p class="donate-placeholder">Placeholder QR codes: replace with real payment codes before launch (see site/README.md).</p>
+    </div>
+  </div>
+</div>
+<button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">
+  <img src="../assets/img/pet/pet-run.svg" alt="" width="46" height="46">
+</button>
+<script defer src="../assets/js/search-data.js"></script>
+<script defer src="../assets/js/main.js"></script>
+</body>
+</html>

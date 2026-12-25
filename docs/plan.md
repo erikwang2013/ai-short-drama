@@ -93,7 +93,7 @@ class ProviderAdapter(Protocol):
 6. 连续性校验结果复用 `generation_task(kind=continuity_check).output`，不单建表。
 7. 进度推送：状态变更后 publish 到 Redis channel `project:{id}:events`，API 进程 SSE 订阅转发；不引 WebSocket 集群。
 8. 预算：project/episode/shot 三级 `budget_credits`；入队前用估费接口 + 已耗 ≤ 预算，否则 409 BUDGET_EXCEEDED（`force=true` 需 producer+ 并写审计）；80%/100% 写通知；账本只追加。
-9. 对象存储：前端直传用 MinIO presigned POST policy（限类型/大小、key 服务端生成）；`upload` 表跟踪扫描与审核状态，`ready` 才可被引用；输出 key 规范 `tenants/{tid}/projects/{pid}/shots/{sid}/{kind}/{task_id}.{ext}`。
+9. 对象存储：走 **S3 兼容协议**，支持 MinIO 或自研 [erikwang2013/oss](https://github.com/erikwang2013/oss)（`S3_ENDPOINT` 可切，path-style；上传签名支持 presigned POST policy 或 presigned PUT，`S3_PRESIGN_MODE=post|put`）；前端直传限类型/大小、key 服务端生成；`upload` 表跟踪扫描与审核状态，`ready` 才可被引用；输出 key 规范 `tenants/{tid}/projects/{pid}/shots/{sid}/{kind}/{task_id}.{ext}`。
 10. 部署：docker compose 起步（postgres, redis, minio, api, worker-*, beat, web, nginx）；后续 K8s 只换编排层。PG/Redis/MinIO 不暴露公网。
 11. 合规门禁：输入（剧本/分镜/参考图/prompt）与输出（关键帧/视频/配音/成片）都过审核并写 `moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列。
 12. AI 标识：导出 MP4 强制显式水印/角标（文本可配）+ 隐式元数据（工具、render_job_id、内容编号）；`render_job.params.ai_label` 记录实际标识。
