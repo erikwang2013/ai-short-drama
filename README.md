@@ -4,7 +4,7 @@
 
 **一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
 
-[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html) · [开源协议 Apache-2.0](LICENSE)
+[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html) · [开源协议 Apache-2.0](LICENSE) · [开发分支 dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## 项目简介
 
@@ -18,7 +18,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.0**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+当前版本 **v1.0.3**：包含产品方案、静态官网、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务与规划位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 核心能力
 
@@ -63,7 +63,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
-更多设计见 [docs/plan.md](docs/plan.md)、[docs/model-gateway.md](docs/model-gateway.md)、[docs/architecture-review.md](docs/architecture-review.md) 与 [docs/adr/](docs/adr/)。
+开发规划与设计文档（总体规划、DDL、API、模型网关、架构评审、ADR、任务计划）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
 
 ## 项目结构
 
@@ -88,19 +88,8 @@ ai-short-drama/
 │   ├── site/                    # 静态官网镜像（nginx 子路径托管）
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
-│   ├── plan.md                  # 总体规划与 10 周排期
-│   ├── schema.sql               # 36 张核心表 DDL + RLS + 分区 + seed
-│   ├── api.md                   # /api/v1 接口清单与版本策略
-│   ├── celery-tasks.md          # 队列 / 任务 / 状态机 / 幂等重试
-│   ├── model-gateway.md         # 多模型接入与配置
-│   ├── mode-config.md           # 三种模式配置表
-│   ├── architecture-*.md        # 架构评审记录
-│   ├── pm-additions*.md         # PM 评审补充（P0 已合入）
-│   ├── scope-freeze.md          # 范围冻结
 │   ├── deploy/docker.md         # Docker 部署与使用说明
-│   ├── adr/                     # 架构决策记录 ADR-0001..0005
-│   ├── assets/                  # 架构/流水线等示意图
-│   └── superpowers/plans/       # 67 项开发任务（总纲 + 8 份子计划）
+│   └── assets/                  # 架构/流水线等示意图
 ├── site/                        # 静态官网（中英文独立页面与图片、three.js、搜索、404）
 └── docker-compose 见 deploy/compose/
 ```
@@ -137,7 +126,7 @@ cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reloa
 cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ```
 
-## 使用说明（规划流程）
+## 使用说明（生产流程）
 
 1. **建项目 / 导剧本**：创建项目与剧集，导入剧本原文。
 2. **结构化确认**：异步 LLM 提取场景、角色、动作、对白 → 人工确认生成场景。
@@ -147,38 +136,23 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 6. **连续性 / 审片**：规则校验 → 审片队列（通过 / 驳回 / 需修改）→ 版本对比与恢复。
 7. **合成导出**：FFmpeg 分阶段合成（9:16 默认、字幕、响度归一、AI 显式水印 + 隐式元数据）→ 下载成片。
 
-接口遵循 `/api/v1`（版本策略见 [docs/api.md](docs/api.md)）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
+接口遵循 `/api/v1`（`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
-| [docs/plan.md](docs/plan.md) | 总体规划、模块边界、关键实现取舍、10 周排期、验收指标、路线图 |
-| [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 核心表 DDL（36 表 + audit_log 月分区 + 28 条 RLS）+ seed |
-| [docs/api.md](docs/api.md) | `/api/v1` 接口清单、版本策略、状态码与 SSE 事件 |
-| [docs/celery-tasks.md](docs/celery-tasks.md) | 队列划分、任务清单、镜头状态机、模型路由 fallback、测试门禁 |
-| [docs/model-gateway.md](docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
-| [docs/mode-config.md](docs/mode-config.md) | 三种模式能力矩阵与配置示例 |
-| [docs/architecture-review.md](docs/architecture-review.md) / [docs/architecture-review-r2.md](docs/architecture-review-r2.md) | 两轮架构评审记录 |
-| [docs/architecture-readiness.md](docs/architecture-readiness.md) | 架构就绪清单（PoC、扩容阈值、CI 护栏） |
-| [docs/pm-additions.md](docs/pm-additions.md) 等 r2–r4 | PM 评审补充（安全、合规、收尾加固） |
-| [docs/scope-freeze.md](docs/scope-freeze.md) | 范围冻结与变更控制 |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
-| [docs/adr/](docs/adr/) | 架构决策记录（队列、媒体网关、数据层、前端工程、可观测性） |
-| [docs/superpowers/plans/](docs/superpowers/plans/) | 67 项可执行开发任务（总纲 + 8 份子计划，W1–W10） |
 | [site/](site/) | 静态官网源码（中英文、响应式、three.js、搜索、404；部署于 https://package.erik.xyz/ai-short-drama） |
-
-## 开发任务与路线
-
-- **Phase 1（MVP，W1–W10）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本/预扣 + 三级预算 + 安全基线；P0 工作室专业台。任务拆解见 [docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md](docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md)。
-- **Phase 2**：多候选抽卡、外部审片链接、对口型 Lip-sync、音乐/音效库、帧级批注、租户 BYOK/自定义路由 UI、支付/订阅等。
-- **Phase 3**：SSO/SCIM、多级审批、开放 API/Webhook、私有化部署包、SLA 等企业能力。
+| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布
 
-- 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.0`、`v1.0.1`），不加后缀或其它文字。
-- **v1.0.0（2026-12-25）**：规划基线（PM 四轮 + 架构两轮评审、模型网关、范围冻结、67 项任务计划）、静态官网（中英文/响应式/three.js/搜索/404）、Docker 部署（后端镜像 + compose + 静态站镜像 + 文档）、项目宠物「小剧灵」及本 README。
-- 后续变更见 [docs/superpowers/plans/](docs/superpowers/plans/) 实施记录与版本日志。
+- 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.0.3（2026-12-25）**：主分支清理开发任务与规划文档（移至 `dev` 分支），README 与站点副本同步。
+- **v1.0.2（2026-12-25）**：增加 Apache-2.0 开源协议（LICENSE、README、官网许可信息）。
+- **v1.0.1（2026-12-25）**：README 项目宠物多形态移至文末。
+- **v1.0.0（2026-12-25）**：初始版本（产品方案、静态官网、Docker 部署、项目宠物、README、后端脚手架）。
 
 ## 项目宠物：小剧灵（Drama Sprite）
 
@@ -188,7 +162,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 |---|---|---|
 | 挥手 | ![小剧灵挥手](assets/pet/pet-wave.svg) | README 顶部 / 官网首页 |
 | 待机 | ![小剧灵待机](assets/pet/pet-idle.svg) | 页面角落点缀 |
-| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 / 规划 |
+| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 |
 | 写码 | ![小剧灵写码](assets/pet/pet-code.svg) | 安装文档 / 开发 |
 | 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
 | 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
