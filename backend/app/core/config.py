@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     JWT_SECRET: str
     JWT_ISSUER: str = "ai-short-drama"
     JWT_AUDIENCE: str = "api"
+    JWT_KID: str = "hs256-1"
+    JWT_EDDSA_PUBLIC_KEY: str = ""
     TRUSTED_PROXIES: str = ""
 
 

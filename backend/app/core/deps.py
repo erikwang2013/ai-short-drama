@@ -1,0 +1,39 @@
+"""Shared auth dependencies (F9 extends with tenant/permission deps)."""
+
+import uuid
+
+from fastapi import Request
+from pydantic import BaseModel
+
+from app.core.errors import AppError
+from app.core.security import decode_token
+
+
+class UserClaims(BaseModel):
+    user_id: uuid.UUID
+    tenant_id: uuid.UUID
+    auth_version: int
+
+
+def get_current_user(request: Request) -> UserClaims:
+    authorization = request.headers.get("authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token:
+        raise AppError("UNAUTHORIZED", "Missing bearer token", 401)
+
+    payload = decode_token(token, "access")
+    if payload.tid is None or payload.av is None:
+        raise AppError("INVALID_TOKEN", "Invalid or expired token", 401)
+
+    # app_user has no RLS, so a direct session lookup needs no tenant context.
+    from sqlalchemy import select
+
+    from app.core.db import SessionLocal
+    from app.modules.v1.auth.models import AppUser
+
+    with SessionLocal() as session:
+        user = session.scalar(select(AppUser).where(AppUser.id == payload.sub))
+    if user is None or user.status != "active" or payload.av != user.auth_version:
+        raise AppError("INVALID_TOKEN", "Invalid or expired token", 401)
+    return UserClaims(user_id=user.id, tenant_id=payload.tid, auth_version=payload.av)
