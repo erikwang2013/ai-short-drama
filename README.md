@@ -158,15 +158,9 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 
 「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
 
-| 形态 | 预览 | 用途 |
-|---|---|---|
-| 挥手 | ![小剧灵挥手](assets/pet/pet-wave.svg) | README 顶部 / 官网首页 |
-| 待机 | ![小剧灵待机](assets/pet/pet-idle.svg) | 页面角落点缀 |
-| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 |
-| 写码 | ![小剧灵写码](assets/pet/pet-code.svg) | 安装文档 / 开发 |
-| 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
-| 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
-| 睡觉 | ![小剧灵睡觉](assets/pet/pet-sleep.svg) | 404 页面 |
+![小剧灵·挥手](assets/pet/readme/pet-wave.svg) ![小剧灵·待机](assets/pet/readme/pet-idle.svg) ![小剧灵·思考](assets/pet/readme/pet-think.svg) ![小剧灵·写码](assets/pet/readme/pet-code.svg) ![小剧灵·奔跑](assets/pet/readme/pet-run.svg) ![小剧灵·庆祝](assets/pet/readme/pet-celebrate.svg) ![小剧灵·睡觉](assets/pet/readme/pet-sleep.svg)
+
+挥手（README 顶部 / 官网首页）· 待机（页面点缀）· 思考（功能迭代）· 写码（安装文档）· 奔跑（官网返回顶部，无文字）· 庆祝（里程碑 / 发布）· 睡觉（404 页面）
 
 ## 开源协议
 
