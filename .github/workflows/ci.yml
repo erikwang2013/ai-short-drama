@@ -56,13 +56,7 @@ jobs:
         working-directory: backend
         run: uv sync --dev
       - name: Start test services
-        run: |
-          cat > "$RUNNER_TEMP/ci-compose.yml" <<'YAML'
-          services:
-            redis:
-              command: ["redis-server", "--appendonly", "yes"]
-          YAML
-          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml -f "$RUNNER_TEMP/ci-compose.yml" up -d --wait postgres pgbouncer redis
+        run: docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer redis
       - name: Run unit tests
         working-directory: backend
         run: uv run pytest tests/unit -q
@@ -82,14 +76,11 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: uv sync --dev
-      - name: Start integration stack
+      - name: Start integration test services
         run: |
-          cat > "$RUNNER_TEMP/ci-compose.yml" <<'YAML'
-          services:
-            redis:
-              command: ["redis-server", "--appendonly", "yes"]
-          YAML
-          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml -f "$RUNNER_TEMP/ci-compose.yml" up -d --build --wait postgres pgbouncer redis rabbitmq minio api nginx
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer rabbitmq redis minio
+          # nginx only proxies MinIO; skip deps so api is not started with the passwordless test Redis.
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --no-deps --wait nginx
       - name: Run integration tests
         working-directory: backend
         run: uv run pytest tests/integration -q

@@ -5,8 +5,12 @@ services:
     ports:
       - "127.0.0.1:6432:5432"
   redis:
+    # Tests hardcode passwordless redis://127.0.0.1:6379 URLs; drop the base requirepass.
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
   rabbitmq:
     ports:
       - "127.0.0.1:5672:5672"
