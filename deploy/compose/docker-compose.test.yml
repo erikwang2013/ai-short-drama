@@ -20,6 +20,15 @@ services:
   nginx:
     ports: !override
       - "127.0.0.1:8080:80"
+  api:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  worker-orch:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  beat:
+    environment:
+      REDIS_URL: redis://redis:6379/0
 
 # Docker does not publish ports for containers on an internal network; open `data`
 # for local tests only (main compose keeps it internal). Access stays loopback-only.

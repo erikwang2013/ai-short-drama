@@ -64,6 +64,8 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
     --env-file deploy/compose/.env up -d
   ```
 
+  该 override 将 Redis 改为无密码（匹配测试硬编码的 `redis://127.0.0.1:6379/...`），并把 `api` / `worker-orch` / `beat` 的 `REDIS_URL` 同步覆写为 `redis://redis:6379/0`。
+
 ---
 
 ## 3. 服务清单

@@ -210,7 +210,7 @@ def test_test_override_binds_ports_to_loopback_only() -> None:
         "minio": "9000",
         "nginx": "8080",
     }
-    assert set(services) == set(expected)
+    assert set(services) == set(expected) | BACKEND_SERVICES
     for name, host_port in expected.items():
         ports = services[name]["ports"]
         assert ports, f"{name} must publish a port for local tests"
@@ -220,3 +220,8 @@ def test_test_override_binds_ports_to_loopback_only() -> None:
             )
     # postgres itself stays private; tests connect through pgbouncer.
     assert "postgres" not in services
+    # The test Redis is passwordless, so backend containers must not keep the base credentials.
+    for name in BACKEND_SERVICES:
+        service = services[name]
+        assert not service.get("ports"), f"{name} must not publish ports in test override"
+        assert _env(service).get("REDIS_URL") == "redis://redis:6379/0"
