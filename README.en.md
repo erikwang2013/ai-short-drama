@@ -47,9 +47,9 @@ Current version **v1.0.0**: planning baseline (4 PM review rounds, 2 architectur
 
 ## Architecture
 
-![System architecture](docs/assets/zh/architecture.svg)
+![System architecture](docs/assets/en/architecture.svg)
 
-![Production pipeline](docs/assets/zh/pipeline.svg)
+![Production pipeline](docs/assets/en/pipeline.svg)
 
 **Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · nginx media gateway · FFmpeg (staged render, AI labeling) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI · OpenTelemetry + Prometheus + Sentry.
 
@@ -63,7 +63,7 @@ Current version **v1.0.0**: planning baseline (4 PM review rounds, 2 architectur
 - Object storage uses the S3-compatible protocol: MinIO by default, switchable to `erikwang2013/oss` via `S3_ENDPOINT`; upload signing supports `S3_PRESIGN_MODE=post|put`.
 - API versioning: all business endpoints live under `/api/v1`; `v1` accepts additive changes only, breaking changes open `/api/v2`, responses carry `X-API-Version: v1`; `/healthz`, `/readyz`, `/metrics` are exempt.
 
-![Model gateway](docs/assets/zh/model-gateway.svg)
+![Model gateway](docs/assets/en/model-gateway.svg)
 
 More design docs: [docs/plan.md](docs/plan.md), [docs/model-gateway.md](docs/model-gateway.md), [docs/architecture-review.md](docs/architecture-review.md), [docs/adr/](docs/adr/).
 
