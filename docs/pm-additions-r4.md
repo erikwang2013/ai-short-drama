@@ -18,7 +18,7 @@
 | U7 | **SSRF 再加固（DNS rebinding）**：BYOK `base_url` 与拉取 provider 结果 URL 不只查白名单——解析后校验所有 IP、连接固定到校验过的 IP（防 DNS rebinding）、禁重定向、连接层再校验目标 IP | 白名单域名可解析到内网/元数据地址绕过第一层校验 | provider adapter HTTP 客户端 |
 | U8 | **独立生成资产也带 AI 隐式标识**：关键帧/视频/音频等单文件产物写 XMP/EXIF/mp4 元数据（工具、task/attempt id、内容编号），显式水印按需要可配（成片仍强制） | 不只是成片，单张/单条生成物被下载/分发时同样应可溯源 | media.finalize / media.derive |
 | U9 | **留存与清理补齐**：`prompt`/`input_snapshot`/原始报文（`provider_raw_key`/`raw_key`）/派生预览的保留期；清理任务同步覆盖；审计按合规期限归档 | 现在只清了产物与软删记录，原始报文与提示词可能无限留存 | `storage.lifecycle_cleanup` 扩展 + 配置 |
-| U10 | **CI/供应链收口**：lockfile 必须提交并校验、PR 必过检查、分支保护、镜像只从受信分支构建、依赖升级周期 | 单点绕过（直接推 main、未锁依赖）会让前面的门禁失效 | 仓库设置 + CI |
+| U10 | **CI/供应链收口**：lock 文件不入库（本地保留）、PR 必过检查、分支保护、镜像只从受信分支构建、依赖升级周期 | 单点绕过（直接推 main、未锁依赖）会让前面的门禁失效 | 仓库设置 + CI |
 
 ## 2. P1 功能/安全（Phase 2）
 

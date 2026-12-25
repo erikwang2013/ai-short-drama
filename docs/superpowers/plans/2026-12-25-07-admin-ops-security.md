@@ -65,7 +65,7 @@
 **Interfaces:**
 - Consumes: F2 compose、G9 `storage.reconcile`
 - Produces:
-  - `Dockerfile`：多阶段；运行时非 root 用户 `app`；`uv sync --frozen --no-dev`；固定 `jellyfin-ffmpeg` 镜像或 apt 版本（digest/version 写明）；安装 `fonts-noto-cjk`；`HEALTHCHECK` 调 `/healthz`
+  - `Dockerfile`：多阶段；运行时非 root 用户 `app`；`uv sync --no-dev`（lock 文件不入库）；固定 `jellyfin-ffmpeg` 镜像或 apt 版本（digest/version 写明）；安装 `fonts-noto-cjk`；`HEALTHCHECK` 调 `/healthz`
   - `backup.sh`：`pg_dump -Fc` 或 pgBackRest（按 `BACKUP_MODE`）+ `mc mirror`/`restic` 备份 MinIO + 校验产物清单；`restore.sh`：先恢复 PG、再恢复 MinIO、最后调用 `python -m scripts.storage_reconcile` 输出 missing/orphan；`verify_backup.sh`：在临时库 `pg_restore --list` 校验
   - `docs/ops/runbook.md`：备份/恢复顺序与演练步骤（每周）、`storage.reconcile` 用法、密钥轮换（JWT kid、provider credential key_version、SOPS/age）、故障处理（队列积压、熔断、冻结租户、遗留 hold）、上线检查清单
 - [ ] **Step 1: 写失败测试** `test_deploy_artifacts.py`：Dockerfile 含 `USER app`（非 root）、无 `:latest` 基础镜像或已用 digest、安装字体与 ffmpeg；compose 服务使用同一镜像名且 worker 按队列分 command；runbook 含「备份」「恢复」「密钥轮换」「storage.reconcile」章节；backup/restore 脚本通过 `bash -n` 语法检查且 `--help` 退出 0。

@@ -29,3 +29,6 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+# Lock files (kept locally, not committed)
+*.lock
