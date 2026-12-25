@@ -104,3 +104,84 @@ def update_me(
     from app.modules.v1.auth import service
 
     return service.update_me(claims.user_id, claims.tenant_id, payload.display_name)
+
+
+@router.post("/auth/verify-email", response_model=schemas.MessageOut)
+def verify_email(
+    payload: schemas.VerifyEmailRequest, request: Request
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.verify_email(payload.token, ip=_client_ip(request))
+    return schemas.MessageOut(message="Email verified")
+
+
+@router.post("/auth/verify-email/resend", response_model=schemas.MessageOut)
+def resend_verification(
+    request: Request, claims: UserClaims = Depends(get_current_user)
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.resend_verification(claims.user_id, claims.tenant_id, ip=_client_ip(request))
+    return schemas.MessageOut(message="Verification email sent")
+
+
+@router.post("/auth/forgot-password", response_model=schemas.MessageOut)
+def forgot_password(
+    payload: schemas.ForgotPasswordRequest, request: Request
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.forgot_password(payload.email, ip=_client_ip(request))
+    return schemas.MessageOut(
+        message="If the email is registered, a password reset link has been sent"
+    )
+
+
+@router.post("/auth/reset-password", response_model=schemas.MessageOut)
+def reset_password(
+    payload: schemas.ResetPasswordRequest, request: Request
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.reset_password(payload.token, payload.new_password, ip=_client_ip(request))
+    return schemas.MessageOut(message="Password has been reset")
+
+
+@router.post("/me/password", response_model=schemas.MessageOut)
+def change_password(
+    payload: schemas.ChangePasswordRequest,
+    claims: UserClaims = Depends(get_current_user),
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.change_password(
+        claims.user_id, claims.tenant_id, payload.current_password, payload.new_password
+    )
+    return schemas.MessageOut(message="Password changed")
+
+
+@router.post("/me/email-change", response_model=schemas.MessageOut)
+def request_email_change(
+    payload: schemas.EmailChangeRequest,
+    claims: UserClaims = Depends(get_current_user),
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.request_email_change(
+        claims.user_id,
+        claims.tenant_id,
+        payload.current_password,
+        payload.new_email,
+    )
+    return schemas.MessageOut(message="Confirmation email sent to new address")
+
+
+@router.post("/me/email-change/confirm", response_model=schemas.MessageOut)
+def confirm_email_change(
+    payload: schemas.EmailChangeConfirmRequest, request: Request
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.confirm_email_change(payload.token, ip=_client_ip(request))
+    return schemas.MessageOut(message="Email changed")

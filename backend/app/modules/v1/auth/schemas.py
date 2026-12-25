@@ -67,6 +67,49 @@ class UpdateMeRequest(BaseModel):
         return value
 
 
+class MessageOut(BaseModel):
+    message: str
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=1)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def _clean_email(cls, value: str) -> str:
+        return _normalize_email(value)
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=1)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class ChangePasswordRequest(BaseModel):
+    # Optional so a missing password yields 403 INVALID_PASSWORD instead of 422.
+    current_password: str | None = Field(default=None, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class EmailChangeRequest(BaseModel):
+    new_email: str
+    # Optional so a missing password yields 403 INVALID_PASSWORD instead of 422.
+    current_password: str | None = Field(default=None, max_length=128)
+
+    @field_validator("new_email")
+    @classmethod
+    def _clean_email(cls, value: str) -> str:
+        return _normalize_email(value)
+
+
+class EmailChangeConfirmRequest(BaseModel):
+    token: str = Field(min_length=1)
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     JWT_KID: str = "hs256-1"
     JWT_EDDSA_PUBLIC_KEY: str = ""
     TRUSTED_PROXIES: str = ""
+    APP_BASE_URL: str = "http://localhost:5173"
 
 
 @lru_cache
