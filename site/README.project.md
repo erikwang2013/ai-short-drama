@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.0**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+当前版本 **v1.0.12**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
 
 ## 核心能力
 
@@ -107,23 +107,61 @@ ai-short-drama/
 └── docker-compose 见 deploy/compose/
 ```
 
-## 快速开始（Docker 部署）
+## 安装与使用说明
 
-完整步骤、环境变量表、MinIO / `erikwang2013/oss` 切换、备份恢复与排障见 [docs/deploy/docker.md](docs/deploy/docker.md)。
+### 环境要求
+
+- Docker Engine 24+ 与 Docker Compose v2（推荐部署方式）
+- 本地开发：Python 3.12+ 与 uv；前端（规划中）Node 20+ 与 pnpm
+- 端口：默认只对外发布 nginx `HTTP_PORT=8080`，数据服务仅在内部网络可达
+- 磁盘：建议 ≥ 10 GB；首次构建需访问 Debian 源与 PyPI（国内网络见「对象存储与构建加速」）
+
+### Docker 安装步骤
 
 ```bash
-# 1. 准备环境变量（生产环境务必修改所有 change-me）
-cp deploy/compose/.env.example deploy/compose/.env
+# 1. 获取代码
+git clone https://github.com/erikwang2013/ai-short-drama.git
+cd ai-short-drama
 
-# 2. 启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx）
+# 2. 准备环境变量（生产环境务必替换所有 change-me）
+cp deploy/compose/.env.example deploy/compose/.env
+$EDITOR deploy/compose/.env
+
+# 3. 构建并启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx）
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 
-# 3. 查看状态与健康检查
-docker compose -f deploy/compose/docker-compose.yml ps
-curl http://localhost:8080/healthz
+# 4. 查看状态与健康检查
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
+curl http://localhost:8080/healthz     # 期望返回 {"status":"ok"}
+
+# 5. 常用操作
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env logs -f api   # 查看日志
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down         # 停止（保留数据卷）
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down -v      # 停止并删除数据卷（慎用）
 ```
 
-对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
+也可使用封装脚本：`deploy/scripts/deploy.sh up|ps|logs|down|build|site`。
+
+业务模块落地后（W1–W10 任务），初始化命令（规划）：
+
+```bash
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run python scripts/seed_models.py
+```
+
+### 本地开发
+
+```bash
+cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
+```
+
+### 对象存储与构建加速
+
+- 对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
+- 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 不入库（本地保留），镜像构建时按 `pyproject.toml` 解析依赖。
+
+### 静态官网部署
 
 静态官网可单独容器化部署（子路径 `/ai-short-drama/`）：
 
@@ -132,12 +170,7 @@ docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
 docker run -d -p 8080:80 ai-short-drama-site
 ```
 
-本地开发：
-
-```bash
-cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
-```
+完整部署说明、环境变量表、备份恢复与故障排查见 [docs/deploy/docker.md](docs/deploy/docker.md)。
 
 ## 使用说明（规划流程）
 
