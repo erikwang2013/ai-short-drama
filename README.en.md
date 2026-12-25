@@ -20,7 +20,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.0.5**: product plan, static website, Docker deployment, project pet, backend scaffold and open-source license; development docs, tasks and planning live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.0.12**: product plan, static website, Docker deployment, project pet, backend scaffold and open-source license; development docs, tasks and planning live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Core Capabilities
 
@@ -96,23 +96,61 @@ ai-short-drama/
 └── docker-compose in deploy/compose/
 ```
 
-## Quick Start (Docker)
+## Installation & Usage
 
-Full steps, environment variables, MinIO / `erikwang2013/oss` switching, backup/restore and troubleshooting are in [docs/deploy/docker.md](docs/deploy/docker.md).
+### Requirements
+
+- Docker Engine 24+ and Docker Compose v2 (recommended deployment)
+- Local development: Python 3.12+ with uv; frontend (planned) Node 20+ with pnpm
+- Ports: only nginx publishes `HTTP_PORT=8080`; data services stay on internal networks
+- Disk: ≥ 10 GB recommended; the first build needs access to Debian mirrors and PyPI (see "Object Storage & Build Acceleration")
+
+### Docker Installation
 
 ```bash
-# 1. Prepare env vars (replace every change-me in production)
-cp deploy/compose/.env.example deploy/compose/.env
+# 1. Get the code
+git clone https://github.com/erikwang2013/ai-short-drama.git
+cd ai-short-drama
 
-# 2. Start the full stack (PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx)
+# 2. Prepare env vars (replace every change-me in production)
+cp deploy/compose/.env.example deploy/compose/.env
+$EDITOR deploy/compose/.env
+
+# 3. Build and start the full stack (PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx)
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 
-# 3. Check status and health
-docker compose -f deploy/compose/docker-compose.yml ps
-curl http://localhost:8080/healthz
+# 4. Check status and health
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
+curl http://localhost:8080/healthz     # expected: {"status":"ok"}
+
+# 5. Common operations
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env logs -f api   # logs
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down         # stop (keep volumes)
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down -v      # stop and remove volumes (caution)
 ```
 
-Object storage defaults to MinIO; to use the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible), just set `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` — no business code changes needed.
+A wrapper script is also available: `deploy/scripts/deploy.sh up|ps|logs|down|build|site`.
+
+Once the business modules land (tasks W1–W10), initialization commands (planned):
+
+```bash
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
+docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run python scripts/seed_models.py
+```
+
+### Local Development
+
+```bash
+cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
+```
+
+### Object Storage & Build Acceleration
+
+- Object storage defaults to MinIO; to use the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible), set `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` — no business code changes needed.
+- Slow builds in some networks: set `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple` in `.env` and configure a Docker registry mirror; `uv.lock` is not committed (kept local) and dependencies are resolved from `pyproject.toml` at build time.
+
+### Static Site Deployment
 
 The static website can be deployed as its own container (sub-path `/ai-short-drama/`):
 
@@ -121,12 +159,7 @@ docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
 docker run -d -p 8080:80 ai-short-drama-site
 ```
 
-Local development:
-
-```bash
-cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
-```
+Full deployment guide, environment variable table, backup/restore and troubleshooting: [docs/deploy/docker.md](docs/deploy/docker.md).
 
 ## Usage (Production Workflow)
 
@@ -151,6 +184,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 ## Version & Releases
 
 - Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
+- **v1.0.12 (2026-12-25)**: added detailed installation and usage instructions to README (zh/en).
 - **v1.0.5 (2026-12-25)**: added an independent English README and language switcher links.
 - **v1.0.4 (2026-12-25)**: project pets arranged in a horizontal row with 64px README assets.
 - **v1.0.3 (2026-12-25)**: removed development tasks and planning docs from `main` (moved to `dev` branch); synced README and site copy.
