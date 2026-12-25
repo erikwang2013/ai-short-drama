@@ -1,12 +1,27 @@
-"""Shared auth dependencies (F9 extends with tenant/permission deps)."""
+"""Shared auth dependencies; tenant/permission deps live in core.permissions.
+
+Re-exported lazily here so both `app.core.deps` and `app.core.permissions`
+import paths work without a circular import (permissions -> deps -> permissions).
+"""
 
 import uuid
+from typing import Any
 
 from fastapi import Request
 from pydantic import BaseModel
 
 from app.core.errors import AppError
 from app.core.security import decode_token
+
+_LAZY_EXPORTS = frozenset({"TenantContext", "get_tenant_id", "require_permission"})
+
+
+def __getattr__(name: str) -> Any:
+    if name in _LAZY_EXPORTS:
+        from app.core import permissions
+
+        return getattr(permissions, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class UserClaims(BaseModel):
