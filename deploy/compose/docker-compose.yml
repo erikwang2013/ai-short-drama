@@ -198,15 +198,19 @@ services:
 
   nginx:
     image: nginx:1.30-alpine
+    environment:
+      MEDIA_SIGN_SECRET: ${MEDIA_SIGN_SECRET:-change-me}
     ports:
       - "${HTTP_PORT:-8080}:80"
     volumes:
-      - ../../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     networks:
       - edge
       - data
     depends_on:
       api:
+        condition: service_healthy
+      minio:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
