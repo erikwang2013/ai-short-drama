@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# Thin wrapper around the compose stack and the static site image. No secrets stored here.
+# Thin wrapper around the compose stack. No secrets stored here.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMPOSE_FILE="$ROOT/deploy/compose/docker-compose.yml"
 ENV_FILE="$ROOT/deploy/compose/.env"
-SITE_IMAGE="${SITE_IMAGE:-ai-short-drama-site}:${IMAGE_TAG:-dev}"
-SITE_CONTAINER="${SITE_CONTAINER:-ai-short-drama-site}"
-SITE_PORT="${SITE_PORT:-8081}"
 
 compose() {
     if [[ -f "$ENV_FILE" ]]; then
@@ -27,7 +24,6 @@ Usage: deploy/scripts/deploy.sh <command> [args]
   ps                  show service status and health
   logs [services...]  follow container logs
   build [services...] build images without starting
-  site                build and (re)start the static site container
 EOF
 }
 
@@ -39,13 +35,6 @@ case "$cmd" in
     ps)    compose ps "$@" ;;
     logs)  compose logs -f --tail=100 "$@" ;;
     build) compose build "$@" ;;
-    site)
-        docker build -f "$ROOT/deploy/site/Dockerfile" -t "$SITE_IMAGE" "$ROOT"
-        docker rm -f "$SITE_CONTAINER" >/dev/null 2>&1 || true
-        docker run -d --name "$SITE_CONTAINER" --restart unless-stopped \
-            -p "${SITE_PORT}:80" "$SITE_IMAGE"
-        echo "site: http://localhost:${SITE_PORT}/ai-short-drama/"
-        ;;
     -h|--help|help) usage ;;
     *) usage >&2; exit 2 ;;
 esac

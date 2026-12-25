@@ -6,7 +6,7 @@
 
 **一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
 
-[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html) · [开源协议 Apache-2.0](LICENSE) · [开发分支 dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
+[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [开源协议 Apache-2.0](LICENSE) · [开发分支 dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## 项目简介
 
@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.12**：包含产品方案、静态官网、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务与规划位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.0.13**：包含产品方案、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务、规划与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 核心能力
 
@@ -87,12 +87,10 @@ ai-short-drama/
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example
 │   ├── nginx/                   # 媒体网关 secure_link 配置（规划）
-│   ├── site/                    # 静态官网镜像（nginx 子路径托管）
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
 │   ├── deploy/docker.md         # Docker 部署与使用说明
 │   └── assets/                  # 架构/流水线等示意图
-├── site/                        # 静态官网（中英文独立页面与图片、three.js、搜索、404）
 └── docker-compose 见 deploy/compose/
 ```
 
@@ -150,15 +148,6 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 - 对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
 - 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 不入库（本地保留），镜像构建时按 `pyproject.toml` 解析依赖。
 
-### 静态官网部署
-
-静态官网可单独容器化部署（子路径 `/ai-short-drama/`）：
-
-```bash
-docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
-docker run -d -p 8080:80 ai-short-drama-site
-```
-
 完整部署说明、环境变量表、备份恢复与故障排查见 [docs/deploy/docker.md](docs/deploy/docker.md)。
 
 ## 使用说明（生产流程）
@@ -178,12 +167,12 @@ docker run -d -p 8080:80 ai-short-drama-site
 | 文档 | 内容 |
 |---|---|
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
-| [site/](site/) | 静态官网源码（中英文、响应式、three.js、搜索、404；部署于 https://package.erik.xyz/ai-short-drama） |
-| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
+| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
 - **v1.0.12（2026-12-25）**：README 增加详细的安装与使用说明（中英文）。
 - **v1.0.5（2026-12-25）**：增加独立英文版 README（`README.en.md`）与中英文互链。
 - **v1.0.4（2026-12-25）**：README 项目宠物改为横向排列（64px 小尺寸资源）。
@@ -194,7 +183,7 @@ docker run -d -p 8080:80 ai-short-drama-site
 
 ## 项目宠物：小剧灵（Drama Sprite）
 
-「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
+「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网使用同一套）。
 
 ![小剧灵·挥手](assets/pet/readme/pet-wave.svg) ![小剧灵·待机](assets/pet/readme/pet-idle.svg) ![小剧灵·思考](assets/pet/readme/pet-think.svg) ![小剧灵·写码](assets/pet/readme/pet-code.svg) ![小剧灵·奔跑](assets/pet/readme/pet-run.svg) ![小剧灵·庆祝](assets/pet/readme/pet-celebrate.svg) ![小剧灵·睡觉](assets/pet/readme/pet-sleep.svg)
 

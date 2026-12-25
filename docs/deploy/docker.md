@@ -1,6 +1,6 @@
 # Docker 部署与使用指南
 
-本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线），以及静态站点的容器化部署方式。
+本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
 > **当前状态（2026-12-25）**：仓库处于 W1–W10 任务落地前的规划基线。后端目前只有 `GET /healthz` 端点；`app.workers.celery_app`、业务模块、数据库迁移（`backend/alembic/`）与 seed 脚本（`backend/scripts/seed_models.py`、`seed_demo.py`）将随 W1–W10 任务逐步加入。`deploy/compose/docker-compose.yml` 是目标部署拓扑，当前可直接拉起数据服务、API 与 nginx；`worker-orch` / `beat` 在 Celery 应用落地前会启动失败退出，属于预期现象。nginx 当前为占位配置（`/healthz` 返回 `ok`），媒体网关（secure_link）由后续媒体任务替换。
 
@@ -298,65 +298,9 @@ $DC down -v
 
 ---
 
-## 7. 静态站点部署（site/）
+## 7. 静态站点
 
-`site/` 是纯静态官网/文档站（无构建步骤，中英文），目标地址 `https://package.erik.xyz/ai-short-drama/`。`deploy/site/Dockerfile` 基于 `nginx:1.30-alpine`，把 `site/` 复制到 `/usr/share/nginx/html/ai-short-drama/`，并通过 `deploy/site/nginx.conf` 提供子路径访问：
-
-- `/` → 302 跳转 `/ai-short-drama/`；`/ai-short-drama` → 301 跳转 `/ai-short-drama/`；
-- `/ai-short-drama/` 下按静态文件服务（`try_files`，未知路径返回 404，不做 SPA 回退），中文 404 为 `404.html`，`/ai-short-drama/en/` 下 404 为 `en/404.html`；
-- 开启 gzip（`comp_lev 5`，≥1KB 文本资源），`assets/` 缓存 7 天，HTML 缓存 5 分钟；`keepalive_timeout 65s`。
-
-### 7.1 构建与运行（构建上下文为仓库根目录）
-
-```bash
-docker build -f deploy/site/Dockerfile -t ai-short-drama-site:dev .
-docker run -d --name ai-short-drama-site --restart unless-stopped -p 80:80 ai-short-drama-site:dev
-
-# 或使用脚本（默认映射到宿主 8081 端口，可用 SITE_PORT 覆盖）
-deploy/scripts/deploy.sh site
-```
-
-验证：
-
-```bash
-curl -fsSI http://localhost/ai-short-drama/ | head -5
-curl -fsS http://localhost/ai-short-drama/ | grep -o '<title>[^<]*' | head -1
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost/ai-short-drama/no-such-page   # 404
-curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://localhost/            # 302 -> /ai-short-drama/
-```
-
-### 7.2 上线到 `https://package.erik.xyz/ai-short-drama/`
-
-由外层反向代理（Nginx/Caddy）终止 TLS，并把 `/ai-short-drama/` 透传给容器（容器自身已按子路径提供资源，无需改写 HTML）：
-
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name package.erik.xyz;
-
-    # ssl_certificate     /etc/ssl/.../fullchain.pem;
-    # ssl_certificate_key /etc/ssl/.../privkey.pem;
-
-    # 外层可再启用 brotli（如已编译模块）
-    # brotli on; brotli_types text/css application/javascript image/svg+xml application/xml;
-
-    location /ai-short-drama/ {
-        proxy_pass http://127.0.0.1:80;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-    location = /ai-short-drama {
-        return 301 /ai-short-drama/;
-    }
-}
-```
-
-- 缓存策略：HTML ≤ 5 分钟（发布后及时刷新/CDN 清理），`assets/` 7 天；gzip 已在容器内开启（外层可加 brotli）。
-- 性能目标：本机回环反代 + keepalive，静态页 <10 KB gzip 后首字节目标 **<10ms TTFB**；上线后用 `curl -w 'ttfb=%{time_starttransfer}\n'` 与 `site/tools/check_site.py --http` 校验。
-- 容器只需 80 端口（不跑 TLS），由外层 443 统一证书管理。
+静态官网源码与站点镜像配置（`site/`、`deploy/site/`）仅在 `dev` 分支维护，主分支不包含；部署说明见 dev 分支。
 
 ---
 
@@ -373,13 +317,12 @@ server {
 | `worker-orch` / `beat` 不断退出 | 当前基线尚未实现 `app.workers.celery_app`（W1–W10 落地），属预期。可先只启动需要的服务：`$DC up -d postgres pgbouncer rabbitmq redis minio api nginx`。 |
 | 挂载宿主目录后权限错误 (Permission denied) | 后端容器以 uid/gid `1000` 的 `app` 用户运行。宿主 bind mount 的目录需 `chown -R 1000:1000 <dir>`（或 `chmod` 允许 uid 1000 读写）；具名卷无需处理。 |
 | `docker compose config` 插值报错 | 确认 Compose 为 v2（`docker compose version`），且 `.env` 中值不含未转义的 `$`；`S3_*` 支持嵌套默认值，旧版 compose 可能不识别。 |
-| 站点 404 或样式丢失 | 确认构建上下文是仓库根（`docker build -f deploy/site/Dockerfile .`），且访问路径带 `/ai-short-drama/` 前缀；直接用 `/` 访问会被 302 到子路径。 |
 
 ---
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the static-site image (`deploy/site/Dockerfile` + `deploy/site/nginx.conf`). Today the backend exposes only `/healthz`; Celery app, business modules, alembic migrations, and seed scripts arrive with W1–W10. Until then `worker-orch`/`beat` exit on start (expected), and nginx runs a placeholder `/healthz`.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`). Today the backend exposes only `/healthz`; Celery app, business modules, alembic migrations, and seed scripts arrive with W1–W10. Until then `worker-orch`/`beat` exit on start (expected), and nginx runs a placeholder `/healthz`.
 
 **Quick start.**
 

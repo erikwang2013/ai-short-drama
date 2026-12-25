@@ -6,7 +6,7 @@
 
 **One production core + three workbench skins**: turn stories/scripts into structured shots, bind characters, scenes, props, costumes and other assets, then generate keyframes, videos, voice-over and subtitles through an async pipeline and compose/export the final cut — with human review, versioning, batch reruns, cost governance and multi-tenant collaboration.
 
-[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [Static Site Source](site/index.html) · [License Apache-2.0](LICENSE) · [Development branch dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
+[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [License Apache-2.0](LICENSE) · [Development branch dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## Project Overview
 
@@ -20,7 +20,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.0.12**: product plan, static website, Docker deployment, project pet, backend scaffold and open-source license; development docs, tasks and planning live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.0.13**: product plan, Docker deployment, project pet, backend scaffold and open-source license; development docs, tasks, planning and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Core Capabilities
 
@@ -87,12 +87,10 @@ ai-short-drama/
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example
 │   ├── nginx/                   # Media gateway secure_link config (planned)
-│   ├── site/                    # Static site image (nginx sub-path hosting)
 │   └── scripts/                 # deploy.sh and ops scripts
 ├── docs/
 │   ├── deploy/docker.md         # Docker deployment guide
 │   └── assets/                  # Architecture / pipeline diagrams
-├── site/                        # Static website (zh/en pages & images, three.js, search, 404)
 └── docker-compose in deploy/compose/
 ```
 
@@ -150,15 +148,6 @@ cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
 - Object storage defaults to MinIO; to use the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible), set `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` — no business code changes needed.
 - Slow builds in some networks: set `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple` in `.env` and configure a Docker registry mirror; `uv.lock` is not committed (kept local) and dependencies are resolved from `pyproject.toml` at build time.
 
-### Static Site Deployment
-
-The static website can be deployed as its own container (sub-path `/ai-short-drama/`):
-
-```bash
-docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
-docker run -d -p 8080:80 ai-short-drama-site
-```
-
 Full deployment guide, environment variable table, backup/restore and troubleshooting: [docs/deploy/docker.md](docs/deploy/docker.md).
 
 ## Usage (Production Workflow)
@@ -178,12 +167,12 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 | Document | Contents |
 |---|---|
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
-| [site/](site/) | Static site source (zh/en, responsive, three.js, search, 404; deployed at https://package.erik.xyz/ai-short-drama) |
-| [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
+| [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
 
 ## Version & Releases
 
 - Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
+- **v1.0.13 (2026-12-25)**: removed `site/` static website and site deployment config from `main` (kept on the `dev` branch).
 - **v1.0.12 (2026-12-25)**: added detailed installation and usage instructions to README (zh/en).
 - **v1.0.5 (2026-12-25)**: added an independent English README and language switcher links.
 - **v1.0.4 (2026-12-25)**: project pets arranged in a horizontal row with 64px README assets.
@@ -194,7 +183,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 
 ## Project Pet: Drama Sprite (小剧灵)
 
-"Drama Sprite" is a little film-set sprite wearing a clapperboard with film reels and starlight — the project's brand mascot. A dedicated copy of the pet assets lives in `assets/pet/` (the website `site/` uses the same set).
+"Drama Sprite" is a little film-set sprite wearing a clapperboard with film reels and starlight — the project's brand mascot. A dedicated copy of the pet assets lives in `assets/pet/` (the website uses the same set).
 
 ![Drama Sprite · wave](assets/pet/readme/pet-wave.svg) ![Drama Sprite · idle](assets/pet/readme/pet-idle.svg) ![Drama Sprite · think](assets/pet/readme/pet-think.svg) ![Drama Sprite · code](assets/pet/readme/pet-code.svg) ![Drama Sprite · run](assets/pet/readme/pet-run.svg) ![Drama Sprite · celebrate](assets/pet/readme/pet-celebrate.svg) ![Drama Sprite · sleep](assets/pet/readme/pet-sleep.svg)
 
