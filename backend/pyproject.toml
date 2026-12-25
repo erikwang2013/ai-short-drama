@@ -46,3 +46,35 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.importlinter]
+root_packages = ["app"]
+include_external_packages = true
+contract_types = [
+    "module_models_private: scripts.importlinter_contracts.ModuleModelsContract",
+]
+
+[[tool.importlinter.contracts]]
+name = "modules do not import other modules' models"
+type = "module_models_private"
+module_pattern = "app.modules.v1.*"
+ignored_imports = [
+    # Existing auth/tenant debt; unmatched ignores fail so these self-expire when fixed.
+    "app.modules.v1.auth.service -> app.modules.v1.tenant.models",
+    "app.modules.v1.tenant.service -> app.modules.v1.auth.models",
+]
+unmatched_ignored_imports_alerting = "error"
+broken_contract_guidance = "Import the owning module's service instead of its models."
+
+[[tool.importlinter.contracts]]
+name = "providers do not import domain modules"
+type = "forbidden"
+source_modules = ["app.providers"]
+forbidden_modules = ["app.modules"]
+
+[[tool.importlinter.contracts]]
+name = "modules do not import vendor SDKs directly"
+type = "forbidden"
+source_modules = ["app.modules"]
+forbidden_modules = ["boto3", "botocore"]
+allow_indirect_imports = true

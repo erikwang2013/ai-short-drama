@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint:
+    name: Lint, types and secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --dev
+      - name: Check lockfile
+        working-directory: backend
+        run: uv lock --check
+      - name: Ruff
+        working-directory: backend
+        run: uv run ruff check .
+      - name: Mypy
+        working-directory: backend
+        run: uv run mypy app
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --dev
+      - name: Start test services
+        run: |
+          cat > "$RUNNER_TEMP/ci-compose.yml" <<'YAML'
+          services:
+            redis:
+              command: ["redis-server", "--appendonly", "yes"]
+          YAML
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml -f "$RUNNER_TEMP/ci-compose.yml" up -d --wait postgres pgbouncer redis
+      - name: Run unit tests
+        working-directory: backend
+        run: uv run pytest tests/unit -q
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --dev
+      - name: Start integration stack
+        run: |
+          cat > "$RUNNER_TEMP/ci-compose.yml" <<'YAML'
+          services:
+            redis:
+              command: ["redis-server", "--appendonly", "yes"]
+          YAML
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml -f "$RUNNER_TEMP/ci-compose.yml" up -d --build --wait postgres pgbouncer redis rabbitmq minio api nginx
+      - name: Run integration tests
+        working-directory: backend
+        run: uv run pytest tests/integration -q
+
+  architecture:
+    name: Architecture guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --dev
+      - name: Start database services
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer
+      - name: Import boundaries
+        working-directory: backend
+        run: uv run lint-imports
+      - name: Verify committed OpenAPI schema
+        run: |
+          cd backend
+          uv run python scripts/export_openapi.py
+          cd ..
+          git diff --exit-code -- docs/openapi.json
+      - name: Check Alembic single head
+        working-directory: backend
+        run: |
+          heads="$(uv run alembic heads)"
+          echo "$heads"
+          test "$(printf '%s\n' "$heads" | grep -c '(head)')" -eq 1
+      - name: Run architecture tests
+        working-directory: backend
+        run: uv run pytest tests/architecture -q
