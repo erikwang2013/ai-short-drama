@@ -8,9 +8,10 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.soft_delete import SoftDeleteMixin
 
 
-class Project(Base):
+class Project(SoftDeleteMixin, Base):
     __tablename__ = "project"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -27,7 +28,6 @@ class Project(Base):
     )
     budget_credits: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app_user.id")
     )
@@ -54,7 +54,7 @@ class ProjectMember(Base):
     )
 
 
-class Episode(Base):
+class Episode(SoftDeleteMixin, Base):
     __tablename__ = "episode"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -74,7 +74,6 @@ class Episode(Base):
     structured_script: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     budget_credits: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="draft")
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )

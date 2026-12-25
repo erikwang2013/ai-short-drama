@@ -16,9 +16,10 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.soft_delete import SoftDeleteMixin
 
 
-class Asset(Base):
+class Asset(SoftDeleteMixin, Base):
     __tablename__ = "asset"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -43,7 +44,6 @@ class Asset(Base):
         UUID(as_uuid=True), ForeignKey("asset_version.id", ondelete="SET NULL")
     )
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app_user.id")
     )

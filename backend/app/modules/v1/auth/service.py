@@ -346,8 +346,13 @@ def list_sessions(user_id: uuid.UUID) -> list[SessionOut]:
     return [SessionOut.model_validate(row) for row in rows]
 
 
-def revoke_session(user_id: uuid.UUID, session_id: uuid.UUID) -> None:
+def revoke_session(
+    user_id: uuid.UUID, session_id: uuid.UUID, tenant_id: uuid.UUID | None = None
+) -> None:
     with SessionLocal() as session:
+        tenant_id = tenant_id or _primary_tenant_id(session, user_id)
+        if tenant_id is None:
+            raise _invalid_token()
         updated = session.execute(
             update(UserSession)
             .where(
@@ -360,15 +365,37 @@ def revoke_session(user_id: uuid.UUID, session_id: uuid.UUID) -> None:
         ).first()
         if updated is None:
             raise AppError("SESSION_NOT_FOUND", "Session not found", 404)
+        audit(
+            session,
+            tenant_id=tenant_id,
+            actor_id=user_id,
+            action="auth.session_revoke",
+            target_type="user_session",
+            target_id=session_id,
+            meta={"status": "revoked"},
+        )
         session.commit()
 
 
-def revoke_all_sessions(user_id: uuid.UUID) -> None:
+def revoke_all_sessions(user_id: uuid.UUID, tenant_id: uuid.UUID | None = None) -> None:
     with SessionLocal() as session:
-        session.execute(
+        tenant_id = tenant_id or _primary_tenant_id(session, user_id)
+        if tenant_id is None:
+            raise _invalid_token()
+        revoked_ids = session.execute(
             update(UserSession)
             .where(UserSession.user_id == user_id, UserSession.revoked_at.is_(None))
             .values(revoked_at=_now())
+            .returning(UserSession.id)
+        ).all()
+        audit(
+            session,
+            tenant_id=tenant_id,
+            actor_id=user_id,
+            action="auth.sessions_revoke_all",
+            target_type="user",
+            target_id=user_id,
+            meta={"status": "revoked", "revoked_count": len(revoked_ids)},
         )
         session.commit()
 

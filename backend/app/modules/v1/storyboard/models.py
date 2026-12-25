@@ -17,9 +17,10 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.soft_delete import SoftDeleteMixin
 
 
-class Scene(Base):
+class Scene(SoftDeleteMixin, Base):
     __tablename__ = "scene"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -40,7 +41,6 @@ class Scene(Base):
         UUID(as_uuid=True), ForeignKey("asset.id", ondelete="SET NULL")
     )
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="draft")
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=sql_text("now()")
     )
@@ -49,7 +49,7 @@ class Scene(Base):
     )
 
 
-class Shot(Base):
+class Shot(SoftDeleteMixin, Base):
     __tablename__ = "shot"
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -112,7 +112,6 @@ class Shot(Base):
     )
     rev: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("1"))
     locked: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql_text("false"))
-    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=sql_text("now()")
     )

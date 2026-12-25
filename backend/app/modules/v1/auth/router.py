@@ -66,7 +66,7 @@ def list_sessions(
 def revoke_all_sessions(claims: UserClaims = Depends(get_current_user)) -> Response:
     from app.modules.v1.auth import service
 
-    service.revoke_all_sessions(claims.user_id)
+    service.revoke_all_sessions(claims.user_id, claims.tenant_id)
     return Response(status_code=204)
 
 
@@ -76,7 +76,7 @@ def revoke_session(
 ) -> Response:
     from app.modules.v1.auth import service
 
-    service.revoke_session(claims.user_id, session_id)
+    service.revoke_session(claims.user_id, session_id, claims.tenant_id)
     return Response(status_code=204)
 
 
