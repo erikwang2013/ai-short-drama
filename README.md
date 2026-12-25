@@ -1,5 +1,7 @@
 # AI 短剧生产系统
 
+简体中文 | [English](README.en.md)
+
 ![项目宠物：小剧灵](assets/pet/pet-wave.svg)
 
 **一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
@@ -18,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.3**：包含产品方案、静态官网、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务与规划位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.0.5**：包含产品方案、静态官网、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务与规划位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 核心能力
 
@@ -149,6 +151,8 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.0.5（2026-12-25）**：增加独立英文版 README（`README.en.md`）与中英文互链。
+- **v1.0.4（2026-12-25）**：README 项目宠物改为横向排列（64px 小尺寸资源）。
 - **v1.0.3（2026-12-25）**：主分支清理开发任务与规划文档（移至 `dev` 分支），README 与站点副本同步。
 - **v1.0.2（2026-12-25）**：增加 Apache-2.0 开源协议（LICENSE、README、官网许可信息）。
 - **v1.0.1（2026-12-25）**：README 项目宠物多形态移至文末。
