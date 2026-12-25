@@ -1,6 +1,6 @@
-# AI Short Drama Production System
-
 [简体中文](README.md) | English
+
+# AI Short Drama Production System
 
 ![Project pet: Drama Sprite](assets/pet/pet-wave.svg)
 
