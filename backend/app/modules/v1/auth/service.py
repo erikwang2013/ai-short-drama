@@ -357,12 +357,20 @@ def get_me(user_id: uuid.UUID) -> UserOut:
     return UserOut.model_validate(user)
 
 
-def update_me(user_id: uuid.UUID, display_name: str) -> UserOut:
-    with SessionLocal() as session:
+def update_me(user_id: uuid.UUID, tenant_id: uuid.UUID, display_name: str) -> UserOut:
+    with with_tenant(tenant_id) as session:
         user = session.get(AppUser, user_id)
         if user is None or user.status != "active":
             raise _invalid_token()
         user.display_name = display_name
         user.updated_at = _now()
-        session.commit()
+        audit(
+            session,
+            tenant_id=tenant_id,
+            actor_id=user.id,
+            action="auth.profile_update",
+            target_type="user",
+            target_id=user.id,
+            meta={"user_id": str(user.id)},
+        )
         return UserOut.model_validate(user)

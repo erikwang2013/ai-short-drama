@@ -103,4 +103,4 @@ def update_me(
 ) -> schemas.UserOut:
     from app.modules.v1.auth import service
 
-    return service.update_me(claims.user_id, payload.display_name)
+    return service.update_me(claims.user_id, claims.tenant_id, payload.display_name)

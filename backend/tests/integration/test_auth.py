@@ -346,9 +346,12 @@ def test_sessions_list_and_revoke(auth_client: TestClient, app_db: ModuleType) -
     )
 
 
-def test_update_me_display_name(auth_client: TestClient, app_db: ModuleType) -> None:
+def test_update_me_display_name(
+    auth_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
     email = _email()
-    _register(auth_client, email, display_name="Before")
+    registered = _register(auth_client, email, display_name="Before")
+    user_id = registered["id"]
     tokens = _login(auth_client, email)
     headers = _auth_headers(tokens)
 
@@ -363,8 +366,53 @@ def test_update_me_display_name(auth_client: TestClient, app_db: ModuleType) -> 
         == "After"
     )
 
+    audits = _rows(
+        app_db,
+        "SELECT action, target_type, target_id, meta FROM audit_log "
+        "WHERE actor_id = :uid AND action = 'auth.profile_update'",
+        uid=user_id,
+    )
+    assert len(audits) == 1
+    assert audits[0].target_type == "user"
+    assert str(audits[0].target_id) == user_id
+    assert "After" not in str(audits[0].meta)
+
+    # Audit failure rolls back the profile change in the same transaction.
+    from app.modules.v1.auth import service
+
+    def _boom(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("audit sink down")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service, "audit", _boom)
+        with pytest.raises(RuntimeError):
+            auth_client.patch("/api/v1/me", json={"display_name": "Broken"}, headers=headers)
+
+    assert (
+        _scalar(app_db, "SELECT display_name FROM app_user WHERE email = :email", email=email)
+        == "After"
+    )
+    assert (
+        _scalar(
+            app_db,
+            "SELECT count(*) FROM audit_log WHERE actor_id = :uid "
+            "AND action = 'auth.profile_update'",
+            uid=user_id,
+        )
+        == 1
+    )
+
     invalid = auth_client.patch("/api/v1/me", json={"display_name": ""}, headers=headers)
     assert invalid.status_code == 422
+    assert (
+        _scalar(
+            app_db,
+            "SELECT count(*) FROM audit_log WHERE actor_id = :uid "
+            "AND action = 'auth.profile_update'",
+            uid=user_id,
+        )
+        == 1
+    )
     assert auth_client.patch("/api/v1/me", json={"display_name": "Nope"}).status_code == 401
 
 
