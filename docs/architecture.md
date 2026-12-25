@@ -29,7 +29,7 @@ backend/
 ├── app/
 │   ├── main.py                 # FastAPI 入口（当前仅 /healthz；业务路由挂 /api/v1）
 │   ├── core/                   # 配置、DB/RLS 上下文、安全、中间件、事件、存储（规划落地中）
-│   ├── modules/<module>/       # 每个模块：router.py / service.py / models.py / schemas.py
+│   ├── modules/v1/<module>/    # API v1 业务模块：router.py / service.py / models.py / schemas.py
 │   ├── providers/              # ProviderAdapter 协议、注册表、适配器（base/registry/adapters）
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
 ├── tests/{unit,integration,security,architecture,e2e,contract}
@@ -38,7 +38,7 @@ backend/
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
 
-模块清单（`apps/modules/`）：
+模块清单（`app/modules/v1/`）：
 
 | 模块 | 职责 | 关键表 |
 |---|---|---|
@@ -134,7 +134,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 工具 | uv / pnpm / pre-commit / Testcontainers | `uv.lock` 等 lock 文件不入库（本地保留） |
 | 影片 | Cinetic Studio（MIT） / Python Skia + numpy/scipy / FFmpeg | 外部技能方案 A，见 §11 与 ADR-0006 |
 
-**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-Api-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
+**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-Api-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。业务目录与 API 版本对齐：`backend/app/modules/v1/<module>/`；破坏性变更新增 `backend/app/modules/v2/<module>/` 与 `/api/v2`（可复用 v1 的模型/服务），`app/core/`、`app/providers/`、`app/workers/` 为跨版本共享层。
 
 ## 11. 发布影片与 motion design
 

@@ -83,7 +83,7 @@ ai-short-drama/
 │   ├── app/
 │   │   ├── main.py              # FastAPI 入口（/healthz）
 │   │   ├── core/                # 配置、DB/RLS 上下文、安全、中间件（按计划逐步落地）
-│   │   ├── modules/             # auth/tenant/project/script/storyboard/asset/...（规划）
+│   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/...（规划）
 │   │   ├── providers/           # ProviderAdapter 注册表与适配器（规划）
 │   │   └── workers/             # Celery app 与任务（规划）
 │   ├── tests/                   # unit / architecture / integration / security / e2e
