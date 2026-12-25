@@ -1,0 +1,27 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    APP_ENV: str
+    DATABASE_URL: str
+    REDIS_URL: str
+    RABBITMQ_URL: str
+    S3_ENDPOINT: str
+    S3_ACCESS_KEY: str
+    S3_SECRET_KEY: str
+    S3_BUCKET: str
+    MEDIA_SIGN_SECRET: str
+    JWT_SECRET: str
+    JWT_ISSUER: str = "ai-short-drama"
+    JWT_AUDIENCE: str = "api"
+    TRUSTED_PROXIES: str = ""
+
+
+@lru_cache
+def get_settings() -> Settings:
+    # Required fields are populated from env vars, which mypy cannot see.
+    return Settings()  # type: ignore[call-arg]

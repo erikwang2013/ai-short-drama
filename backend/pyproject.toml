@@ -1,0 +1,47 @@
+[project]
+name = "ai-short-drama-backend"
+version = "0.1.0"
+description = "AI short drama production system backend"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic-settings",
+    "sqlalchemy",
+    "psycopg[binary]",
+    "alembic",
+    "celery",
+    "redis",
+    "boto3",
+    "httpx",
+    "orjson",
+    "structlog",
+    "argon2-cffi",
+    "pyjwt",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "testcontainers",
+    "ruff",
+    "mypy",
+    "import-linter",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
