@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from redis import Redis
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from app.core.config import get_settings
 from app.core.mail import CaptureMailer, set_mailer
@@ -610,6 +610,68 @@ def test_invite_accept_rejects_wrong_email_expired_and_invalid(
     assert (
         _scalar(app_db, "SELECT accepted_at FROM tenant_invite WHERE id = :id", id=invite_id)
         is None
+    )
+
+
+def test_invite_accept_lookup_works_under_rls_role(
+    tenant_client: tuple[TestClient, CaptureMailer], app_db: ModuleType
+) -> None:
+    client, mailer = tenant_client
+    owner_email = _email()
+    _register(client, owner_email)
+    owner_tokens = _login(client, owner_email)
+    team_id = _create_team(client, owner_tokens)
+    invitee_email = _email()
+    resp = client.post(
+        "/api/v1/tenants/current/members",
+        json={"email": invitee_email, "role": "editor"},
+        headers=_headers(owner_tokens, team_id),
+    )
+    assert resp.status_code == 201, resp.text
+    invite_id = resp.json()["id"]
+    raw = _invite_token(mailer)
+    invitee = _register(client, invitee_email)
+    invitee_tokens = _login(client, invitee_email)
+    token_hash = hash_token(raw)
+
+    # Under app_rls without a tenant GUC, direct tenant_invite access sees nothing;
+    # the SECURITY DEFINER function returns the row and is executable by app_rls.
+    with app_db.engine.begin() as conn:
+        conn.execute(text("SET LOCAL ROLE app_rls"))
+        direct = conn.execute(
+            text("SELECT count(*) FROM tenant_invite WHERE token_hash = :h"),
+            {"h": token_hash},
+        ).scalar_one()
+        found = conn.execute(
+            text("SELECT id, tenant_id FROM lookup_invite_by_hash(:h)"),
+            {"h": token_hash},
+        ).one_or_none()
+    assert direct == 0
+    assert found is not None
+    assert str(found.id) == invite_id and str(found.tenant_id) == team_id
+
+    # Force every transaction on the app connection to run as app_rls (the runtime
+    # role), so any privileged direct read of tenant_invite would return 0 rows.
+    def _force_app_rls(conn: Any) -> None:
+        conn.exec_driver_sql("SET LOCAL ROLE app_rls")
+
+    event.listen(app_db.engine, "begin", _force_app_rls)
+    try:
+        accepted = client.post(
+            f"/api/v1/invites/{raw}/accept", headers=_headers(invitee_tokens)
+        )
+    finally:
+        event.remove(app_db.engine, "begin", _force_app_rls)
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json() == {"tenant_id": team_id, "role": "editor"}
+    assert (
+        _scalar(
+            app_db,
+            "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            t=team_id,
+            u=invitee["id"],
+        )
+        == "editor"
     )
 
 

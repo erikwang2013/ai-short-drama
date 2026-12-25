@@ -230,27 +230,37 @@ def invite_member(
 def accept_invite(token: str, user_id: uuid.UUID) -> InviteAcceptOut:
     now = _now()
     token_hash = hash_token(token)
-    # Invites are cross-tenant by nature: look the invite up before knowing the tenant.
+    # Invites are cross-tenant, so the tenant is unknown until lookup. Run the
+    # lookup as app_rls through the SECURITY DEFINER function (migration 0002) so
+    # FORCE RLS on tenant_invite is honored without a privileged bypass read.
     with SessionLocal() as session:
-        invite = session.scalar(
-            select(TenantInvite).where(TenantInvite.token_hash == token_hash)
-        )
+        session.execute(text("SET LOCAL ROLE app_rls"))
+        row = session.execute(
+            text(
+                "SELECT id, tenant_id, email, role, expires_at, accepted_at "
+                "FROM lookup_invite_by_hash(:token_hash)"
+            ),
+            {"token_hash": token_hash},
+        ).one_or_none()
         user = session.get(AppUser, user_id)
-    if invite is None:
+    if row is None:
         raise AppError("INVITE_NOT_FOUND", "Invite not found", 404)
+    invite_id: uuid.UUID = row.id
+    tenant_id: uuid.UUID = row.tenant_id
+    invite_email: str = row.email
+    role: str = row.role
+    expires_at: datetime = row.expires_at
+    accepted_at: datetime | None = row.accepted_at
     if user is None or user.status != "active":
         raise AppError("INVALID_TOKEN", "Invalid or expired token", 401)
-    if invite.accepted_at is not None:
+    if accepted_at is not None:
         raise AppError("INVITE_ALREADY_ACCEPTED", "Invite has already been used", 409)
-    if invite.expires_at <= now:
+    if expires_at <= now:
         raise AppError("INVITE_EXPIRED", "Invite has expired", 400)
-    if invite.email.strip().lower() != user.email.strip().lower():
+    if invite_email.strip().lower() != user.email.strip().lower():
         raise AppError(
             "INVITE_EMAIL_MISMATCH", "Invite was issued to a different email address", 403
         )
-    tenant_id = invite.tenant_id
-    role = invite.role
-    invite_id = invite.id
     try:
         with with_tenant(tenant_id) as session:
             if session.get(TenantMember, (tenant_id, user_id)) is not None:
