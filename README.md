@@ -20,20 +20,6 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 
 当前版本 **v1.0.0**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
 
-## 项目宠物：小剧灵（Drama Sprite）
-
-「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
-
-| 形态 | 预览 | 用途 |
-|---|---|---|
-| 挥手 | ![小剧灵挥手](assets/pet/pet-wave.svg) | README 顶部 / 官网首页 |
-| 待机 | ![小剧灵待机](assets/pet/pet-idle.svg) | 页面角落点缀 |
-| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 / 规划 |
-| 写码 | ![小剧灵写码](assets/pet/pet-code.svg) | 安装文档 / 开发 |
-| 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
-| 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
-| 睡觉 | ![小剧灵睡觉](assets/pet/pet-sleep.svg) | 404 页面 |
-
 ## 核心能力
 
 | 领域 | 能力 |
@@ -193,6 +179,20 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.0`、`v1.0.1`），不加后缀或其它文字。
 - **v1.0.0（2026-12-25）**：规划基线（PM 四轮 + 架构两轮评审、模型网关、范围冻结、67 项任务计划）、静态官网（中英文/响应式/three.js/搜索/404）、Docker 部署（后端镜像 + compose + 静态站镜像 + 文档）、项目宠物「小剧灵」及本 README。
 - 后续变更见 [docs/superpowers/plans/](docs/superpowers/plans/) 实施记录与版本日志。
+
+## 项目宠物：小剧灵（Drama Sprite）
+
+「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
+
+| 形态 | 预览 | 用途 |
+|---|---|---|
+| 挥手 | ![小剧灵挥手](assets/pet/pet-wave.svg) | README 顶部 / 官网首页 |
+| 待机 | ![小剧灵待机](assets/pet/pet-idle.svg) | 页面角落点缀 |
+| 思考 | ![小剧灵思考](assets/pet/pet-think.svg) | 功能迭代 / 规划 |
+| 写码 | ![小剧灵写码](assets/pet/pet-code.svg) | 安装文档 / 开发 |
+| 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
+| 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
+| 睡觉 | ![小剧灵睡觉](assets/pet/pet-sleep.svg) | 404 页面 |
 
 ## 链接
 
