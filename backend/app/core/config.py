@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # JSON API bodies only; media uploads go presigned through nginx, not the API.
     MAX_REQUEST_BODY_BYTES: int = 1024 * 1024
     APP_BASE_URL: str = "http://localhost:5173"
+    # Comma-separated emails granted platform admin (/admin/*); empty = nobody.
+    PLATFORM_ADMIN_EMAILS: str = ""
 
 
 @lru_cache

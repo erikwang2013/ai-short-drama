@@ -1,0 +1,128 @@
+"""Platform-admin CRUD endpoints for providers, provider models and prices."""
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends
+
+from app.core.deps import UserClaims
+from app.core.permissions import require_platform_admin
+from app.modules.v1.generation import schemas
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/providers", response_model=list[schemas.ProviderOut])
+def list_providers(
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.ProviderOut]:
+    from app.modules.v1.generation import service
+
+    return service.list_providers()
+
+
+@router.post("/providers", response_model=schemas.ProviderOut, status_code=201)
+def create_provider(
+    payload: schemas.ProviderCreate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ProviderOut:
+    from app.modules.v1.generation import service
+
+    return service.create_provider(claims.tenant_id, claims.user_id, payload)
+
+
+@router.patch("/providers/{provider_id}", response_model=schemas.ProviderOut)
+def update_provider(
+    provider_id: uuid.UUID,
+    payload: schemas.ProviderUpdate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ProviderOut:
+    from app.modules.v1.generation import service
+
+    return service.update_provider(
+        claims.tenant_id, claims.user_id, provider_id, payload
+    )
+
+
+@router.post("/providers/{provider_id}/test")
+def test_provider(
+    provider_id: uuid.UUID,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> dict[str, Any]:
+    from app.modules.v1.generation import service
+
+    return service.test_provider(claims.tenant_id, claims.user_id, provider_id)
+
+
+@router.get(
+    "/providers/{provider_id}/models",
+    response_model=list[schemas.ProviderModelOut],
+)
+def list_provider_models(
+    provider_id: uuid.UUID,
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.ProviderModelOut]:
+    from app.modules.v1.generation import service
+
+    return service.list_provider_models(provider_id)
+
+
+@router.post(
+    "/providers/{provider_id}/models",
+    response_model=schemas.ProviderModelOut,
+    status_code=201,
+)
+def create_provider_model(
+    provider_id: uuid.UUID,
+    payload: schemas.ProviderModelCreate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ProviderModelOut:
+    from app.modules.v1.generation import service
+
+    return service.create_provider_model(
+        claims.tenant_id, claims.user_id, provider_id, payload
+    )
+
+
+@router.patch("/provider-models/{model_id}", response_model=schemas.ProviderModelOut)
+def update_provider_model(
+    model_id: uuid.UUID,
+    payload: schemas.ProviderModelUpdate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ProviderModelOut:
+    from app.modules.v1.generation import service
+
+    return service.update_provider_model(
+        claims.tenant_id, claims.user_id, model_id, payload
+    )
+
+
+@router.get("/model-prices", response_model=list[schemas.ModelPriceOut])
+def list_model_prices(
+    provider_model_id: uuid.UUID | None = None,
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.ModelPriceOut]:
+    from app.modules.v1.generation import service
+
+    return service.list_model_prices(provider_model_id)
+
+
+@router.post("/model-prices", response_model=schemas.ModelPriceOut, status_code=201)
+def create_model_price(
+    payload: schemas.ModelPriceCreate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ModelPriceOut:
+    from app.modules.v1.generation import service
+
+    return service.create_model_price(claims.tenant_id, claims.user_id, payload)
+
+
+@router.patch("/model-prices/{price_id}", response_model=schemas.ModelPriceOut)
+def update_model_price(
+    price_id: uuid.UUID,
+    payload: schemas.ModelPriceUpdate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ModelPriceOut:
+    from app.modules.v1.generation import service
+
+    return service.update_model_price(claims.tenant_id, claims.user_id, price_id, payload)

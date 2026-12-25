@@ -106,6 +106,25 @@ def _project_roles(request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -
     return set(roles)
 
 
+def require_platform_admin(claims: UserClaims = Depends(get_current_user)) -> UserClaims:
+    """Dependency: 403 FORBIDDEN unless the user's email is in PLATFORM_ADMIN_EMAILS."""
+    from sqlalchemy import select
+
+    from app.core.config import get_settings
+    from app.core.db import SessionLocal
+    from app.modules.v1.auth.models import AppUser
+
+    configured = get_settings().PLATFORM_ADMIN_EMAILS
+    allowed = {email.strip().lower() for email in configured.split(",") if email.strip()}
+    if not allowed:
+        raise AppError("FORBIDDEN", "Forbidden", 403)
+    with SessionLocal() as session:
+        email = session.scalar(select(AppUser.email).where(AppUser.id == claims.user_id))
+    if email is None or email.strip().lower() not in allowed:
+        raise AppError("FORBIDDEN", "Forbidden", 403)
+    return claims
+
+
 def require_permission(action: str) -> Callable[..., TenantContext]:
     """Dependency factory: 403 FORBIDDEN unless the matrix allows the action."""
 

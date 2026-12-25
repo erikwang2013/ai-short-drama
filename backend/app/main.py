@@ -15,6 +15,7 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.modules.v1.auth.router import router as auth_router
+from app.modules.v1.generation.admin_router import router as generation_admin_router
 from app.modules.v1.tenant.router import router as tenant_router
 
 
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestIdMiddleware)
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(tenant_router, prefix="/api/v1")
+    app.include_router(generation_admin_router, prefix="/api/v1")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
