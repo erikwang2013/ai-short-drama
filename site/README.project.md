@@ -1,6 +1,6 @@
-# AI 短剧生产系统
-
 简体中文 | [English](README.en.md)
+
+# AI 短剧生产系统
 
 ![项目宠物：小剧灵](assets/pet/pet-wave.svg)
 
