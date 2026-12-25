@@ -82,7 +82,7 @@ ai-short-drama/
 │   │   └── workers/             # Celery app 与任务（规划）
 │   ├── tests/                   # unit / architecture / integration / security / e2e
 │   ├── alembic/                 # 数据库迁移（规划）
-│   ├── pyproject.toml / uv.lock
+│   ├── pyproject.toml           # 依赖声明（uv.lock 本地生成、不提交）
 │   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体）
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example

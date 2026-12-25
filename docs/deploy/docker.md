@@ -20,7 +20,7 @@
   ```
 
   另外，官方 MinIO 的社区镜像/二进制在部分网络已不可用（`dl.min.io` 于 2026 年返回 410），可改用镜像源，或直接使用本文第 5 节的 `erikwang2013/oss`（S3 兼容）。
-- **PyPI 镜像（构建期）**：后端镜像安装 `uv` 与依赖需要访问 PyPI。国内网络可在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`（compose 会作为构建参数传入，`docker build` 可用 `--build-arg PYPI_INDEX_URL=...`）。注意 `uv.lock` 中的 wheel/sdist 地址固定指向 `files.pythonhosted.org`，`uv sync --frozen` 仍会从这里下载；若网络完全无法访问该域名，请为 Docker 配置代理（如 `HTTP_PROXY`/`HTTPS_PROXY`）。
+- **PyPI 镜像（构建期）**：后端镜像安装 `uv` 与依赖需要访问 PyPI。国内网络可在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`（compose 会作为构建参数传入，`docker build` 可用 `--build-arg PYPI_INDEX_URL=...`）。`uv.lock` 不入库，镜像构建时 `uv sync` 按 `pyproject.toml` 解析依赖并下载；若网络无法访问默认 PyPI 源，请设置 `PYPI_INDEX_URL` 或为 Docker 配置代理（如 `HTTP_PROXY`/`HTTPS_PROXY`）。
 
 ---
 
@@ -218,7 +218,7 @@ $DC run --rm api uv run alembic upgrade head
 $DC run --rm api alembic upgrade head
 ```
 
-镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 与 `uv.lock` 同步完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。
+镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。
 
 ### 6.2 初始化数据 / 种子脚本（规划，随 W1–W10 落地）
 
@@ -365,7 +365,7 @@ server {
 | 现象 | 原因与处理 |
 |------|-----------|
 | `docker pull` 超时 / `i/o timeout` | Docker Hub 网络受限。配置 `/etc/docker/daemon.json` 的 `registry-mirrors`（见第 1 节）并 `systemctl restart docker`；或 `docker login` 后重试。`docker compose config -q` 可先校验配置。 |
-| `docker build` 在 `apt-get` 或 `uv sync` 阶段过慢/失败 | 构建需访问 Debian 源与 PyPI。`fonts-noto-cjk` 体积较大，耐心等待或配置代理；可重复执行 `docker build` 利用缓存续建。国内可在 `.env` 设置 `PYPI_INDEX_URL`（见第 1 节）；`uv.lock` 固定 `files.pythonhosted.org` 地址，完全隔离内网需配置 Docker 构建代理。 |
+| `docker build` 在 `apt-get` 或 `uv sync` 阶段过慢/失败 | 构建需访问 Debian 源与 PyPI。`fonts-noto-cjk` 体积较大，耐心等待或配置代理；可重复执行 `docker build` 利用缓存续建。国内可在 `.env` 设置 `PYPI_INDEX_URL`（见第 1 节）；完全隔离内网需配置 Docker 构建代理。 |
 | `Bind for 0.0.0.0:8080 failed` | 宿主 8080 被占用。在 `.env` 改 `HTTP_PORT=8088` 后重新 `up -d`。 |
 | `api` 连数据库报 `prepared statement ... does not exist` / 预处理语句错误 | pgbouncer 为事务级连接池（`POOL_MODE=transaction`），SQLAlchemy + psycopg3 需禁用服务端预处理语句：引擎使用 `connect_args={"prepare_threshold": None}`（W1 数据层落地时配置）。临时验证可在 override 中把 `pgbouncer.environment.POOL_MODE` 改为 `session`（会降低连接复用）。compose 已设置 `IGNORE_STARTUP_PARAMETERS: extra_float_digits`。 |
 | `minio` unhealthy | 新镜像可能不含 `curl`，compose 已依次回退 `mc ready local` / `curl` / `wget` 探测 `/minio/health/live`。看 `$DC logs minio`；若镜像损坏或拉不到，换镜像源或改用 `erikwang2013/oss`。 |
