@@ -1,0 +1,41 @@
+"""Celery application with hardened broker, serializer, ack, and queue settings."""
+
+from celery import Celery
+
+from app.core.config import get_settings
+
+TASK_QUEUES = (
+    "orchestration",
+    "llm",
+    "image",
+    "video",
+    "audio",
+    "moderation",
+    "check",
+    "render",
+    "media",
+)
+
+celery_app = Celery(
+    "ai_short_drama",
+    broker=get_settings().RABBITMQ_URL,
+    include=["app.workers.tasks.poc"],
+)
+
+celery_app.conf.update(
+    task_serializer="json",
+    result_serializer="json",
+    accept_content=["json"],
+    acks_late=True,
+    reject_on_worker_lost=True,
+    task_track_started=True,
+    worker_prefetch_multiplier=1,
+    task_default_queue="orchestration",
+    task_queues={name: {"exchange": name, "routing_key": name} for name in TASK_QUEUES},
+    task_routes={
+        **{f"app.workers.tasks.{name}.*": {"queue": name} for name in TASK_QUEUES},
+        "poc.process": {"queue": "orchestration"},
+    },
+    # Placeholder: periodic tasks are added here in later tasks.
+    beat_schedule={},
+)
