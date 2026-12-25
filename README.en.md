@@ -20,7 +20,13 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.0.13**: product plan, Docker deployment, project pet, backend scaffold and open-source license; development docs, tasks, planning and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.0.14**: documentation (guide, architecture, features), launch film, product plan, Docker deployment, project pet, backend scaffold (W1 tasks F1–F3 delivered) and open-source license; development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+
+## Launch Film
+
+[![Launch film poster: AI Short Drama Production System](docs/media/cinetic/out/poster.png)](docs/media/cinetic/out/cinetic-launch.mp4)
+
+A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-rendered with Cinetic Studio): one shot `EP01 · SC03 · SH07` travels through script → storyboard → assets → generation → review → export. Editable source, timeline and rebuild instructions: [docs/media/cinetic/](docs/media/cinetic/).
 
 ## Core Capabilities
 
@@ -65,7 +71,7 @@ Current version **v1.0.13**: product plan, Docker deployment, project pet, backe
 
 ![Model gateway](docs/assets/en/model-gateway.svg)
 
-Development planning and design docs (master plan, DDL, API, model gateway, architecture reviews, ADRs, task plans) are on the [dev branch docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs).
+More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md) and [docs/deploy/docker.md](docs/deploy/docker.md); development planning and design docs (master plan, DDL, API, model gateway, architecture reviews, ADRs, task plans) are on the [dev branch docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs).
 
 ## Project Structure
 
@@ -89,7 +95,11 @@ ai-short-drama/
 │   ├── nginx/                   # Media gateway secure_link config (planned)
 │   └── scripts/                 # deploy.sh and ops scripts
 ├── docs/
+│   ├── README.md                # Documentation guide
+│   ├── features.md              # Feature documentation
+│   ├── architecture.md          # Architecture and technical documentation
 │   ├── deploy/docker.md         # Docker deployment guide
+│   ├── media/cinetic/           # Launch film source, storyboard and output
 │   └── assets/                  # Architecture / pipeline diagrams
 └── docker-compose in deploy/compose/
 ```
@@ -166,7 +176,11 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 
 | Document | Contents |
 |---|---|
+| [docs/README.md](docs/README.md) | Documentation guide: reading order, document map, current delivery status, branch/version conventions |
+| [docs/features.md](docs/features.md) | Feature documentation: feature map, three modes, RBAC, production flow, state machine, consistency, billing, moderation, acceptance metrics |
+| [docs/architecture.md](docs/architecture.md) | Architecture and technical docs: system design, modules, data, async tasks, model gateway, media chain, security, deployment, tech stack, scaling thresholds |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
+| [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
 | [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
 
 ## Version & Releases

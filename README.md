@@ -20,7 +20,13 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.13**：包含产品方案、Docker 部署、项目宠物、后端脚手架与开源协议；开发文档、开发任务、规划与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.0.14**：包含说明/架构/功能文档、发布影片、产品方案、Docker 部署、项目宠物、后端脚手架（W1 任务 F1–F3 已交付）与开源协议；开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+
+## 发布影片
+
+[![发布影片封面：AI 短剧生产系统](docs/media/cinetic/out/poster.png)](docs/media/cinetic/out/cinetic-launch.mp4)
+
+21.5 秒发布短片（1920×1080 · 30 fps · 原创合成配乐，Cinetic Studio 代码渲染）：`EP01 · SC03 · SH07` 贯穿 剧本 → 分镜 → 资产 → 生成 → 审片 → 导出 全流程。可编辑源码、分镜表与重建说明见 [docs/media/cinetic/](docs/media/cinetic/)。
 
 ## 核心能力
 
@@ -65,7 +71,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
-开发规划与设计文档（总体规划、DDL、API、模型网关、架构评审、ADR、任务计划）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
+更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md) 与 [docs/deploy/docker.md](docs/deploy/docker.md)；开发规划与设计文档（总体规划、DDL、API、模型网关、架构评审、ADR、任务计划）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
 
 ## 项目结构
 
@@ -89,7 +95,11 @@ ai-short-drama/
 │   ├── nginx/                   # 媒体网关 secure_link 配置（规划）
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
+│   ├── README.md                # 文档导航
+│   ├── features.md              # 功能文档
+│   ├── architecture.md          # 架构与技术文档
 │   ├── deploy/docker.md         # Docker 部署与使用说明
+│   ├── media/cinetic/           # 发布影片源码、分镜与成片
 │   └── assets/                  # 架构/流水线等示意图
 └── docker-compose 见 deploy/compose/
 ```
@@ -166,12 +176,17 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 
 | 文档 | 内容 |
 |---|---|
+| [docs/README.md](docs/README.md) | 文档导航：阅读顺序、文档地图、当前交付状态、分支/版本约定 |
+| [docs/features.md](docs/features.md) | 功能文档：功能地图、三种模式、RBAC、生产流程、状态机、一致性、计费、审核合规、验收指标 |
+| [docs/architecture.md](docs/architecture.md) | 架构与技术文档：系统架构、模块、数据、异步任务、模型网关、媒体链路、安全、部署、技术选型、扩容阈值 |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
+| [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
 | [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。
 - **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
 - **v1.0.12（2026-12-25）**：README 增加详细的安装与使用说明（中英文）。
 - **v1.0.5（2026-12-25）**：增加独立英文版 README（`README.en.md`）与中英文互链。
