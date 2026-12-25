@@ -1015,6 +1015,8 @@ code {
   color: var(--dim); font-size: 0.82rem;
 }
 .footer-bottom .footer-info { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.82rem; }
+.footer-bottom a { color: var(--muted); }
+.footer-bottom a:hover { color: var(--amber); }
 .footer-bottom .footer-info b { color: var(--cream); font-weight: 650; font-variant-numeric: tabular-nums; }
 .footer-bottom .sep { color: var(--dim); opacity: 0.6; }
 

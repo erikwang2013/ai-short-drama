@@ -4,7 +4,7 @@
 
 **一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
 
-[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html)
+[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html) · [开源协议 Apache-2.0](LICENSE)
 
 ## 项目简介
 
@@ -193,6 +193,10 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 | 奔跑 | ![小剧灵奔跑](assets/pet/pet-run.svg) | 官网返回顶部按钮（无文字） |
 | 庆祝 | ![小剧灵庆祝](assets/pet/pet-celebrate.svg) | 里程碑 / 发布 |
 | 睡觉 | ![小剧灵睡觉](assets/pet/pet-sleep.svg) | 404 页面 |
+
+## 开源协议
+
+本项目基于 [Apache License 2.0](LICENSE) 开源，Copyright 2026 erikwang2013。
 
 ## 链接
 

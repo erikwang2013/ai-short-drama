@@ -4,7 +4,7 @@
 目标地址：`https://package.erik.xyz/ai-short-drama/`（子路径托管），中文在站点根，英文在 `en/`。
 
 - 所有内部链接与资源引用均为**相对路径**（`assets/...`、`about.html`、`../index.html`、`en/index.html`），因此可整体挂载在任意子路径下。
-- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）与 GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
+- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）、GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`）与仓库 LICENSE 文件（`https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页、项目介绍、使用说明 FAQ 与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
 - Three.js 已本地化到 `assets/vendor/three.min.js`（r128，MIT），首页首屏背景动画在无 WebGL / 未加载 THREE / 用户偏好减少动效时自动降级为静态背景。
 
 ## 目录结构
@@ -151,6 +151,7 @@ server {
 ## 许可与署名
 
 - 站点内容与图表对应仓库规划文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
+- 开源协议：**Apache License 2.0**（Copyright 2026 erikwang2013），协议原文见仓库 [`LICENSE`](https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE)；站点页脚、项目介绍（`#stack`）、使用说明 FAQ 与搜索索引均有入口。
 - 源码仓库：[https://github.com/erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)（导航栏、页脚、安装文档快速开始、404 页与搜索索引均提供入口）。
 - `assets/vendor/three.min.js` 为 Three.js r128（MIT License，© three.js authors）。
 - 页脚 busuanzi 访问统计脚本来自 `//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js`（第三方服务，离线或被拦截时不影响页面其余功能）。

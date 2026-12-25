@@ -101,6 +101,13 @@ window.SITE_SEARCH = {
       "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio celery typescript nginx"
     },
     {
+      "title": "开源协议 Apache-2.0",
+      "url": "about.html#stack",
+      "section": "项目介绍",
+      "text": "本项目基于 Apache License 2.0 开源，Copyright 2026 erikwang2013；完整协议文本见仓库 LICENSE 文件（https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE），使用说明 FAQ 亦有说明。",
+      "keywords": "开源协议 license apache apache-2.0 许可 版权 copyright erikwang2013 商用"
+    },
+    {
       "title": "Phase 1 MVP 10 周计划",
       "url": "roadmap.html#phase1",
       "section": "功能迭代",
@@ -346,6 +353,13 @@ window.SITE_SEARCH = {
       "section": "About",
       "text": "Backend: Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO + Celery. Frontend: Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia. Deploy: Docker Compose + nginx.",
       "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio celery typescript nginx"
+    },
+    {
+      "title": "License Apache-2.0",
+      "url": "en/about.html#stack",
+      "section": "About",
+      "text": "Open source under the Apache License 2.0, Copyright 2026 erikwang2013; the full text is in the repository LICENSE file (https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE), and the usage FAQ covers it too.",
+      "keywords": "license apache apache-2.0 open source copyright erikwang2013 commercial use"
     },
     {
       "title": "Phase 1 MVP: the 10-week plan",

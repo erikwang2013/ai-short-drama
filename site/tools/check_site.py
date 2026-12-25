@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE_URL = "https://package.erik.xyz/ai-short-drama/"
 ERIK_URL = "https://erik.xyz"
 GITHUB_URL = "https://github.com/erikwang2013/ai-short-drama"
+LICENSE_URL = "https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE"
 MAX_HTML = 80 * 1024
 MAX_SVG = 30 * 1024
 
@@ -208,7 +209,7 @@ def check_refs(rel, pg, res):
             continue
         if is_external(v):
             if tag == "a":
-                if v.rstrip("/") not in (ERIK_URL, GITHUB_URL):
+                if v.rstrip("/") not in (ERIK_URL, GITHUB_URL, LICENSE_URL):
                     res.err(rel, f"unexpected external link: {v}")
             else:
                 res.err(rel, f"external hotlink in <{tag} {attr}>: {v}")
@@ -392,6 +393,13 @@ def check_chrome(rel, pg, res):
     for d, _ in gh_anchors:
         if d.get("target") != "_blank" or "noopener" not in (d.get("rel") or ""):
             res.err(rel, f"github link must use target=_blank rel=noopener: {d}")
+    # apache-2.0 license link (footer; required on every page)
+    lic_anchors = [(d, anc) for d, anc in pg.anchors if d.get("href", "").rstrip("/") == LICENSE_URL]
+    if len(lic_anchors) < 1:
+        res.err(rel, f"expected >= 1 link to {LICENSE_URL} (footer), found 0")
+    for d, _ in lic_anchors:
+        if d.get("target") != "_blank" or "noopener" not in (d.get("rel") or ""):
+            res.err(rel, f"license link must use target=_blank rel=noopener: {d}")
     # modals, search, donate, to-top, scripts
     for need in ('id="search-modal"', 'id="donate-modal"', 'id="to-top"', "data-open-search", "data-open-donate", 'nav-toggle', 'class="skip-link"', 'data-i18n="post.readA"', 'data-i18n="post.readB"'):
         if need not in raw:
