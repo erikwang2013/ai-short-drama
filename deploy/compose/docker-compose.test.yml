@@ -16,3 +16,9 @@ services:
   nginx:
     ports: !override
       - "127.0.0.1:8080:80"
+
+# Docker does not publish ports for containers on an internal network; open `data`
+# for local tests only (main compose keeps it internal). Access stays loopback-only.
+networks:
+  data:
+    internal: false
