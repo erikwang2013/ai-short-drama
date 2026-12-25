@@ -110,9 +110,9 @@ def update_me(
 def verify_email(
     payload: schemas.VerifyEmailRequest, request: Request
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.verify_email(payload.token, ip=_client_ip(request))
+    email_flows.verify_email(payload.token, ip=_client_ip(request))
     return schemas.MessageOut(message="Email verified")
 
 
@@ -120,9 +120,11 @@ def verify_email(
 def resend_verification(
     request: Request, claims: UserClaims = Depends(get_current_user)
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.resend_verification(claims.user_id, claims.tenant_id, ip=_client_ip(request))
+    email_flows.resend_verification(
+        claims.user_id, claims.tenant_id, ip=_client_ip(request)
+    )
     return schemas.MessageOut(message="Verification email sent")
 
 
@@ -130,9 +132,9 @@ def resend_verification(
 def forgot_password(
     payload: schemas.ForgotPasswordRequest, request: Request
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.forgot_password(payload.email, ip=_client_ip(request))
+    email_flows.forgot_password(payload.email, ip=_client_ip(request))
     return schemas.MessageOut(
         message="If the email is registered, a password reset link has been sent"
     )
@@ -142,9 +144,9 @@ def forgot_password(
 def reset_password(
     payload: schemas.ResetPasswordRequest, request: Request
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.reset_password(payload.token, payload.new_password, ip=_client_ip(request))
+    email_flows.reset_password(payload.token, payload.new_password, ip=_client_ip(request))
     return schemas.MessageOut(message="Password has been reset")
 
 
@@ -153,9 +155,9 @@ def change_password(
     payload: schemas.ChangePasswordRequest,
     claims: UserClaims = Depends(get_current_user),
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.change_password(
+    email_flows.change_password(
         claims.user_id, claims.tenant_id, payload.current_password, payload.new_password
     )
     return schemas.MessageOut(message="Password changed")
@@ -166,9 +168,9 @@ def request_email_change(
     payload: schemas.EmailChangeRequest,
     claims: UserClaims = Depends(get_current_user),
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.request_email_change(
+    email_flows.request_email_change(
         claims.user_id,
         claims.tenant_id,
         payload.current_password,
@@ -181,7 +183,7 @@ def request_email_change(
 def confirm_email_change(
     payload: schemas.EmailChangeConfirmRequest, request: Request
 ) -> schemas.MessageOut:
-    from app.modules.v1.auth import service
+    from app.modules.v1.auth import email_flows
 
-    service.confirm_email_change(payload.token, ip=_client_ip(request))
+    email_flows.confirm_email_change(payload.token, ip=_client_ip(request))
     return schemas.MessageOut(message="Email changed")
