@@ -102,7 +102,13 @@ services:
     networks:
       - data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      # Recent minio images dropped curl; fall back across tools the image may ship.
+      test:
+        - CMD-SHELL
+        - >-
+          mc ready local >/dev/null 2>&1 ||
+          curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null 2>&1 ||
+          wget -qO- http://127.0.0.1:9000/minio/health/live >/dev/null 2>&1
       interval: 10s
       timeout: 5s
       retries: 5
