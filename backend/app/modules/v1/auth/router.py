@@ -1,24 +1,14 @@
 """Auth HTTP endpoints mounted under /api/v1."""
 
-import ipaddress
 import uuid
 
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.deps import UserClaims, get_current_user
+from app.core.middleware import client_ip
 from app.modules.v1.auth import schemas
 
 router = APIRouter(tags=["auth"])
-
-
-def _client_ip(request: Request) -> str | None:
-    # F10 replaces this with a trusted-proxy aware client_ip(request) helper.
-    if request.client is None:
-        return None
-    try:
-        return str(ipaddress.ip_address(request.client.host))
-    except ValueError:
-        return None
 
 
 @router.post("/auth/register", response_model=schemas.UserOut, status_code=201)
@@ -37,7 +27,7 @@ def login(payload: schemas.LoginRequest, request: Request) -> schemas.TokenOut:
     return service.login(
         payload.email,
         payload.password,
-        ip=_client_ip(request),
+        ip=client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )
 
@@ -48,7 +38,7 @@ def refresh(payload: schemas.RefreshRequest, request: Request) -> schemas.TokenO
 
     return service.refresh(
         payload.refresh_token,
-        ip=_client_ip(request),
+        ip=client_ip(request),
         user_agent=request.headers.get("user-agent"),
     )
 
@@ -112,7 +102,7 @@ def verify_email(
 ) -> schemas.MessageOut:
     from app.modules.v1.auth import email_flows
 
-    email_flows.verify_email(payload.token, ip=_client_ip(request))
+    email_flows.verify_email(payload.token, ip=client_ip(request))
     return schemas.MessageOut(message="Email verified")
 
 
@@ -123,7 +113,7 @@ def resend_verification(
     from app.modules.v1.auth import email_flows
 
     email_flows.resend_verification(
-        claims.user_id, claims.tenant_id, ip=_client_ip(request)
+        claims.user_id, claims.tenant_id, ip=client_ip(request)
     )
     return schemas.MessageOut(message="Verification email sent")
 
@@ -134,7 +124,7 @@ def forgot_password(
 ) -> schemas.MessageOut:
     from app.modules.v1.auth import email_flows
 
-    email_flows.forgot_password(payload.email, ip=_client_ip(request))
+    email_flows.forgot_password(payload.email, ip=client_ip(request))
     return schemas.MessageOut(
         message="If the email is registered, a password reset link has been sent"
     )
@@ -146,7 +136,7 @@ def reset_password(
 ) -> schemas.MessageOut:
     from app.modules.v1.auth import email_flows
 
-    email_flows.reset_password(payload.token, payload.new_password, ip=_client_ip(request))
+    email_flows.reset_password(payload.token, payload.new_password, ip=client_ip(request))
     return schemas.MessageOut(message="Password has been reset")
 
 
@@ -185,5 +175,5 @@ def confirm_email_change(
 ) -> schemas.MessageOut:
     from app.modules.v1.auth import email_flows
 
-    email_flows.confirm_email_change(payload.token, ip=_client_ip(request))
+    email_flows.confirm_email_change(payload.token, ip=client_ip(request))
     return schemas.MessageOut(message="Email changed")

@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     JWT_KID: str = "hs256-1"
     JWT_EDDSA_PUBLIC_KEY: str = ""
     TRUSTED_PROXIES: str = ""
+    # JSON API bodies only; media uploads go presigned through nginx, not the API.
+    MAX_REQUEST_BODY_BYTES: int = 1024 * 1024
     APP_BASE_URL: str = "http://localhost:5173"
 
 

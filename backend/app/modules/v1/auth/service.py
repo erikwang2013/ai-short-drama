@@ -1,6 +1,7 @@
 """Auth service: registration, login, session refresh rotation and logout."""
 
 import hmac
+import ipaddress
 import logging
 import math
 import uuid
@@ -45,6 +46,16 @@ def _now() -> datetime:
 
 def _normalize_email(email: str) -> str:
     return email.strip().lower()
+
+
+def _session_ip(ip: str | None) -> str | None:
+    """user_session.ip is INET; client_ip may fall back to a non-IP marker."""
+    if not ip:
+        return None
+    try:
+        return str(ipaddress.ip_address(ip))
+    except ValueError:
+        return None
 
 
 def _invalid_token() -> AppError:
@@ -113,7 +124,7 @@ def _issue_tokens(
         user_id=user.id,
         refresh_token_hash="",
         user_agent=user_agent,
-        ip=ip,
+        ip=_session_ip(ip),
         expires_at=now + timedelta(seconds=REFRESH_TOKEN_TTL_S),
     )
     session.add(created)
@@ -269,7 +280,8 @@ def refresh(
                 user_id=payload.sub,
                 refresh_token_hash="",
                 user_agent=user_agent or current.user_agent,
-                ip=ip if ip is not None else (str(current.ip) if current.ip is not None else None),
+                ip=_session_ip(ip)
+                or (str(current.ip) if current.ip is not None else None),
                 expires_at=now + timedelta(seconds=REFRESH_TOKEN_TTL_S),
             )
             session.add(created)

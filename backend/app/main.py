@@ -1,6 +1,19 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core.errors import AppError, app_error_handler
+from app.core.errors import (
+    AppError,
+    app_error_handler,
+    http_exception_handler,
+    unhandled_exception_handler,
+    validation_exception_handler,
+)
+from app.core.middleware import (
+    BodySizeLimitMiddleware,
+    RequestIdMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.modules.v1.auth.router import router as auth_router
 from app.modules.v1.tenant.router import router as tenant_router
 
@@ -8,6 +21,13 @@ from app.modules.v1.tenant.router import router as tenant_router
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Short Drama API")
     app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)
+    app.add_exception_handler(Exception, unhandled_exception_handler)
+    # add_middleware is LIFO: the last added middleware runs outermost.
+    app.add_middleware(BodySizeLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestIdMiddleware)
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(tenant_router, prefix="/api/v1")
 
