@@ -26,6 +26,7 @@ SITE_URL = "https://package.erik.xyz/ai-short-drama/"
 ERIK_URL = "https://erik.xyz"
 GITHUB_URL = "https://github.com/erikwang2013/ai-short-drama"
 LICENSE_URL = "https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE"
+FILM_SOURCE_URL = "https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic"
 MAX_HTML = 80 * 1024
 MAX_SVG = 30 * 1024
 
@@ -109,6 +110,8 @@ class Page(HTMLParser):
                 self.refs.append(("link", tag, "href", d["href"], anc))
         if tag in ("script", "img", "source") and "src" in d:
             self.refs.append(("src", tag, "src", d["src"], anc))
+        if tag == "video" and "poster" in d:
+            self.refs.append(("poster", tag, "poster", d["poster"], anc))
         if tag in VOID or selfclose:
             return
         self.stack.append((tag, d))
@@ -209,7 +212,7 @@ def check_refs(rel, pg, res):
             continue
         if is_external(v):
             if tag == "a":
-                if v.rstrip("/") not in (ERIK_URL, GITHUB_URL, LICENSE_URL):
+                if v.rstrip("/") not in (ERIK_URL, GITHUB_URL, LICENSE_URL, FILM_SOURCE_URL):
                     res.err(rel, f"unexpected external link: {v}")
             else:
                 res.err(rel, f"external hotlink in <{tag} {attr}>: {v}")
@@ -428,6 +431,26 @@ def check_home_extra(rel, pg, res):
     raw = (ROOT / rel).read_text(encoding="utf-8")
     if not re.search(r'<section class="hero" id="top"[^>]*>\s*<canvas id="hero-canvas" aria-hidden="true"></canvas>\s*<img class="hero-pet"[^>]*pet-wave\.svg', raw, re.S):
         res.err(rel, "hero section must directly contain #hero-canvas and the corner pet (img.hero-pet)")
+    prefix = page_prefix(rel)
+    vm = re.search(r'<video\b([^>]*)>(.*?)</video>', raw, re.S)
+    if not vm:
+        res.err(rel, "launch film <video> missing")
+    else:
+        vattrs, vbody = vm.group(1), vm.group(2)
+        for need in ("controls", 'preload="none"', "playsinline",
+                     f'poster="{prefix}assets/media/cinetic-poster.png"', 'width="1280"', 'height="720"'):
+            if need not in vattrs:
+                res.err(rel, f"launch film video missing {need}")
+        if "autoplay" in vattrs:
+            res.err(rel, "launch film video must not autoplay")
+        if not re.search(r'<source\b[^>]*src="' + re.escape(prefix) + r'assets/media/cinetic-launch\.mp4"[^>]*type="video/mp4"', vbody):
+            res.err(rel, "launch film <source> must point at assets/media/cinetic-launch.mp4 (video/mp4)")
+    film_anchors = [(d, anc) for d, anc in pg.anchors if d.get("href", "").rstrip("/") == FILM_SOURCE_URL]
+    if len(film_anchors) < 1:
+        res.err(rel, f"expected >= 1 link to {FILM_SOURCE_URL}, found 0")
+    for d, _ in film_anchors:
+        if d.get("target") != "_blank" or "noopener" not in (d.get("rel") or ""):
+            res.err(rel, f"launch film source link must use target=_blank rel=noopener: {d}")
     if not pg.jsonld:
         res.err(rel, "home page missing JSON-LD")
     for txt in pg.jsonld:
@@ -523,6 +546,30 @@ def check_static(res):
     # tools dir
     if not (ROOT / "tools/check_site.py").exists():
         res.err("tools/check_site.py", "missing")
+
+    # launch film media (poster + mp4 copied from docs/media/cinetic/out/)
+    mp4 = ROOT / "assets/media/cinetic-launch.mp4"
+    poster = ROOT / "assets/media/cinetic-poster.png"
+    if not mp4.exists():
+        res.err("assets/media/cinetic-launch.mp4", "required media file missing")
+    else:
+        sz = mp4.stat().st_size
+        if not (1_000_000 <= sz <= 20_000_000):
+            res.err("assets/media/cinetic-launch.mp4", f"unexpected size {sz} bytes")
+        with mp4.open("rb") as fh:
+            if b"ftyp" not in fh.read(12):
+                res.err("assets/media/cinetic-launch.mp4", "not an ISO-BMFF/MP4 file")
+    if not poster.exists():
+        res.err("assets/media/cinetic-poster.png", "required poster missing")
+    else:
+        sz = poster.stat().st_size
+        if not (50_000 <= sz <= 2_000_000):
+            res.err("assets/media/cinetic-poster.png", f"unexpected size {sz} bytes")
+        with poster.open("rb") as fh:
+            if fh.read(8) != b"\x89PNG\r\n\x1a\n":
+                res.err("assets/media/cinetic-poster.png", "not a PNG file")
+    if mp4.exists() and poster.exists():
+        res.ok("media: cinetic-launch.mp4 + cinetic-poster.png present")
 
     # robots
     robots = (ROOT / "robots.txt").read_text(encoding="utf-8") if (ROOT / "robots.txt").exists() else ""
@@ -677,6 +724,8 @@ def run_http(sizes, res):
             ("assets/img/og-zh.svg", (ROOT / "assets/img/og-zh.svg").stat().st_size),
             ("assets/img/zh/pipeline.svg", (ROOT / "assets/img/zh/pipeline.svg").stat().st_size),
             ("assets/img/en/pipeline.svg", (ROOT / "assets/img/en/pipeline.svg").stat().st_size),
+            ("assets/media/cinetic-poster.png", (ROOT / "assets/media/cinetic-poster.png").stat().st_size),
+            ("assets/media/cinetic-launch.mp4", (ROOT / "assets/media/cinetic-launch.mp4").stat().st_size),
             ("README.project.md", (ROOT / "README.project.md").stat().st_size),
         ]
         for rel, size in targets:

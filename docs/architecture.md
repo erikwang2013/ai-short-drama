@@ -1,0 +1,161 @@
+# 架构与技术文档
+
+> 状态：v1.0.x（2026-12-26）。规划与架构已冻结并合入基线（见 [adr/](adr/)）；后端脚手架 F1–F3 已交付，其余模块按 [superpowers/plans/](superpowers/plans/) 的 67 项任务实施。
+> 相关文档：[features.md](features.md)（功能）、[plan.md](plan.md)（规划与排期）、[api.md](api.md)（接口）、[schema.sql](schema.sql)（DDL）、[celery-tasks.md](celery-tasks.md)（异步任务）、[model-gateway.md](model-gateway.md)（模型网关）、[deploy/docker.md](deploy/docker.md)（部署）。
+
+![系统架构图](assets/zh/architecture.svg)
+
+## 1. 架构总览
+
+- **形态**：模块化单体（Monorepo：`backend/` + `frontend/` + `deploy/` + `site/` + `docs/`），API 与 Celery worker 共用同一套 service 层与 ORM。
+- **核心思路**：结构化镜头（Shot）驱动生成；状态机与任务队列保证幂等/可重跑；资产库与版本保障一致性；多租户、计费、审核、审计是内核的一等公民；供应商模型通过 ProviderAdapter 隔离。
+- **三条主链路**：
+  1. 生产链路：剧本 → 结构化 → 分镜 → 资产绑定 → 关键帧/视频/配音 → 连续性/审片 → FFmpeg 合成导出（见 [pipeline.svg](assets/zh/pipeline.svg)）。
+  2. 调度链路：Celery + RabbitMQ 队列，两段式视频任务（submit → poll → finalize），每次调用落 `generation_attempt`。
+  3. 配置链路：`plan + tenant.settings`（权益/流程/模式）与模型网关（provider/model/route/price）全部 DB 驱动、可热更新。
+
+设计原则：
+
+- **不追求一键全自动**：人工审核点是可配置的产品能力（流程检查点）。
+- **一切可重跑**：任务只传 id、从快照读取输入；失败回退到对应阶段，支持单镜头/批量重跑。
+- **不可变输入**：`generation_task.input_snapshot` 与 `render_job.shot_versions` 冻结输入；配置/资产/镜头变更不影响已排队任务。
+- **安全与合规默认开启**：RLS 第二道防线、双向审核门禁、AI 标识、授权留痕、计费预扣、审计只追加，不可由租户关闭。
+- **大对象不进 PG**：DB 只存摘要与 storage_key；媒体、provider 原始报文、派生文件在对象存储。
+
+## 2. 模块与代码结构
+
+```
+backend/
+├── app/
+│   ├── main.py                 # FastAPI 入口（当前仅 /healthz；业务路由挂 /api/v1）
+│   ├── core/                   # 配置、DB/RLS 上下文、安全、中间件、事件、存储（规划落地中）
+│   ├── modules/<module>/       # 每个模块：router.py / service.py / models.py / schemas.py
+│   ├── providers/              # ProviderAdapter 协议、注册表、适配器（base/registry/adapters）
+│   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
+├── tests/{unit,integration,security,architecture,e2e,contract}
+├── alembic/                    # 数据库迁移（规划）
+├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
+└── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
+```
+
+模块清单（`apps/modules/`）：
+
+| 模块 | 职责 | 关键表 |
+|---|---|---|
+| auth | 注册登录、JWT 会话、邮箱验证、找回密码、邀请/重置 token、限流 | app_user, user_session, auth_token, tenant_invite |
+| tenant | 租户、成员、角色、套餐权益 | tenant, tenant_member, plan, subscription, quota_usage |
+| project | 项目、剧集、项目成员、预算 | project, episode, project_member |
+| script | 剧本导入、结构化、确认 | episode.script_raw / structured_script |
+| storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | scene, shot, shot_comment, shot_dialogue |
+| asset | 资产库、版本、参考图、标签、引用保护、授权记录、上传（presign + 扫描） | asset, asset_version, asset_consent, upload |
+| moderation | 内容安全审核门禁、人工复核队列 | moderation_record |
+| generation | 模型网关、任务/调用记账、状态机、缓存复用 | generation_task, generation_attempt, provider, provider_model, provider_credential, model_route, model_price |
+| continuity | 连续性与轴线校验 | generation_task(kind=continuity_check) |
+| review | 审片队列、审批、镜头版本 | review, shot_version |
+| render | 字幕、FFmpeg 分阶段合成、AI 标识、导出 | render_job |
+| billing | credits 账本、预扣、预算、估费、配额 | billing_account, credit_ledger, credit_hold |
+| notification | 站内通知、邮件偏好 | notification |
+| audit | 审计日志（只追加、按月分区） | audit_log |
+
+约束：模块间只通过 service 调用、不跨模块直接写表；外部模型调用只在 `providers/`；Celery task 只调 service；import-linter 在 CI 中强制边界。
+
+## 3. 数据架构（PostgreSQL 18）
+
+- **基础设施**：PostgreSQL 18（`uuidv7()` 主键）、PgBouncer 事务级连接池（psycopg3 `prepare_threshold=None` 关闭服务端预处理语句）、Redis（缓存/限流/SSE pubsub/锁）、MinIO 或 S3 兼容对象存储、RabbitMQ。
+- **多租户**：所有业务表带 `tenant_id`；应用层统一过滤 + PostgreSQL RLS（28 条 policy，`SET LOCAL app.tenant_id`）；应用/worker 使用非 owner、`NOBYPASSRLS` 角色，平台管理员独立角色 + break-glass 审计。
+- **软删除**：project/episode/scene/shot/asset 使用 `deleted_at`；按 ID/引用一律视为不存在（404）；保留期（默认 30 天）后物理清理。
+- **审计**：`audit_log` 只追加、按月 RANGE 分区（主键含 `created_at`）。
+- **领域对象层级**：Project → Episode → Scene → Shot（聚合根）→ ShotVersion；资产 `Asset → AssetVersion`（角色/场景/道具/服装/风格）；生成 `GenerationTask → GenerationAttempt`；计费 `CreditHold / CreditLedger`。
+- **一致性快照**：`generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
+- **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
+- 完整 DDL、RLS 策略、seed 见 [schema.sql](schema.sql)。
+
+## 4. 异步任务架构
+
+- **Broker**：RabbitMQ（可靠投递、`acks_late=True`、`reject_on_worker_lost=True`）；序列化仅 JSON（禁用 pickle）；Redis 只做缓存/限流/SSE pubsub/信号量/锁。
+- **队列**：`orchestration / llm / image / video / audio / moderation / check / render / media`（按队列分 worker 容器，资源限额）。
+- **两段式视频**：`video.submit` 取 `provider_job_id` 即返回（写 `next_poll_at`/`deadline_at`）→ `providers.poll_jobs`（beat 每 10s，`FOR UPDATE SKIP LOCKED` 并发轮询）→ `video.finalize`；worker 不 sleep 等长任务。
+- **调用记账**：每次重试/fallback 落 `generation_attempt`（provider_model、provider_job_id、成本、耗时、错误、raw_key）；`generation_task` 只留逻辑作业与汇总。
+- **幂等与重试**：任务入口 `with_tenant` + `claim_task` CAS；`Idempotency-Key` + 请求体 hash（同 key 异 payload → 409）；失败分类 `transient`（重试）/`content`/`moderation_blocked`/`invalid`（不重试）。
+- **状态机**：`transition_shot(shot_id, expect, to, **fields)` CAS 更新；失败回退对应阶段（`failed_stage`/`last_error`）；陈旧结果 `stale=true` 不覆盖 current_version；fallback 仅 transient ≤2 次。
+- **计费**：入队前 `credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。
+- 任务细节、状态机转换表与测试门禁见 [celery-tasks.md](celery-tasks.md)。
+
+## 5. 模型网关（多供应商接入）
+
+- **配置模型**：`provider`（adapter/base_url/credential_ref/config）→ `provider_model`（kind/capabilities/defaults/params_schema）→ `model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `provider_credential`（密文、只写不读）。
+- **路由解析**：服务端在任务创建时解析候选链；参数合并 `model.defaults ← route.params ← 请求参数`（JSON Schema 白名单）+ 能力校验；候选链/合并参数/取定单价写入任务快照；客户端不能指定 provider/model。
+- **ProviderAdapter 协议**：`generate_text / generate_image / generate_tts / submit_video / poll / fetch / cancel / moderate` + `capabilities`；同步类（图/文/TTS）直接返回，异步类（视频）两段式。
+- **安全**：`base_url` 仅 https + 白名单，解析后校验所有 IP 并固定连接 IP（防 DNS rebinding）、禁重定向；API Key 存 env/KMS；prompt 不含密钥、用户文本与指令分离、输出 Schema 校验。
+- 详见 [model-gateway.md](model-gateway.md)。
+
+![模型网关](assets/zh/model-gateway.svg)
+
+## 6. 媒体与渲染链路
+
+- **对象存储**：S3 兼容协议，默认 MinIO，可切自研 [erikwang2013/oss](https://github.com/erikwang2013/oss)（`S3_ENDPOINT` 切换，path-style）；上传签名 `S3_PRESIGN_MODE=post|put`；仅内网可达。
+- **媒体网关**：对外统一 `/media/{key}?t=...`（nginx `secure_link` HMAC，绑定 key + 过期 + 方法，TTL ≤ 600s，支持 Range）；MinIO 只在内网；上传经网关代理。
+- **上传管线**：presign（类型/大小/存储配额）→ complete → `upload.scan`（magic bytes、ClamAV、像素上限/拒 SVG/HTML、图片重编码去 EXIF、内容审核）→ `ready` 才可被引用。
+- **派生媒体**：`media.derive` 异步产出 `thumb` / `poster` / `preview`（H.264/AAC 可播预览）；单独产物写隐式 AI 元数据（XMP/EXIF/mp4 metadata）；不阻塞状态机。
+- **渲染导出**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
+- **合规**：输入/输出双向内容审核写 `moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列；AI 标识不可关闭。
+
+## 7. 安全架构
+
+- **认证**：Argon2id；JWT access 15min + refresh 轮换/重用检测（`user_session`）；`auth_version` 在改密/禁用/成员变更时自增即时失效；reset/verify/invite token 只存哈希、单次、短 TTL；改邮箱双验证；登录渐进延迟 + 限流；管理员 2FA（规划）。
+- **授权**：`tenant_id` 只来自认证上下文；对象级授权；RBAC 权限矩阵；跨租户 404；平台管理员与租户管理员分离 + break-glass 审计。
+- **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
+- **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
+- **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计仅 INSERT；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
+- 评审记录：[pm-additions.md](pm-additions.md)（r1–r4）、[architecture-review.md](architecture-review.md)、[architecture-review-r2.md](architecture-review-r2.md)、[architecture-readiness.md](architecture-readiness.md)。
+
+## 8. 部署与运维
+
+- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
+- **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` healthcheck）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
+- **运维**：`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
+- **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 14 页 + 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
+- **发布影片**：见 §11。
+
+## 9. 前端工程（规划，ADR-0004）
+
+Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态用 TanStack Query，Pinia 只管会话/UI；OpenAPI 生成 TS client；`runtime config.js` 支持私有化；SSE 客户端（ticket 重连 + 事件 id 去重 + REST 兜底）；镜头编辑 `If-Match: rev` 处理 409 `STALE_WRITE`；分镜表虚拟滚动；vue-i18n。
+
+## 10. 技术选型
+
+| 层 | 选型 | 说明 |
+|---|---|---|
+| 后端 | Python 3.12 / FastAPI / Pydantic v2 / SQLAlchemy 2（sync + psycopg3） / Alembic / uv / ruff / mypy / pytest | API 同步路由走线程池，API 与 worker 共用 service；PgBouncer 下 `prepare_threshold=None` |
+| 异步 | Celery + RabbitMQ / Redis | 队列分池、两段式 provider 任务、acks_late、仅 JSON 序列化 |
+| 数据 | PostgreSQL 18（uuidv7、RLS、分区） / PgBouncer / MinIO 或 erikwang2013/oss | S3 兼容协议，`S3_ENDPOINT` 切换 |
+| 媒体 | nginx 媒体网关（secure_link） / FFmpeg（固定版本、沙箱） / ClamAV / Pillow | 上传扫描、派生媒体、分阶段渲染 |
+| 前端 | Vue 3 / TS / Vite / Pinia / TanStack Query / Naive UI | 组件库 Naive UI；OpenAPI → TS client |
+| 可观测 | structlog / OpenTelemetry / Prometheus / Sentry | 结构化日志 + trace 透传 + PII 脱敏 |
+| 工具 | uv / pnpm / pre-commit / Testcontainers | `uv.lock` 等 lock 文件不入库（本地保留） |
+| 影片 | Cinetic Studio（MIT） / Python Skia + numpy/scipy / FFmpeg | 外部技能方案 A，见 §11 与 ADR-0006 |
+
+**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-Api-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
+
+## 11. 发布影片与 motion design
+
+- **方案 A（已交付）**：使用 Cinetic Studio 技能（MIT，Leonxlnx/cinetic）由 agent 编写代码渲染 21.5s 发布片（1920×1080、30fps、原创合成配乐、无第三方素材），源码/分镜/重建说明在 [media/cinetic/](media/cinetic/README.md)；仅用 Python/Skia + FFmpeg 路径，未使用 Remotion kit（Remotion 为单独许可）。
+- **产品化路线**（记录于 [adr/0006-cinetic-motion-design.md](adr/0006-cinetic-motion-design.md)）：
+  - Phase 2 · 模板化 motion 渲染器：独立 `worker-motion` 沙箱镜像（skia/opencv/uharfbuzz/ffmpeg/CJK 字体），模板化片头/片尾/章节卡/对白金句，接入 `generation_task`/审核/AI 标识/版本/计费；纯 Python/Skia 路径规避 Remotion 许可。
+  - Phase 3 · Agent Studio：沙箱内 coding agent 加载 Cinetic Studio 按 brief 生成宣传片/片头包装，产出 MP4 + 可编辑源码；严格无网络/资源限额/输出校验；音乐与 Remotion 许可需法务确认后才商业化。
+
+## 12. 扩容阈值与演进
+
+| 指标 | 阈值 | 动作 |
+|---|---|---|
+| 并发异步 provider 作业 | > 200 或 poll 延迟 > 30s | 独立 poller 容器；优先 provider webhook |
+| 单集镜头数 / 渲染时长 | > 80 镜头 或单次 > 10 min | `render.normalize_shot` 按镜头并行 fan-out |
+| `generation_attempt`/`generation_task` | 单表 > 5000 万行 | 按月分区 + 归档 |
+| 报表 p95 | > 300ms | 只读副本 |
+| SSE 单实例连接 | > 2k | 独立 SSE 网关 / Redis Streams |
+| 外部可靠投递需求 | — | 引入 outbox 表 |
+
+原则：先加 worker/队列 → 再分区/读副本 → 最后才拆服务。
+
+## 13. 决策记录
+
+[ADR-0001 队列与两段式任务](adr/0001-queue-and-two-phase-provider-tasks.md) · [ADR-0002 媒体网关与大对象](adr/0002-media-gateway-and-large-objects.md) · [ADR-0003 数据层：PG18/UUIDv7/价格/约束](adr/0003-postgres-uuidv7-pricing-constraints.md) · [ADR-0004 前端工程](adr/0004-frontend-engineering.md) · [ADR-0005 可观测性与部署](adr/0005-observability-and-deployment.md) · [ADR-0006 Cinetic motion design](adr/0006-cinetic-motion-design.md)

@@ -20,7 +20,13 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.0.12**: planning baseline (4 PM review rounds, 2 architecture review rounds, model gateway, scope freeze, 67-task breakdown), static website, Docker deployment support and backend scaffold (W1 tasks F1–F3 delivered).
+Current version **v1.0.14**: planning baseline (4 PM review rounds, 2 architecture review rounds, model gateway, scope freeze, 67-task breakdown), documentation (guide, architecture, features), static website, launch film, Docker deployment support and backend scaffold (W1 tasks F1–F3 delivered).
+
+## Launch Film
+
+[![Launch film poster: AI Short Drama Production System](docs/media/cinetic/out/poster.png)](docs/media/cinetic/out/cinetic-launch.mp4)
+
+A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-rendered with Cinetic Studio): one shot `EP01 · SC03 · SH07` travels through script → storyboard → assets → generation → review → export. Editable source, timeline and rebuild instructions: [docs/media/cinetic/](docs/media/cinetic/).
 
 ## Core Capabilities
 
@@ -65,7 +71,7 @@ Current version **v1.0.12**: planning baseline (4 PM review rounds, 2 architectu
 
 ![Model gateway](docs/assets/en/model-gateway.svg)
 
-More design docs: [docs/plan.md](docs/plan.md), [docs/model-gateway.md](docs/model-gateway.md), [docs/architecture-review.md](docs/architecture-review.md), [docs/adr/](docs/adr/).
+More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md), [docs/plan.md](docs/plan.md), [docs/model-gateway.md](docs/model-gateway.md), [docs/adr/](docs/adr/).
 
 ## Project Structure
 
@@ -188,6 +194,9 @@ The API follows `/api/v1` (versioning policy in [docs/api.md](docs/api.md)); per
 
 | Document | Contents |
 |---|---|
+| [docs/README.md](docs/README.md) | Documentation guide: reading order, document map, current delivery status, branch/version conventions |
+| [docs/features.md](docs/features.md) | Feature documentation: feature map, three modes, RBAC, production flow, state machine, consistency, billing, moderation, acceptance metrics |
+| [docs/architecture.md](docs/architecture.md) | Architecture and technical docs: system design, modules, data, async tasks, model gateway, media chain, security, deployment, tech stack, scaling thresholds |
 | [docs/plan.md](docs/plan.md) | Master plan, module boundaries, key trade-offs, 10-week schedule, acceptance metrics, roadmap |
 | [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 core-table DDL (36 tables + monthly audit partition + 28 RLS policies) + seed |
 | [docs/api.md](docs/api.md) | `/api/v1` endpoint list, versioning policy, status codes and SSE events |
@@ -199,7 +208,8 @@ The API follows `/api/v1` (versioning policy in [docs/api.md](docs/api.md)); per
 | [docs/pm-additions.md](docs/pm-additions.md) and r2–r4 | PM review additions (security, compliance, hardening) |
 | [docs/scope-freeze.md](docs/scope-freeze.md) | Scope freeze and change control |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
-| [docs/adr/](docs/adr/) | Architecture Decision Records (queue, media gateway, data layer, frontend, observability) |
+| [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, timeline, score and rebuild notes |
+| [docs/adr/](docs/adr/) | Architecture Decision Records (queue, media gateway, data layer, frontend, observability, Cinetic motion design) |
 | [docs/superpowers/plans/](docs/superpowers/plans/) | 67 executable dev tasks (master + 8 sub-plans, W1–W10) |
 | [site/](site/) | Static site source (zh/en, responsive, three.js, search, 404; deployed at https://package.erik.xyz/ai-short-drama) |
 

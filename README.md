@@ -20,7 +20,13 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.12**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+当前版本 **v1.0.14**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、说明/架构/功能文档、静态官网、发布影片、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+
+## 发布影片
+
+[![发布影片封面：AI 短剧生产系统](docs/media/cinetic/out/poster.png)](docs/media/cinetic/out/cinetic-launch.mp4)
+
+21.5 秒发布短片（1920×1080 · 30 fps · 原创合成配乐，Cinetic Studio 代码渲染）：`EP01 · SC03 · SH07` 贯穿 剧本 → 分镜 → 资产 → 生成 → 审片 → 导出 全流程。可编辑源码、分镜表与重建说明见 [docs/media/cinetic/](docs/media/cinetic/)。
 
 ## 核心能力
 
@@ -65,7 +71,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
-更多设计见 [docs/plan.md](docs/plan.md)、[docs/model-gateway.md](docs/model-gateway.md)、[docs/architecture-review.md](docs/architecture-review.md) 与 [docs/adr/](docs/adr/)。
+更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md)、[docs/plan.md](docs/plan.md)、[docs/model-gateway.md](docs/model-gateway.md) 与 [docs/adr/](docs/adr/)。
 
 ## 项目结构
 
@@ -188,6 +194,9 @@ docker run -d -p 8080:80 ai-short-drama-site
 
 | 文档 | 内容 |
 |---|---|
+| [docs/README.md](docs/README.md) | 文档导航：阅读顺序、文档地图、当前交付状态、分支/版本约定 |
+| [docs/features.md](docs/features.md) | 功能文档：功能地图、三种模式、RBAC、生产流程、状态机、一致性、计费、审核合规、验收指标 |
+| [docs/architecture.md](docs/architecture.md) | 架构与技术文档：系统架构、模块、数据、异步任务、模型网关、媒体链路、安全、部署、技术选型、扩容阈值 |
 | [docs/plan.md](docs/plan.md) | 总体规划、模块边界、关键实现取舍、10 周排期、验收指标、路线图 |
 | [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 核心表 DDL（36 表 + audit_log 月分区 + 28 条 RLS）+ seed |
 | [docs/api.md](docs/api.md) | `/api/v1` 接口清单、版本策略、状态码与 SSE 事件 |
@@ -199,7 +208,8 @@ docker run -d -p 8080:80 ai-short-drama-site
 | [docs/pm-additions.md](docs/pm-additions.md) 等 r2–r4 | PM 评审补充（安全、合规、收尾加固） |
 | [docs/scope-freeze.md](docs/scope-freeze.md) | 范围冻结与变更控制 |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
-| [docs/adr/](docs/adr/) | 架构决策记录（队列、媒体网关、数据层、前端工程、可观测性） |
+| [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
+| [docs/adr/](docs/adr/) | 架构决策记录（队列、媒体网关、数据层、前端工程、可观测性、Cinetic motion design） |
 | [docs/superpowers/plans/](docs/superpowers/plans/) | 67 项可执行开发任务（总纲 + 8 份子计划，W1–W10） |
 | [site/](site/) | 静态官网源码（中英文、响应式、three.js、搜索、404；部署于 https://package.erik.xyz/ai-short-drama） |
 

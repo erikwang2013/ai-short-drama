@@ -632,6 +632,28 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .diagram figcaption b { color: var(--cream); font-weight: 650; }
 .diagram figcaption .zoom-hint { color: var(--dim); font-size: 0.78rem; white-space: nowrap; }
 
+/* ---------- Launch film ---------- */
+.film {
+  margin: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: #0d0b16;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.film__frame { position: relative; background: #000; }
+.film video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.film figcaption {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px;
+  padding: 13px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 0.86rem; line-height: 1.55;
+  background: rgba(255, 255, 255, 0.025);
+}
+.film figcaption b { color: var(--cream); font-weight: 650; }
+.film figcaption a { color: var(--amber); white-space: nowrap; }
+.film figcaption a:hover { text-decoration: underline; }
+
 /* ---------- Hero supporting bits ---------- */
 .strip {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;

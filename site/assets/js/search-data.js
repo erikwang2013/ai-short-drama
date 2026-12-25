@@ -108,6 +108,13 @@ window.SITE_SEARCH = {
       "keywords": "开源协议 license apache apache-2.0 许可 版权 copyright erikwang2013 商用"
     },
     {
+      "title": "发布影片 Launch Film",
+      "url": "index.html#film",
+      "section": "首页",
+      "text": "21.5 秒发布短片：EP01 · SC03 · SH07 走过剧本 → 分镜 → 资产 → 生成 → 审片 → 导出全流程；1920×1080 · 30 fps · 原创合成配乐，Cinetic Studio 代码渲染，源码与分镜见 docs/media/cinetic。",
+      "keywords": "发布影片 launch film 视频 video 短片 mp4 cinetic 配乐 片花 sh07"
+    },
+    {
       "title": "Phase 1 MVP 10 周计划",
       "url": "roadmap.html#phase1",
       "section": "功能迭代",
@@ -360,6 +367,13 @@ window.SITE_SEARCH = {
       "section": "About",
       "text": "Open source under the Apache License 2.0, Copyright 2026 erikwang2013; the full text is in the repository LICENSE file (https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE), and the usage FAQ covers it too.",
       "keywords": "license apache apache-2.0 open source copyright erikwang2013 commercial use"
+    },
+    {
+      "title": "Launch Film",
+      "url": "en/index.html#film",
+      "section": "Home",
+      "text": "A 21.5 s launch film: EP01 · SC03 · SH07 travels Script → Storyboard → Assets → Generate → Review → Render; 1920×1080 · 30 fps · original synthesized score, code-rendered with Cinetic Studio; source and storyboard in docs/media/cinetic.",
+      "keywords": "launch film video mp4 cinetic trailer short film score sh07"
     },
     {
       "title": "Phase 1 MVP: the 10-week plan",

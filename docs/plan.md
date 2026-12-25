@@ -2,6 +2,13 @@
 
 > 定位：短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片/版本保障可交付，多租户与计费支撑三类客户。
 
+## 当前交付状态（2026-12-26，v1.0.x）
+
+- **已完成**：规划基线（本文件、DDL、API、Celery 任务、模型网关、模式配置、PM 评审 r1–r4、两轮架构评审与就绪清单、范围冻结、67 项任务拆解）；静态官网（仅 dev 分支 `site/`）；Docker 部署（`backend/Dockerfile`、`deploy/compose/`、`deploy/site/`、`docs/deploy/docker.md`）；项目宠物与中英文 README；Apache-2.0；Cinetic 发布影片（`docs/media/cinetic/`，见 [ADR-0006](adr/0006-cinetic-motion-design.md)）。
+- **W1 任务已完成**：F1 后端脚手架（FastAPI `/healthz`、Settings、uv/ruff/mypy/pytest）；F2 Compose 栈（PG18/PgBouncer/RabbitMQ/Redis/MinIO/API/Worker/Beat/nginx + 测试 override，13 项架构测试）；F3 PG18 + PgBouncer + RLS PoC（`uuidv7()`、RLS、prepared statements、`SKIP LOCKED`，4 项集成测试，结论：SQLAlchemy 2 同步 + psycopg3，`prepare_threshold=None`）。
+- **进行中**：SDD 任务自 F4（媒体网关 PoC）起继续；F4 受 MinIO 官方镜像拉取不可用影响待验证（文档/compose 已改为 S3 兼容可切换 `erikwang2013/oss`）。
+- **文档**：文档导航见 [README.md](README.md)，架构见 [architecture.md](architecture.md)，功能见 [features.md](features.md)。
+
 ## 1. 不变的原则
 
 - 一套内核，三种皮肤：`tenant.type = personal | team | enterprise`，差异由 `plan.features` + `tenant.settings` + 前端皮肤决定。
@@ -142,7 +149,7 @@ class ProviderAdapter(Protocol):
 55. 陈旧结果：任务快照记 `shot_rev`；finalize 时若 `shot.rev` 变化或 `shot.locked` → 新 `shot_version` 标 `stale=true`，不更新 `current_version_id`、不推进状态，仍按成功结算并通知；一致才正常推进。
 56. 计费差额：settle 以实际为准，实际 credits > hold 时差额从 available 扣；允许本任务把余额扣为负（仅限差额），随后阻断该租户新任务并告警。
 57. 并发配额 DB 为真相源：创建任务事务内按租户 count(queued+running) + advisory lock 校验；Redis 只做限流/缓存，不承载配额。
-58. PgBouncer transaction + asyncpg：`statement_cache_size=0`（或 PgBouncer ≥1.21 开 prepared statements）；`SET LOCAL app.tenant_id` 严格在事务内。
+58. PgBouncer transaction + SQLAlchemy 2 同步 + psycopg3：连接 `prepare_threshold=None`（禁用服务端 prepared statement 缓存）；`SET LOCAL app.tenant_id` 严格在事务内。
 59. 媒体网关定型：nginx `secure_link`（HMAC 绑定 key + 过期 + 方法）+ internal redirect 到 MinIO；上传经同域 nginx 代理；不用每请求回源 API 的 `auth_request`。
 60. 派生媒体：`asset_version.derivatives` 与 `shot_version.outputs` 增 `thumb / poster / preview`（H.264/AAC 可播预览）；`media.derive` 低优先级异步生成，不阻塞状态机，不参与缓存键。
 61. `providers.poll_jobs`：asyncio + httpx 并发池、时间预算 ≤5s、`FOR UPDATE SKIP LOCKED` 分批；并发作业 >200 再拆独立 poller 或接 provider webhook。
@@ -157,10 +164,12 @@ class ProviderAdapter(Protocol):
 70. 独立生成资产隐式 AI 标识：关键帧/视频/音频单文件写 XMP/EXIF/mp4 metadata（工具、task/attempt id、内容编号）；显式水印按配置，成片强制。
 71. 留存清理补齐：`prompt`/`input_snapshot`/`provider_raw_key`/`raw_key`/派生预览按保留期清理；审计按合规期限归档。
 72. CI/供应链收口：PR 必过检查、分支保护、镜像只从受信分支构建、依赖升级周期（lock 文件本地保留、不入库）。
-73. PoC 先行（W1 头两天）：PG18 + PgBouncer + asyncpg（`uuidv7()`、分区表 RLS、GIN/部分唯一/`SKIP LOCKED`、`statement_cache_size=0`）——失败退 PG17 + 应用层 UUIDv7；nginx 媒体网关（`secure_link` + internal redirect + presign 代理 + Range）——失败临时 API 流式代理（仅 PoC）；Celery + RabbitMQ 两段式（acks_late 重投、`SKIP LOCKED` 轮询、beat 单实例锁、SSE ticket 重连）。
+73. PoC 先行（W1 头两天）：PG18 + PgBouncer + psycopg3（`uuidv7()`、分区表 RLS、GIN/部分唯一/`SKIP LOCKED`、`prepare_threshold=None`）——失败退 PG17 + 应用层 UUIDv7；nginx 媒体网关（`secure_link` + internal redirect + presign 代理 + Range）——失败临时 API 流式代理（仅 PoC）；Celery + RabbitMQ 两段式（acks_late 重投、`SKIP LOCKED` 轮询、beat 单实例锁、SSE ticket 重连）。
 74. 架构护栏进 CI：`import-linter` 模块边界（`providers/` 不 import modules、modules 不 import 厂商 SDK）；扫描 `pg_class`/`pg_policy` 确认每张 `tenant_id` 表有 RLS；OpenAPI 变更需确认且 TS client diff 为空；Alembic 单头并在含 RLS 的测试库跑通；compose 无明文密钥、镜像非 root。
 75. 扩容阈值（到点才演进，现在不动）：异步 provider 作业 >200 或 poll 延迟 >30s → 独立 poller / provider webhook；单集 >80 镜头或渲染 >10min → `normalize_shot` 并行 fan-out；`generation_attempt` >5000 万行 → 分区归档；报表 p95 >300ms → 读副本；SSE 单实例 >2k 连接 → 独立 SSE 网关；对外可靠投递 → outbox；模型网关成为独立诉求才拆服务。原则：先加 worker/队列 → 再分区/读副本 → 最后拆服务。
 76. 实现约定：仓库结构 monorepo（见 §2）；uv/ruff/mypy/pytest + pnpm/vite/eslint；`PlanFeatures`/`PlanLimits` Pydantic 校验 + `entitlements.resolve` 统一读；错误体/cursor 分页/X-Request-Id/幂等中间件；组件库 Naive UI；`runtime config.js` 私有化配置；测试五层（单元 → Testcontainers 集成 → 安全套件 → provider 契约 → E2E 冒烟）。
+77. Motion design 接入（[ADR-0006](adr/0006-cinetic-motion-design.md)）：评估 Leonxlnx/cinetic（MIT 技能包，非视频模型）。方案 A（当前交付）：dev 分支用 Cinetic Studio 外部产出 21.5s 发布片（Python/Skia，原创合成配乐，不用 Remotion kit），产物与源码存 `docs/media/cinetic/`；方案 B（Phase 2）：产品内 `worker-motion` 沙箱模板渲染（片头/片尾/章节卡，Skia + FFmpeg，接入 `generation_task`、审核、AI 标识、计费）；方案 C（Phase 3）：沙箱化 coding agent（Agent Studio）生成定制片，需无网络/非 root/硬限额/人工审片，Remotion 与音乐许可商用前法务确认。
+78. 工程决策更新：API 全部业务接口 `/api/v1`（仅增量变更，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`，`/healthz` `/readyz` `/metrics` 豁免）；数据库访问统一 SQLAlchemy 2 同步 + psycopg3（不采用 asyncpg，`prepare_threshold=None`）；`uv.lock` 等 lock 文件本地保留、不入库；Docker 构建用 `uv sync --no-dev` 不依赖 lock；静态官网与开发规划文档只存在于 dev 分支。
 
 ## 5. 实现顺序
 
@@ -177,7 +186,7 @@ class ProviderAdapter(Protocol):
 
 | 周 | 后端 | 前端 | 周验收 |
 |---|---|---|---|
-| W1 | 头两天 PoC（PG18+PgBouncer+asyncpg / nginx secure_link 媒体网关 / Celery+RabbitMQ 两段式）、仓库脚手架（monorepo + import-linter + 工具链 uv/ruff/mypy/pnpm/vite）、docker-compose（含 RabbitMQ、媒体网关占位）、PgBouncer + asyncpg 配置（`statement_cache_size=0`）、Alembic/DDL（PG18/UUIDv7/RLS/模型接入表 provider·provider_model·provider_credential·model_route·model_price·generation_attempt·audit_log 月分区）、租户上下文、PlanFeatures/PlanLimits 校验 + entitlements.resolve、auth 全闭环（注册/登录/验证/找回/refresh 轮换/会话/auth_version/token 哈希/邀请/限流/成员变更即时失效/改邮箱双验证/JWT 全量校验）、代理与转发头可信配置（`forwarded-allow-ips`）、统一软删作用域（按 ID 404）、安全头、tenant/project/episode/scene/shot CRUD（软删 + `shot.rev` 乐观锁）、OpenAPI 导出 + TS client、CI 安全门禁骨架（权限矩阵/跨租户/RLS 池化泄漏/预扣并发 + 分支保护）与架构护栏（import-linter/RLS 覆盖扫描/Alembic 单头/OpenAPI diff） | 登录/注册/找回密码、项目列表、剧集页 | 能注册登录、建项目→剧集→场景→镜头并在表格里编辑；跨租户 404 用例通过；PoC 结论落 ADR |
+| W1 | 头两天 PoC（PG18+PgBouncer+psycopg3 / nginx secure_link 媒体网关 / Celery+RabbitMQ 两段式）、仓库脚手架（monorepo + import-linter + 工具链 uv/ruff/mypy/pnpm/vite）、docker-compose（含 RabbitMQ、媒体网关占位）、PgBouncer + psycopg3 配置（`prepare_threshold=None`）、Alembic/DDL（PG18/UUIDv7/RLS/模型接入表 provider·provider_model·provider_credential·model_route·model_price·generation_attempt·audit_log 月分区）、租户上下文、PlanFeatures/PlanLimits 校验 + entitlements.resolve、auth 全闭环（注册/登录/验证/找回/refresh 轮换/会话/auth_version/token 哈希/邀请/限流/成员变更即时失效/改邮箱双验证/JWT 全量校验）、代理与转发头可信配置（`forwarded-allow-ips`）、统一软删作用域（按 ID 404）、安全头、tenant/project/episode/scene/shot CRUD（软删 + `shot.rev` 乐观锁）、OpenAPI 导出 + TS client、CI 安全门禁骨架（权限矩阵/跨租户/RLS 池化泄漏/预扣并发 + 分支保护）与架构护栏（import-linter/RLS 覆盖扫描/Alembic 单头/OpenAPI diff） | 登录/注册/找回密码、项目列表、剧集页 | 能注册登录、建项目→剧集→场景→镜头并在表格里编辑；跨租户 404 用例通过；PoC 结论落 ADR |
 | W2 | LLM adapter + `script.structure_episode`（按场景分块 + 输入/输出文本审核）、结构确认 API、`storyboard.generate_scene`、分镜表排序/复制/批量更新 | 剧本导入与结构化确认页、分镜表页（改景别/运镜/动作/对白） | 输入一集剧本 → 确认结构化 → 生成可编辑分镜表 |
 | W3 | 媒体网关（nginx `secure_link` HMAC 绑定 key+过期+方法、TTL ≤10min、Range、internal redirect、上传代理；MinIO 仅内网）、上传（presign policy + 存储配额、magic bytes、ClamAV、去 EXIF、`upload.scan`）、asset + asset_version + 参考图 + tags + derivatives、引用保护（被引用禁删/换版返回 affected_shots）、授权记录 asset_consent、shot 资产绑定校验、状态 draft→storyboard_ready→assets_bound | 资产库页（标签/搜索）、镜头资产绑定面板、授权登记 | 角色/场景/道具/服装可上传参考图（恶意文件被拒）并绑定到镜头；缺授权被拒；删引用资产被拒；媒体经网关可访问 |
 | W4 | ProviderAdapter 接口（含两段式 submit/poll/fetch 与 capabilities）+ adapter 注册表 + mock + 1 家图像模型、路由解析/快照/能力校验、模型接入后台 API（provider/model/route/price CRUD + 路由预览 + 连通性测试）、generation_task + `input_snapshot` + `idempotency_hash` + `one_active` 唯一约束 + `generation_attempt` 调用记账、陈旧结果 stale 处理、并发配额 DB 校验、`media.derive`（thumb）、SSRF 加固（解析后校验所有 IP + 固定连接 IP、禁重定向）、关键帧隐式 AI 元数据、SSE/通知载荷卫生（无 URL/token/PII）、Celery + RabbitMQ 队列 + `with_tenant` + JSON-only 序列化、`shot_dialogue` 对白行、镜头锁定、配额校验（任务数/剧本字符/镜头数）、生成产物计入存储配额、keyframe 任务（含输入/输出审核门禁）、状态机 CAS、单镜头重跑、失败重试、SSE 进度 | 镜头详情页（生成/重跑/任务进度/对白行） | 单镜头关键帧异步生成，审核阻断有留痕，失败可重跑；快照/锁定/配额/幂等/单活跃任务/路由解析/attempt/stale 用例通过 |
@@ -244,8 +253,8 @@ MVP 目标值（试运行校准）：单镜头首跑成功率 ≥ 70%、重跑�
 ## 9. 迭代路线
 
 - **Phase 1（W1–W9，MVP）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本 + 三级预算 + 安全基线；P0 MCN 专业台。
-- **Phase 2（W11–W20）**：多候选抽卡（N 选 1 候选池）、外部审片链接（免登录/过期/水印/移动端）、对口型 Lip-sync、音乐/音效/BGM 库 + 响度归一、帧级审片批注与审片超时提醒、角色/场景自动匹配资产、跨场景移动镜头、分镜表 CSV/Excel 导入导出（防 CSV 公式注入）、音频与镜头时长对齐/多音色库、每镜头操作时间线 + @提及/指派/超时提醒、质量回归 golden set、资产生成（三视图/场景布局图）+ 资产审核、版本对比视图、模板/角色包/镜头语言预设、通知中心增强 + Webhook（签名 + 重放保护 + SSRF 防护）、项目复制/导出、增量渲染/整剧合并导出/SRT 导出、2FA/手机号登录、运营后台完善（credits 调整、封禁、词库管理、毛利看板、租户 BYOK/自定义路由 UI、按成本/能力自动选型、供应商健康看板）、合规细化（敏感个人信息单独同意、未成年人保护、协议版本留痕、租户注销/保留期、数据出境评估）、CI SAST/SBOM、工单反馈与帮助文档、数据埋点看板、支付/订阅/发票、C 端向导（P1）；订阅生命周期状态机与 credits 结转规则、登录安全通知/登录历史/2FA 恢复码、上传按用途类型限制（拒归档包）、字体/音乐/音效授权与商用字体白名单、docx/xlsx 导入防 XXE/zip bomb、RPO/RTO + PITR + CI/生产隔离与制品签名、成员移除项目交接、审核误杀申诉与高风险双人复核、项目级导出导入；内部服务 TLS 与私有化安全基线、镜头转场（`transition_in/out`）、分集目标时长 + preflight 时长校验、部分镜头导出/预览、企业自定义水印/片头片尾、分集进度看板、异常导出量告警/账号临时冻结。
-- **Phase 3（W21+）**：企业能力：SSO（OIDC/SAML）+ SCIM、多级审批（会签/或签/代理）+ 审批 SLA、审计导出与留存策略、开放 API（Key 哈希/scope/配额/轮换）+ Webhook + IP allowlist、私有化部署包（compose→helm，含 KMS/离线 license/备份恢复/镜像签名）、DPA 与渗透报告、数据保留策略、SLA 监控、支付/结算对接。
+- **Phase 2（W11–W20）**：模板化 motion 渲染（片头/片尾/章节卡，Skia + FFmpeg 沙箱 worker，接入任务/审核/计价，见 ADR-0006）、多候选抽卡（N 选 1 候选池）、外部审片链接（免登录/过期/水印/移动端）、对口型 Lip-sync、音乐/音效/BGM 库 + 响度归一、帧级审片批注与审片超时提醒、角色/场景自动匹配资产、跨场景移动镜头、分镜表 CSV/Excel 导入导出（防 CSV 公式注入）、音频与镜头时长对齐/多音色库、每镜头操作时间线 + @提及/指派/超时提醒、质量回归 golden set、资产生成（三视图/场景布局图）+ 资产审核、版本对比视图、模板/角色包/镜头语言预设、通知中心增强 + Webhook（签名 + 重放保护 + SSRF 防护）、项目复制/导出、增量渲染/整剧合并导出/SRT 导出、2FA/手机号登录、运营后台完善（credits 调整、封禁、词库管理、毛利看板、租户 BYOK/自定义路由 UI、按成本/能力自动选型、供应商健康看板）、合规细化（敏感个人信息单独同意、未成年人保护、协议版本留痕、租户注销/保留期、数据出境评估）、CI SAST/SBOM、工单反馈与帮助文档、数据埋点看板、支付/订阅/发票、C 端向导（P1）；订阅生命周期状态机与 credits 结转规则、登录安全通知/登录历史/2FA 恢复码、上传按用途类型限制（拒归档包）、字体/音乐/音效授权与商用字体白名单、docx/xlsx 导入防 XXE/zip bomb、RPO/RTO + PITR + CI/生产隔离与制品签名、成员移除项目交接、审核误杀申诉与高风险双人复核、项目级导出导入；内部服务 TLS 与私有化安全基线、镜头转场（`transition_in/out`）、分集目标时长 + preflight 时长校验、部分镜头导出/预览、企业自定义水印/片头片尾、分集进度看板、异常导出量告警/账号临时冻结。
+- **Phase 3（W21+）**：企业能力：SSO（OIDC/SAML）+ SCIM、Cinetic Agent Studio（沙箱 coding agent 生成定制宣传片/片头包装，见 ADR-0006）、多级审批（会签/或签/代理）+ 审批 SLA、审计导出与留存策略、开放 API（Key 哈希/scope/配额/轮换）+ Webhook + IP allowlist、私有化部署包（compose→helm，含 KMS/离线 license/备份恢复/镜像签名）、DPA 与渗透报告、数据保留策略、SLA 监控、支付/结算对接。
 
 ## 10. 未决 / 待确认
 

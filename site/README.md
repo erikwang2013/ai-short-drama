@@ -4,7 +4,7 @@
 目标地址：`https://package.erik.xyz/ai-short-drama/`（子路径托管），中文在站点根，英文在 `en/`。
 
 - 所有内部链接与资源引用均为**相对路径**（`assets/...`、`about.html`、`../index.html`、`en/index.html`），因此可整体挂载在任意子路径下。
-- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）、GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`）与仓库 LICENSE 文件（`https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页、项目介绍、使用说明 FAQ 与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
+- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）、GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`）、仓库 LICENSE 文件（`https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE`）与发布影片源码目录（`https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页、首页发布影片、项目介绍、使用说明 FAQ 与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
 - Three.js 已本地化到 `assets/vendor/three.min.js`（r128，MIT），首页首屏背景动画在无 WebGL / 未加载 THREE / 用户偏好减少动效时自动降级为静态背景。
 
 ## 目录结构
@@ -28,6 +28,9 @@ site/
     ├── js/hero3d.js                           # 首页 Three.js 背景（粒子星座 + 线框片格）
     ├── js/search-data.js                      # 站内搜索索引 window.SITE_SEARCH = { zh: [...], en: [...] }
     ├── vendor/three.min.js                    # Three.js r128（本地 vendor）
+    ├── media/
+    │   ├── cinetic-launch.mp4                 # 发布影片（21.5 s，1920×1080，30 fps，H.264/AAC，~7.1 MB，faststart）
+    │   └── cinetic-poster.png                 # 发布影片封面（1920×1080 结尾定版帧，~227 KB）
     └── img/
         ├── og-zh.svg  og-en.svg               # Open Graph / Twitter 卡片图 1200×630
         ├── pet/pet-*.svg                      # 小剧灵形象（7 个姿态）
@@ -113,7 +116,7 @@ server {
 
 - **页面是直接维护的静态 HTML**（中英文各 7 页：`index / about / roadmap / changelog / install / usage / 404`）。修改文案或锚点时，请同步修改对应英文页面。
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
-  - 首页：`#top #pipeline #modes #governance #start`
+  - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
   - 功能迭代：`#phase1 #poc #phase2 #phase3 #priorities #freeze`
   - 版本日志：`#v100 #milestones`
@@ -126,6 +129,7 @@ server {
   ```bash
   cp README.md site/README.project.md
   ```
+- **发布影片**：首页 `#film` 使用 `assets/media/cinetic-launch.mp4` 与 `cinetic-poster.png`；更新影片时从仓库 `docs/media/cinetic/out/` 重新复制同名文件即可，保持 `<video>` 的 `controls preload="none" playsinline poster="..." width="1280" height="720"`（无 `autoplay`）。
 - **sitemap.xml / robots.txt**：域名或页面增减时同步更新；`robots.txt` 中的 Sitemap 为绝对地址 `https://package.erik.xyz/ai-short-drama/sitemap.xml`。
 - **OG 图**：`assets/img/og-zh.svg` / `og-en.svg`（1200×630 SVG）。部分社交平台对 SVG 预览支持有限，如需最佳兼容可将同名图片导出为 PNG 并更新各页 `<meta property="og:image">` / `twitter:image` 的绝对地址。
 
@@ -152,6 +156,7 @@ server {
 
 - 站点内容与图表对应仓库规划文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
 - 开源协议：**Apache License 2.0**（Copyright 2026 erikwang2013），协议原文见仓库 [`LICENSE`](https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE)；站点页脚、项目介绍（`#stack`）、使用说明 FAQ 与搜索索引均有入口。
+- 发布影片（`assets/media/cinetic-launch.mp4` / `cinetic-poster.png`）：画面由代码逐帧渲染（Skia），采用 Cinetic Studio「Cinetic v3」方法（作者 Leonxlnx，MIT License，© 2026 Leonxlnx，<https://github.com/Leonxlnx/cinetic>，未使用 Remotion 套件）；配乐 100% 原创合成（无采样、无第三方音频）；小剧灵取自项目自有 SVG。影片源码、分镜表与重建说明见仓库 [`docs/media/cinetic/`](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic)。首页以原生 `<video controls preload="none" playsinline poster="...">` 嵌入（约 7.1 MB 仅用户点击播放时加载，封面图约 227 KB），无自动播放。
 - 源码仓库：[https://github.com/erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)（导航栏、页脚、安装文档快速开始、404 页与搜索索引均提供入口）。
 - `assets/vendor/three.min.js` 为 Three.js r128（MIT License，© three.js authors）。
 - 页脚 busuanzi 访问统计脚本来自 `//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js`（第三方服务，离线或被拦截时不影响页面其余功能）。
