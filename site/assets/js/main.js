@@ -511,7 +511,7 @@
   }
   function closeLightbox() { if (lb) closeLayer(lb); }
 
-  // Delegate: any zoomable image (content diagrams, donation QRs, future images)
+  // Delegate: any zoomable image (content diagrams, donation QRs, additional images)
   doc.addEventListener('click', function (e) {
     var z = e.target.closest && e.target.closest('img.zoomable');
     if (!z) return;

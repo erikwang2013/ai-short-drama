@@ -20,7 +20,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `erik_provider → erik_provider_model → erik_model_route → erik_model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.3.1**: on top of v1.2.0, fixes all P1 legacy defects (auth/tenant/project/script/storyboard/upload/model-gateway correctness and security hardening), prefixes every database table with `erik_` (migration `0004_prefix_erik`), and delivers the G1 billing core (`erik_credit_hold` hold/settle/release, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates, cost/usage endpoints); and adds video export (20 domestic/international platform presets, 1080p/2K/4K/5K/8K, 7 aspect ratios, fps & source-frame range adjustment, burned text overlays and AI label) and speech captions/text overlays (ASR `asr_mock`/`asr_openai`, `erik_video_text_overlay` drag/edit; migration `0005_video_export_captions`, now 37 logical tables); and adds 8 platform-level business kill switches (registration, tenant creation, member invites, file uploads, LLM generation, ASR captions, video export, billing holds; runtime admin toggles + audit, 38 logical tables after migration `0006_feature_switches`). v1.2.0 delivered: global API rate limiting and abuse protection plus cache breakdown/penetration/avalanche basics (per-IP + tenant `api_rpm` sliding window, TTL jitter, singleflight, negative cache), production secret validation, dual object storage (MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss)) with `post|put` presigned uploads (nginx :8090 S3 upload proxy + `scripts/init_storage.py`), mainstream LLM adapters (OpenAI-compatible / Anthropic Claude / Google Gemini with provider presets; admin can configure base URL and encrypted API keys and probe connectivity), new architecture/features/request-lifecycle/lifecycle SVG diagrams, and README feature & directory updates. Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.3.2**: adds the one-click install script `deploy/scripts/install.sh` (generates a random-secret `.env`, builds and starts the 14-service Compose stack, waits for health checks, runs database migrations, initializes object storage and seeds default models) with installation tutorials, and syncs docs, OpenAPI and the static site; includes the v1.3.1 platform-level business kill switches (`erik_feature_switch`, migration `0006_feature_switches`, 38 logical tables), v1.3.0 video export (20 domestic/international platform presets, 1080p/2K/4K/5K/8K, 7 aspect ratios, fps and source frame-range adjustment, burned text overlays and AI labels) and speech captions / text overlays (ASR `asr_mock`/`asr_openai`, migration `0005_video_export_captions`), v1.2.x billing core, global API rate limiting and cache hardening, MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) dual object storage (`post|put` presigned uploads and nginx 8090 S3 upload proxy), mainstream LLM adapters and admin configuration, and the backend production core (auth / tenancy, model gateway, projects / scripts / storyboards, upload scanning, OpenAPI and CI guardrails). Static website source and development docs live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Launch Film
 
@@ -50,7 +50,7 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 | Mode | Users | Core needs | Form |
 |---|---|---|---|
 | Quick Creation | Individual creators (C-end) | Low barrier, fast output, cheap | Wizard, templates, one-click generation, minor swaps |
-| Studio Production | MCNs / small studios (P0 / MVP) | Batch, collaboration, asset reuse, cost control | Storyboard table, asset library, batch tasks, review queue, cost dashboard |
+| Studio Production | MCNs / small studios | Batch, collaboration, asset reuse, cost control | Storyboard table, asset library, batch tasks, review queue, cost dashboard |
 | Enterprise Projects | B-side production teams | Permissions, approvals, audit, private deployment, SLA | Multi-level approvals, audit export, API, private deployment, org isolation |
 
 ## Feature Design
@@ -61,13 +61,13 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 |---|---|---|
 | Accounts & Tenants | Registration/login/email verification/password reset/email change, JWT rotation & reuse detection, sessions, tenants/members/invites, RBAC, entitlements | ✅ Delivered |
 | Projects & Script | Projects/members/trash, episodes & script import, LLM structuring (scenes/characters/actions/dialogue), confirmation into scenes | ✅ Delivered |
-| Storyboard | Scene/shot CRUD, `rev` optimistic lock, lock, reorder, duplicate, batch update, dialogue lines, per-scene storyboard generation + episode fan-out, preflight | ✅ Delivered (comments etc. with R3) |
+| Storyboard | Scene/shot CRUD, `rev` optimistic lock, lock, reorder, duplicate, batch update, dialogue lines, per-scene storyboard generation + episode fan-out, preflight | ✅ Delivered |
 | Model Gateway | Provider/Model/Route/Price config, encrypted credentials & BYOK, params merge & capability checks, transient fallback, direct billing, model catalog & seed, domestic/international LLM presets | ✅ Delivered (real image/video/TTS providers pending vendor onboarding) |
-| Uploads & Assets | Presigned uploads (MinIO/oss POST/PUT), completion & quota, magic bytes/ClamAV/EXIF stripping/media moderation | 🟡 Uploads & scan delivered; asset versions/consents/binding/derive with A3–A8 |
-| Generation & Export | Keyframes, video (two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | 🟡 2026-12-26 increment delivered video export (20 platform presets / 5 resolutions / 7 ratios / frame adjustment / burned text / AI label) and ASR captions + text overlays; shot pipeline continues under G/R tasks |
-| Billing & Cost | Direct credit billing/available credits delivered; `erik_credit_hold`, three-level budgets, alerts, cost dashboard | 🟡 Partial (G1) |
-| Platform | Multi-tenant RLS, append-only audit, soft delete, API conventions/OpenAPI, global API rate limit & cache hardening, CI guardrails, admin APIs | ✅ Delivered (frontend workbench FE planned) |
-| Ops & Kill Switches | 8 platform-level business kill switches (registration / tenant creation / member invites / file uploads / LLM generation / ASR captions / video export / billing holds), runtime admin toggle, audit and tenant status API | ✅ Delivered (v1.3.1) |
+| Uploads & Assets | Presigned uploads (MinIO/oss POST/PUT), completion & quota, magic bytes/ClamAV/EXIF stripping/media moderation | 🟡 Uploads & scan delivered; asset versions / consents / binding / derivation are not available yet |
+| Generation & Export | Keyframes, video (two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | 🟡 Video export (20 platform presets / 5 resolutions / 7 ratios / frame adjustment / burned text / AI label) and ASR captions + text overlays delivered; other media generation and review flows are not available yet |
+| Billing & Cost | Direct credit billing / available credits, `erik_credit_hold` hold / settle / release, three-level budgets, daily cap, alerts and cost/usage endpoints | ✅ Delivered |
+| Platform | Multi-tenant RLS, append-only audit, soft delete, API conventions/OpenAPI, global API rate limit & cache hardening, CI guardrails, admin APIs | ✅ Delivered (frontend workbench not included in this repository yet) |
+| Ops & Kill Switches | 8 platform-level business kill switches (registration / tenant creation / member invites / file uploads / LLM generation / ASR captions / video export / billing holds), runtime admin toggle, audit and tenant status API | ✅ Delivered |
 
 ## Architecture
 
@@ -87,7 +87,7 @@ API requests flow through nginx → Request-Id / SecurityHeaders / BodySizeLimit
 
 Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`; failures roll back to the failed stage (`failed_stage` / `last_error`), patching an approved/rendered shot resets it to `storyboard_ready`, and results whose `rev` changed or shot is locked are marked `stale=true` without touching the current version. Task lifecycle: `queued → running → attempt(s) → succeeded/failed`, transient errors fall back at most twice, content/invalid errors do not fall back, and successful calls charge actual credits into `erik_credit_ledger`.
 
-**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (video export/ASR captions delivered; multi-shot staged render planned) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (planned) · OpenTelemetry + Prometheus + Sentry (planned).
+**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (video export / ASR captions) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (frontend workbench not included in this repository yet) · OpenTelemetry + Prometheus + Sentry (not included in this repository yet).
 
 **Modular monolith (`backend/app/modules/`)**: `auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`.
 
@@ -101,7 +101,7 @@ Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_ge
 
 ![Model gateway](docs/assets/en/model-gateway.svg)
 
-More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md) and [docs/deploy/docker.md](docs/deploy/docker.md); development planning and design docs (master plan, DDL, API, model gateway, architecture reviews, ADRs, task plans) are on the [dev branch docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs).
+More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md) and [docs/deploy/docker.md](docs/deploy/docker.md); further design references (DDL, API, model gateway, architecture reviews, ADRs) are on the [dev branch docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs).
 
 ## Project Structure
 
@@ -124,7 +124,7 @@ ai-short-drama/
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml (14 services) + test override + .env.example
 │   ├── nginx/                   # Media gateway secure_link + :8090 S3 upload proxy (MinIO/oss switchable)
-│   └── scripts/                 # deploy.sh and ops scripts
+│   └── scripts/                 # install.sh (one-click) / deploy.sh and ops scripts
 ├── docs/
 │   ├── README.md                # Documentation guide
 │   ├── features.md              # Feature documentation
@@ -141,9 +141,23 @@ ai-short-drama/
 ### Requirements
 
 - Docker Engine 24+ and Docker Compose v2 (recommended deployment)
-- Local development: Python 3.12+ with uv; frontend (planned) Node 20+ with pnpm
+- Local development: Python 3.12+ with uv
 - Ports: only nginx publishes `HTTP_PORT=8080`; data services stay on internal networks
 - Disk: ≥ 10 GB recommended; the first build needs access to Debian mirrors and PyPI (see "Object Storage & Build Acceleration")
+
+### One-Click Install (Recommended)
+
+With Docker Engine 24+ and Docker Compose v2 in place, one command generates a random-secret `.env`, builds and starts the full Compose stack, waits for health checks, runs database migrations, initializes the object-storage bucket and seeds the default model catalog.
+
+```bash
+git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-drama && ./deploy/scripts/install.sh
+```
+
+- The first run writes `deploy/compose/.env` with strong random secrets (mode `600`; never commit it). Afterwards `http://localhost:8080/healthz` should return `ok`; API routes live under `http://localhost:8080/api/v1`.
+- The default platform admin email is `admin@example.com`; override it with `ADMIN_EMAIL=you@example.com ./deploy/scripts/install.sh`. Register an account with that email via `POST /api/v1/auth/register` to access `/api/v1/admin/*`.
+- Optional environment variables: `HTTP_PORT` (default `8080`), `S3_PORT` (default `8090`), `APP_ENV` (default `development`; set `production` for production), `PYPI_INDEX_URL` (PyPI mirror), `SKIP_BUILD=1` (skip image build), `WAIT_TIMEOUT` (default `600` seconds); run `./deploy/scripts/install.sh --help` for all options.
+- The script is idempotent: it reuses an existing `.env` (adding `CREDENTIAL_ENC_KEY` if missing), rebuilds/starts services and reruns idempotent migrations and seed scripts. `deploy/scripts/deploy.sh install` is an alias.
+- For full control over every environment variable, use the manual "Docker Installation" steps below.
 
 ### Docker Installation
 
@@ -169,9 +183,9 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down -v      # stop and remove volumes (caution)
 ```
 
-A wrapper script is also available: `deploy/scripts/deploy.sh up|ps|logs|down|build|site`.
+A wrapper script is also available: `deploy/scripts/deploy.sh install|up|ps|logs|down|build|site`.
 
-Initialize the database and default model catalog on first deployment (delivered in W1–W2):
+Initialize the database and default model catalog on first deployment:
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
@@ -182,7 +196,6 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 ```bash
 cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # planned (from v1.4 task FE1)
 ```
 
 ### Object Storage & Build Acceleration
@@ -227,22 +240,22 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
 | [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | Deep feature breakdown: domain capabilities, APIs, data model, state machines, gaps and quality status |
-| [docs/development-plan.md](docs/development-plan.md) | Detailed v1.4–v1.6 development task plan: 125 tasks, dependencies/milestones/roles/gates and immediate next actions |
-| [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
+| [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Static website source `site/` and design references: DDL, API, model gateway, architecture reviews, ADRs and more |
 
 ## Version & Releases
 
 - Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
-- **v1.2.1 (2026-12-26)**: fixed all P1 legacy defects (refresh concurrency CAS, cross-tenant logout, reset invalidates email-change tokens, ConsoleMailer body redaction, tenant settings field-level merge, invite cleanup + send-failure compensation, project soft-delete cascade/trash pagination, script structuring idempotent replay/failure cleanup/blocked moderation isolation, storyboard locked reorder guard/dialogue rev bump/`order_no` uniqueness/`replace` concurrency/direct quota lock/`If-Match` 400, upload quota recheck + reject reclaim/enqueue compensation/corrected-extension rename, NO_PRICE skip/merged-params validation/unit-aware estimate/structured_output capability/base_url allowlist/registry-based probe/consume idempotency/attempt CAS/catalog N+1, audit UPDATE/DELETE privilege revocation, production media-sign secret and ClamAV validation); added migrations `0003_fix_hardening` and `0004_prefix_erik` (all database tables prefixed `erik_`, including 36 logical tables + 2 audit partitions, with ORM/raw SQL/tests/docs synced); delivered G1 billing core (`create_hold/settle_hold/release_hold`, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates, new `/billing/summary`, `/billing/ledger`, `/pricing/estimate`, `/projects/{id}/costs`, `/usage` endpoints); docs, static site and `docs/openapi.json` updated.
+- **v1.3.2 (2026-12-27)**: adds the one-click install script `deploy/scripts/install.sh` (first run writes a random-secret `deploy/compose/.env`, builds and starts the 14-service Compose stack, waits for `api` / `nginx` health checks, runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`; supports `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL`, `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT`; idempotent and safe to re-run); README / docs add installation tutorials; the bilingual static install page and changelog are updated; API and service version synced to 1.3.2 with no new migrations, workers or required env vars.
+- **v1.2.1 (2026-12-26)**: fixed all legacy defects (refresh concurrency CAS, cross-tenant logout, reset invalidates email-change tokens, ConsoleMailer body redaction, tenant settings field-level merge, invite cleanup + send-failure compensation, project soft-delete cascade/trash pagination, script structuring idempotent replay/failure cleanup/blocked moderation isolation, storyboard locked reorder guard/dialogue rev bump/`order_no` uniqueness/`replace` concurrency/direct quota lock/`If-Match` 400, upload quota recheck + reject reclaim/enqueue compensation/corrected-extension rename, NO_PRICE skip/merged-params validation/unit-aware estimate/structured_output capability/base_url allowlist/registry-based probe/consume idempotency/attempt CAS/catalog N+1, audit UPDATE/DELETE privilege revocation, production media-sign secret and ClamAV validation); added migrations `0003_fix_hardening` and `0004_prefix_erik` (all database tables prefixed `erik_`, including 36 logical tables + 2 audit partitions, with ORM/raw SQL/tests/docs synced); delivered the billing core (`create_hold/settle_hold/release_hold`, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates, new `/billing/summary`, `/billing/ledger`, `/pricing/estimate`, `/projects/{id}/costs`, `/usage` endpoints); docs, static site and `docs/openapi.json` updated.
 - **v1.3.1 (2026-12-26)**: adds platform-level business kill switches (`erik_feature_switch`, migration `0006_feature_switches`; `registration`, `tenant_creation`, `member_invite`, `file_upload`, `llm_generation`, `asr_captions`, `video_export`, `billing_hold`; `GET/PATCH /api/v1/admin/switches` and `GET /api/v1/system/switches`; disabled features return 503 `FEATURE_DISABLED`); guards registration, tenant creation, invites, upload presign/complete, script structuring/storyboard generation + LLM worker, ASR request + captions worker, export creation + render worker, billing holds; moderation, audit, login and read APIs remain non-switchable, tenant freeze and Provider/Model/Route `enabled` controls remain; docs, static site and `docs/openapi.json` updated.
-- **v1.3.0 (2026-12-26)**: on top of v1.2.1 fixes, the `erik_` table prefix and the G1 billing core, adds migration `0005_video_export_captions` (`erik_video_text_overlay`, `asr` kind; 37 tables / 29 RLS); video export with 20 domestic/international platform presets, resolutions 1080p/2k/4k/5k/8k, ratios 9:16/16:9/1:1/4:5/4:3/21:9/16:10, fps 1–120 and source-frame range trimming, `cover/contain`, burned-in text overlays, explicit AI label + implicit metadata, presigned download (`/render/platforms`, `/render/presets`, `/episodes/{id}/exports`, `/render-jobs/{id}`, `/render-jobs/{id}/download`); speech captions with `purpose="video"` uploads, `POST /episodes/{id}/captions/transcribe` async ASR (`asr_mock`/`asr_openai`), `/episodes/{id}/text-overlays` manual/auto text, `PATCH /text-overlays/{id}` editing and normalized drag position; Compose adds `worker-audio` and `worker-render` (14 services total).
+- **v1.3.0 (2026-12-26)**: on top of v1.2.1 fixes, the `erik_` table prefix and the billing core, adds migration `0005_video_export_captions` (`erik_video_text_overlay`, `asr` kind; 37 tables / 29 RLS); video export with 20 domestic/international platform presets, resolutions 1080p/2k/4k/5k/8k, ratios 9:16/16:9/1:1/4:5/4:3/21:9/16:10, fps 1–120 and source-frame range trimming, `cover/contain`, burned-in text overlays, explicit AI label + implicit metadata, presigned download (`/render/platforms`, `/render/presets`, `/episodes/{id}/exports`, `/render-jobs/{id}`, `/render-jobs/{id}/download`); speech captions with `purpose="video"` uploads, `POST /episodes/{id}/captions/transcribe` async ASR (`asr_mock`/`asr_openai`), `/episodes/{id}/text-overlays` manual/auto text, `PATCH /text-overlays/{id}` editing and normalized drag position; Compose adds `worker-audio` and `worker-render` (14 services total).
 - **v1.2.0 (2026-12-26)**: security & stability hardening (global API rate limit per-IP + tenant `api_rpm`, invite/password-check limits, login timing equalization, production secret validation, rate-limit fail-closed option, cache TTL jitter/singleflight/negative cache, audit meta + XFF + error request_id fixes); MinIO / erikwang2013/oss dual object storage with `S3_PRESIGN_MODE=post|put`, nginx :8090 S3 upload proxy, `scripts/init_storage.py`; Anthropic Claude / Google Gemini adapters + mainstream LLM provider presets, admin configuration of base URL and encrypted keys with connectivity probe using stored platform credentials; new zh/en SVG diagrams for architecture/features/request lifecycle/lifecycle and README feature/directory updates; docs, static site and `docs/openapi.json` updated.
-- **v1.1.0 (2026-12-26)**: first backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2): database baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI guardrails, model gateway with catalog/seed, project/episode/script structuring & confirmation, scene/shot storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation, preflight), upload presigning & scanning (ClamAV, EXIF stripping, media moderation); docs, env docs and `docs/openapi.json` updated.
+- **v1.1.0 (2026-12-26)**: first backend production-core milestone: database baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI guardrails, model gateway with catalog/seed, project/episode/script structuring & confirmation, scene/shot storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation, preflight), upload presigning & scanning (ClamAV, EXIF stripping, media moderation); docs, env docs and `docs/openapi.json` updated.
 - **v1.0.13 (2026-12-25)**: removed `site/` static website and site deployment config from `main` (kept on the `dev` branch).
 - **v1.0.12 (2026-12-25)**: added detailed installation and usage instructions to README (zh/en).
 - **v1.0.5 (2026-12-25)**: added an independent English README and language switcher links.
 - **v1.0.4 (2026-12-25)**: project pets arranged in a horizontal row with 64px README assets.
-- **v1.0.3 (2026-12-25)**: removed development tasks and planning docs from `main` (moved to `dev` branch); synced README and site copy.
+- **v1.0.3 (2026-12-25)**: removed development design docs from `main` (moved to `dev` branch); synced README and site copy.
 - **v1.0.2 (2026-12-25)**: added Apache-2.0 license (LICENSE, README, site license info).
 - **v1.0.1 (2026-12-25)**: moved the multi-form project pet section to the end of README.
 - **v1.0.0 (2026-12-25)**: initial release (product plan, static website, Docker deployment, project pet, README, backend scaffold).
@@ -253,7 +266,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 
 ![Drama Sprite · wave](assets/pet/readme/pet-wave.svg) ![Drama Sprite · idle](assets/pet/readme/pet-idle.svg) ![Drama Sprite · think](assets/pet/readme/pet-think.svg) ![Drama Sprite · code](assets/pet/readme/pet-code.svg) ![Drama Sprite · run](assets/pet/readme/pet-run.svg) ![Drama Sprite · celebrate](assets/pet/readme/pet-celebrate.svg) ![Drama Sprite · sleep](assets/pet/readme/pet-sleep.svg)
 
-Wave (README top / site home) · Idle (page accents) · Think (roadmap) · Code (install docs) · Run (site back-to-top, text-free) · Celebrate (milestones / releases) · Sleep (404 page)
+Wave (README top / site home) · Idle (page accents) · Think (about) · Code (install docs) · Run (site back-to-top, text-free) · Celebrate (releases) · Sleep (404 page)
 
 ## License
 

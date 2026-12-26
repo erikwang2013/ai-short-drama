@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-26，v1.3.1）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
+> **当前状态（2026-12-27，v1.3.2）**：v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 
@@ -25,6 +25,26 @@
 ---
 
 ## 2. 快速开始
+
+### 2.1 一键安装（推荐）
+
+```bash
+git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-drama
+./deploy/scripts/install.sh            # 等价：deploy/scripts/deploy.sh install
+```
+
+脚本会依次完成：
+
+1. 检查 Docker / Docker Compose v2 / Docker daemon；
+2. 首次运行时生成 `deploy/compose/.env`（随机强密钥，权限 `600`，不提交），已有 `.env` 则复用并补齐缺失的 `CREDENTIAL_ENC_KEY`；
+3. `docker compose up -d --build` 构建并启动整套服务；
+4. 等待 `api` 与 `nginx` 健康检查通过；
+5. 依次执行 `alembic upgrade head`、`scripts/init_storage.py` 与 `scripts/seed_models.py`（文件存在时；均为幂等操作）；
+6. 输出访问地址、平台管理员邮箱与常用运维命令。
+
+首次运行可选环境变量：`HTTP_PORT`（默认 `8080`）、`S3_PORT`（默认 `8090`）、`ADMIN_EMAIL`（平台管理员邮箱，默认 `admin@example.com`）、`APP_ENV`（默认 `development`；生产设为 `production`）、`PYPI_INDEX_URL`（PyPI 镜像）、`SKIP_BUILD=1`、`WAIT_TIMEOUT`（默认 `600` 秒）。脚本幂等，可重复执行；`./deploy/scripts/install.sh --help` 查看用法。需要逐项自定义环境变量时使用下方手动步骤。
+
+### 2.2 手动步骤
 
 ```bash
 cd /path/to/ai-short-drama
@@ -378,9 +398,9 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches + v1.3.2 one-click installer `deploy/scripts/install.sh`). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
 
-**Quick start.**
+**Quick start.** One-click install (preferred): `./deploy/scripts/install.sh` (alias `deploy/scripts/deploy.sh install`). It writes `deploy/compose/.env` with random secrets on first run (mode 600; reuses an existing `.env` and adds `CREDENTIAL_ENC_KEY` if missing), builds and starts the stack, waits for `api`/`nginx` health, then runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`. Overrides: `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL` (default `admin@example.com`), `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT=600`. Manual steps:
 
 ```bash
 cp deploy/compose/.env.example deploy/compose/.env   # replace every change-me secret
@@ -389,7 +409,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 curl -fsS http://localhost:8080/healthz
 ```
 
-Or `deploy/scripts/deploy.sh up|down|ps|logs|build|site`. Only nginx publishes a host port (`HTTP_PORT`, default 8080); data services (`postgres:18`, `pgbouncer`, `rabbitmq:4-management`, `redis:7-alpine`, `minio`) stay on the internal `data` network. Backend containers run as non-root uid/gid 1000 (`app`).
+Or `deploy/scripts/deploy.sh install|up|down|ps|logs|build|site`. Only nginx publishes a host port (`HTTP_PORT`, default 8080); data services (`postgres:18`, `pgbouncer`, `rabbitmq:4-management`, `redis:7-alpine`, `minio`) stay on the internal `data` network. Backend containers run as non-root uid/gid 1000 (`app`).
 
 **Object storage.** The app speaks the S3 API (path-style, boto3 SigV4) and selects storage purely via `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`. Defaults point to the bundled MinIO and fall back to `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`. To use [erikwang2013/oss](https://github.com/erikwang2013/oss), create an access key via its admin API (`POST /api/v1/login`, then `POST /api/v1/access-keys`) or console, set `S3_ENDPOINT`, `S3_UPSTREAM` (e.g. `oss:9000`), `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_PRESIGN_MODE=put` and keep `S3_PUBLIC_ORIGIN=http://localhost:8090`; then run `scripts/init_storage.py` (idempotent bucket + anonymous `GetObject` policy for the internal media gateway). Browser uploads go through nginx `:8090` with SigV4-preserving Host/URI. If official MinIO images/binaries are unreachable (dl.min.io 410 as of 2026), use a registry mirror or switch to oss.
 

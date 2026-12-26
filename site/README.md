@@ -11,14 +11,14 @@
 
 ```
 site/
-├── index.html  about.html  roadmap.html  changelog.html  install.html  usage.html   # 中文页面
+├── index.html  about.html  changelog.html  install.html  usage.html   # 中文页面
 ├── 404.html                                   # 中文 404（由 nginx error_page 指向，自带 <base> 解析）
 ├── en/                                        # 英文页面（与中文一一对应）
-│   ├── index.html  about.html  roadmap.html  changelog.html  install.html  usage.html
+│   ├── index.html  about.html  changelog.html  install.html  usage.html
 │   └── 404.html                               # 英文 404
 ├── favicon.svg
 ├── robots.txt                                 # 含 Sitemap 绝对地址
-├── sitemap.xml                                # 12 个 URL（zh + en），含 xhtml:link 语言替代
+├── sitemap.xml                                # 10 个 URL（zh + en），含 xhtml:link 语言替代
 ├── README.md                                  # 本文件：部署与维护说明
 ├── README.project.md                          # 项目仓库 README.md 的副本（站内“参考 README”）
 ├── tools/check_site.py                        # 静态站点自检脚本（仅依赖 Python 3 标准库）
@@ -32,9 +32,9 @@ site/
     │   ├── cinetic-launch.mp4                 # 发布影片（21.5 s，1920×1080，30 fps，H.264/AAC，~7.1 MB，faststart）
     │   └── cinetic-poster.png                 # 发布影片封面（1920×1080 结尾定版帧，~227 KB）
     └── img/
-        ├── og-zh.svg  og-en.svg               # Open Graph / Twitter 卡片图 1200×630
+        ├── og-zh.png  og-en.png               # Open Graph / Twitter 卡片图 1200×630（源文件 og-zh.svg / og-en.svg）
         ├── pet/pet-*.svg                      # 小剧灵形象（7 个姿态）
-        ├── zh/                                # 中文图表与赞赏码（pipeline / architecture / modes / consistency / model-gateway / security / roadmap / donate-*）
+        ├── zh/                                # 中文图表与赞赏码（pipeline / architecture / modes / consistency / model-gateway / security / donate-*）
         └── en/                                # 英文图表与赞赏码（与 zh/ 独立）
 ```
 
@@ -114,13 +114,12 @@ server {
 
 ## 内容维护
 
-- **页面是直接维护的静态 HTML**（中英文各 7 页：`index / about / roadmap / changelog / install / usage / 404`）。修改文案或锚点时，请同步修改对应英文页面。
+- **页面是直接维护的静态 HTML**（中英文各 6 页：`index / about / changelog / install / usage / 404`）。修改文案或锚点时，请同步修改对应英文页面。
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
-  - 功能迭代：`#status #phase1 #poc #phase2 #phase3 #priorities #freeze`
-  - 版本日志：`#v131 #v130 #v121 #v120 #v110 #v100 #milestones`
-  - 安装文档：`#prerequisites #quickstart #env #storage #providers #structure #troubleshooting`
+  - 版本日志：`#v132 #v131 #v130 #v121 #v120 #v110 #v100`
+  - 安装文档：`#prerequisites #oneclick #quickstart #env #storage #providers #structure #troubleshooting`
   - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
@@ -131,7 +130,7 @@ server {
   ```
 - **发布影片**：首页 `#film` 使用 `assets/media/cinetic-launch.mp4` 与 `cinetic-poster.png`；更新影片时从仓库 `docs/media/cinetic/out/` 重新复制同名文件即可，保持 `<video>` 的 `controls preload="none" playsinline poster="..." width="1280" height="720"`（无 `autoplay`）。
 - **sitemap.xml / robots.txt**：域名或页面增减时同步更新；`robots.txt` 中的 Sitemap 为绝对地址 `https://package.erik.xyz/ai-short-drama/sitemap.xml`。
-- **OG 图**：`assets/img/og-zh.svg` / `og-en.svg`（1200×630 SVG）。部分社交平台对 SVG 预览支持有限，如需最佳兼容可将同名图片导出为 PNG 并更新各页 `<meta property="og:image">` / `twitter:image` 的绝对地址。
+- **OG 图**：全部页面 `<meta property="og:image">` / `twitter:image` 使用 `assets/img/og-zh.png` / `og-en.png`（1200×630 PNG，兼容主流社交平台）；同名 SVG 作为可编辑源文件保留，`check_site.py` 校验 PNG 尺寸与 SVG viewBox。
 
 ## 上线前必须替换的占位内容
 
@@ -140,8 +139,8 @@ server {
   - 英文：`assets/img/en/donate-wechat.svg`、`assets/img/en/donate-alipay.svg`
   - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
   - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
-- 其余图表（pipeline、architecture、modes、consistency、model-gateway、security、roadmap）均为基于规划文档绘制的信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.1（2026-12-26）**：在 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1（G1 计费核心与 `erik_` 表前缀）及 v1.2.0 / v1.1.0 后端生产内核之上，新增 8 个运行时业务开关（`registration` 新用户注册、`tenant_creation` 创建团队/企业租户、`member_invite` 成员邀请、`file_upload` 文件上传、`llm_generation` LLM 剧本/分镜生成、`asr_captions` 语音识别字幕、`video_export` 视频导出渲染、`billing_hold` 计费预扣）与平台管理员 / 租户成员运行时控制接口（`GET/PATCH /api/v1/admin/switches`、`PATCH /api/v1/admin/switches/{key}`，`enabled` 与可选 `reason`，审计 `system.switch.update`；`GET /api/v1/system/switches` 供租户成员查询）；关闭后相关请求返回 503 `FEATURE_DISABLED`（`details.switch`），异步任务在调用供应商 / FFmpeg 前失败为 `feature_disabled`，审核门禁、审计、登录与读取接口不可关闭，租户冻结与 Provider/Model/Route 启用开关保持独立。新增迁移 `0006_feature_switches`（全局 `erik_feature_switch` 表，`app_rls` 仅 SELECT；最终 38 张逻辑表 + 2 个审计分区、29 张 RLS 表）、保持 14 个 Compose 服务且无新增 worker / 环境变量、OpenAPI 共 90 条路径（详见首页与版本日志）；前端工作台、资产库其余部分、镜头生成流水线、审片渲染与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
+- 其余图表（pipeline、architecture、modes、consistency、model-gateway、security）均为产品与架构信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
+- 站点当前描述的是 **v1.3.2（2026-12-27）**：新增一键安装脚本（`./deploy/scripts/install.sh`：生成随机密钥 `.env`、构建并启动 14 个 Compose 服务、等待健康检查、执行数据库迁移、初始化对象存储桶并写入默认模型种子），同步更新文档、OpenAPI 与静态站点；v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 
@@ -154,7 +153,7 @@ server {
 
 ## 许可与署名
 
-- 站点内容与图表对应仓库规划文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
+- 站点内容与图表对应仓库文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
 - 开源协议：**Apache License 2.0**（Copyright 2026 erikwang2013），协议原文见仓库 [`LICENSE`](https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE)；站点页脚、项目介绍（`#stack`）、使用说明 FAQ 与搜索索引均有入口。
 - 商业授权：企业授权、白标 / 私有化定制或其他条款咨询请联系 **erik@erik.xyz**（站点页脚、项目介绍 `#stack`、使用说明 FAQ 均有入口）。
 - 发布影片（`assets/media/cinetic-launch.mp4` / `cinetic-poster.png`）：画面由代码逐帧渲染（Skia），采用 Cinetic Studio「Cinetic v3」方法（作者 Leonxlnx，MIT License，© 2026 Leonxlnx，<https://github.com/Leonxlnx/cinetic>，未使用 Remotion 套件）；配乐 100% 原创合成（无采样、无第三方音频）；小剧灵取自项目自有 SVG。影片源码、分镜表与重建说明见仓库 [`docs/media/cinetic/`](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic)。首页以原生 `<video controls preload="none" playsinline poster="...">` 嵌入（约 7.1 MB 仅用户点击播放时加载，封面图约 227 KB），无自动播放。

@@ -22,6 +22,7 @@ usage() {
     cat <<'EOF'
 Usage: deploy/scripts/deploy.sh <command> [args]
 
+  install             one-click install (env + build + start + migrate + seed)
   up [services...]    build and start the stack in the background
   down [args...]      stop and remove containers (pass -v to delete volumes)
   ps                  show service status and health
@@ -34,6 +35,7 @@ EOF
 cmd="${1:-}"
 shift || true
 case "$cmd" in
+    install) exec "$ROOT/deploy/scripts/install.sh" "$@" ;;
     up)    compose up -d --build "$@" ;;
     down)  compose down "$@" ;;
     ps)    compose ps "$@" ;;

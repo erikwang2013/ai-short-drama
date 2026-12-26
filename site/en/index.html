@@ -21,14 +21,14 @@
 <meta property="og:title" content="AI Short Drama Production System · One Kernel, Three Workbench Skins">
 <meta property="og:description" content="A production state management system for short-drama teams: structured shot data drives generation, an asset library keeps consistency, state machines and queues make runs retryable, and a DB-driven model gateway ships with security, compliance and billing governance.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/">
-<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
+<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Short Drama Production System · One Kernel, Three Workbench Skins">
 <meta name="twitter:description" content="A production state management system for short-drama teams: structured shot data drives generation, an asset library keeps consistency, state machines and queues make runs retryable, and a DB-driven model gateway ships with security, compliance and billing governance.">
-<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
+<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <script type="application/ld+json">
 {
@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.1",
+      "softwareVersion": "1.3.2",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.1 (2026-12-26) builds on v1.3.0 (video export, speech captions and text overlays) and v1.2.1 (P1 fixes, erik_ table prefix, G1 billing core) and adds 8 runtime business switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold) plus runtime admin/tenant control endpoints (GET/PATCH /api/v1/admin/switches, GET /api/v1/system/switches); disabled requests return 503 FEATURE_DISABLED. The frontend workbench, the rest of the asset library, media generation, review/render and admin remain in progress.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.2 (2026-12-27) adds the one-click installer and syncs docs, OpenAPI and the static site; the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -90,7 +90,7 @@
     </a>
     <nav aria-label="Primary">
       <ul class="nav-links" id="site-nav">
-        <li><a href="index.html" aria-current="page">Home</a></li><li><a href="about.html">About</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html">Install</a></li><li><a href="usage.html">Usage</a></li>
+        <li><a href="index.html" aria-current="page">Home</a></li><li><a href="about.html">About</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html">Install</a></li><li><a href="usage.html">Usage</a></li>
         <li class="nav-mobile-only"><a href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik ↗</a></li>
         <li class="nav-mobile-only"><a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub repository ↗</a></li>
       </ul>
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.1 · 2026-12-26</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.2 · 2026-12-27</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -145,7 +145,7 @@
       <span class="slate-float slate-float--br">X-API-Version: v1</span>
     </div>
   </div>
-</section><section class="section section--tight" aria-label="Key numbers"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>6 iterations</b><span>v1.4–v1.6 plan + Spring Festival buffer</span></div><div class="strip__item"><b>30 shots</b><span>end-to-end episode acceptance target</span></div><div class="strip__item"><b>9 queues</b><span>Celery queues, two-phase video jobs</span></div><div class="strip__item"><b>125 tasks</b><span>remaining implementation tasks (v1.4–v1.6)</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
+</section><section class="section section--tight" aria-label="Key numbers"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>90</b><span>OpenAPI paths</span></div><div class="strip__item"><b>14</b><span>Compose services</span></div><div class="strip__item"><b>9</b><span>Celery queues</span></div><div class="strip__item"><b>20</b><span>platform export presets</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">LAUNCH FILM</p>
@@ -196,12 +196,12 @@
   </div>
     <figure class="diagram" data-reveal>
   <div class="diagram__frame"><img class="zoomable" src="../assets/img/en/modes.svg" alt="Comparison of three workbench modes: Quick Creation, Studio Production and Enterprise Projects across skin, checkpoints, concurrency and billing, routing and moderation, with the non-disableable shared floor at the bottom" width="1200" height="675" loading="lazy" decoding="async"></div>
-  <figcaption><span><b>Three workbench skins</b> Skin, checkpoints, quotas and routing for Quick Creation (P1), Studio Production (P0 / MVP) and Enterprise Projects (P2); the shared floor at the bottom can never be disabled.</span><span class="zoom-hint">Click image to zoom</span></figcaption>
+  <figcaption><span><b>Three workbench skins</b> Skin, checkpoints, quotas and routing for Quick Creation, Studio Production and Enterprise Projects; the shared floor at the bottom can never be disabled.</span><span class="zoom-hint">Click image to zoom</span></figcaption>
 </figure>
     <div class="grid grid-3 mt-2">
-  <article class="card card--rose mode-card" data-reveal><p class="audience">personal · P1</p><h3>Quick Creation</h3><p>Template → one-click run → swap / voice → export. Final review only, auto-pass allowed; 1–2 concurrent jobs; fixed, cost-first routing.</p><ul class="pills"><li class="pill pill--rose">P1</li><li class="pill">Subscription + credits</li><li class="pill">Template packs</li><li class="pill">Wizard UI</li></ul></article>
-  <article class="card card--amber mode-card" data-reveal data-delay="1"><p class="audience">team · P0 / MVP</p><h3>Studio Production</h3><p>Pro desk: storyboard, asset library, review queue, cost dashboard. Keyframe + final review configurable; 4 concurrent jobs; platform routes by kind × purpose with fallback.</p><ul class="pills"><li class="pill pill--amber">MVP · P0</li><li class="pill">Seats + credits</li><li class="pill">Concurrency packs</li><li class="pill">Asset storage</li></ul></article>
-  <article class="card card--mint mode-card" data-reveal data-delay="2"><p class="audience">enterprise · P2</p><h3>Enterprise Projects</h3><p>Pro desk + admin: 5 checkpoints (script / storyboard / keyframe / video / final) with multi-level approvals; 16+ concurrent jobs; custom tenant routes + BYOK + private models.</p><ul class="pills"><li class="pill pill--mint">P2</li><li class="pill">Annual + private deploy</li><li class="pill">API quota</li><li class="pill">SLA</li></ul></article>
+  <article class="card card--rose mode-card" data-reveal><p class="audience">personal · Quick Creation</p><h3>Quick Creation</h3><p>Template → one-click run → swap / voice → export. Final review only, auto-pass allowed; 1–2 concurrent jobs; fixed, cost-first routing.</p><ul class="pills"><li class="pill">Subscription + credits</li><li class="pill">Template packs</li><li class="pill">Wizard UI</li></ul></article>
+  <article class="card card--amber mode-card" data-reveal data-delay="1"><p class="audience">team · Studio Production</p><h3>Studio Production</h3><p>Pro desk: storyboard, asset library, review queue, cost dashboard. Keyframe + final review configurable; 4 concurrent jobs; platform routes by kind × purpose with fallback.</p><ul class="pills"><li class="pill">Seats + credits</li><li class="pill">Concurrency packs</li><li class="pill">Asset storage</li></ul></article>
+  <article class="card card--mint mode-card" data-reveal data-delay="2"><p class="audience">enterprise · Enterprise Projects</p><h3>Enterprise Projects</h3><p>Pro desk + admin: 5 checkpoints (script / storyboard / keyframe / video / final) with multi-level approvals; 16+ concurrent jobs; custom tenant routes + BYOK + private models.</p><ul class="pills"><li class="pill">Annual + private deploy</li><li class="pill">API quota</li><li class="pill">SLA</li></ul></article>
 </div>
 <p class="mt-2"><a class="link-arrow" href="about.html#modes">Compare all three modes</a></p>
   </div>
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.1 (2026-12-26) builds on v1.3.0 (video export, speech captions and text overlays), v1.2.1 (P1 legacy defect fixes, <code>erik_</code> table prefix and the G1 billing core) and adds 8 runtime business switches (<code>registration</code> new user registration, <code>tenant_creation</code> team/enterprise tenant creation, <code>member_invite</code> member invitations, <code>file_upload</code> file uploads, <code>llm_generation</code> LLM script/storyboard generation, <code>asr_captions</code> speech recognition captions, <code>video_export</code> video export rendering, <code>billing_hold</code> billing holds): platform admins toggle them at runtime via <code>GET/PATCH /api/v1/admin/switches</code>, and tenant members can query state via <code>GET /api/v1/system/switches</code>. Disabled requests return 503 <code>FEATURE_DISABLED</code> (<code>details.switch</code>); async tasks fail as <code>feature_disabled</code> before calling providers / FFmpeg, and moderation gates, audit, login and read APIs are not switchable. Migration <code>0006_feature_switches</code> adds the global <code>erik_feature_switch</code> table (38 logical tables plus 2 audit partitions, 29 RLS tables); Compose still runs 14 services with no new workers or env vars, and OpenAPI now lists 90 paths. The v1.3.0 video export and speech captions/text overlays, plus the v1.2.0 global API rate limiting, MinIO / erikwang2013/oss dual object storage and mainstream LLM adapters remain available. The frontend workbench, the rest of the asset library, shot generation pipeline, review/render and admin are still in progress — launch the runnable backend stack with the install guide, or read the usage guide for delivered APIs and the roadmap ahead.</p>
+    <p>v1.3.2 (2026-12-27) adds the one-click install script (<code>./deploy/scripts/install.sh</code>: writes a random-secret <code>.env</code>, builds and starts 14 Compose services, waits for health checks, runs database migrations, initializes the object storage bucket and seeds the default model catalog) and syncs docs, OpenAPI and the static site. v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available. The repository contains the backend API, Docker Compose deployment and static site; launch it with the install guide.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -257,7 +257,7 @@
       </div>
       <div class="footer-col">
         <h4>Site</h4>
-        <ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="roadmap.html">Roadmap</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html">Install</a></li><li><a href="usage.html">Usage</a></li></ul>
+        <ul><li><a href="index.html">Home</a></li><li><a href="about.html">About</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="install.html">Install</a></li><li><a href="usage.html">Usage</a></li></ul>
       </div>
       <div class="footer-col">
         <h4>Docs & topics</h4>
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.2 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

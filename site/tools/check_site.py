@@ -14,6 +14,7 @@ import argparse
 import functools
 import json
 import re
+import struct
 import sys
 import threading
 import urllib.parse
@@ -31,10 +32,10 @@ FILM_SOURCE_URL = "https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/
 MAX_HTML = 80 * 1024
 MAX_SVG = 30 * 1024
 
-PAGE_FILES = ["index.html", "about.html", "roadmap.html", "changelog.html", "install.html", "usage.html", "404.html"]
+PAGE_FILES = ["index.html", "about.html", "changelog.html", "install.html", "usage.html", "404.html"]
 ALL_PAGES = PAGE_FILES + ["en/" + p for p in PAGE_FILES]
-NAV_HREFS = ["index.html", "about.html", "roadmap.html", "changelog.html", "install.html", "usage.html"]
-SVG_DIAGRAMS = ["pipeline", "architecture", "modes", "consistency", "model-gateway", "security", "roadmap"]
+NAV_HREFS = ["index.html", "about.html", "changelog.html", "install.html", "usage.html"]
+SVG_DIAGRAMS = ["pipeline", "architecture", "modes", "consistency", "model-gateway", "security"]
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 SKIP_HREF = ("#", "mailto:", "tel:", "javascript:", "data:")
 
@@ -185,7 +186,7 @@ def page_prefix(rel):
 
 
 def urls_for(fname):
-    """(zh_url, en_url, x_default) for index/about/roadmap/changelog/install/usage/404."""
+    """(zh_url, en_url, x_default) for index/about/changelog/install/usage/404."""
     if fname == "index.html":
         zh, en = SITE_URL, SITE_URL + "en/"
     elif fname == "404.html":
@@ -259,13 +260,13 @@ def check_head(rel, pg, res):
         "viewport": None,
         "og:type": "website",
         "og:url": canon,
-        "og:image": SITE_URL + f"assets/img/og-{lang}.svg",
+        "og:image": SITE_URL + f"assets/img/og-{lang}.png",
         "og:image:width": "1200",
         "og:image:height": "630",
         "og:title": None,
         "og:description": None,
         "twitter:card": "summary_large_image",
-        "twitter:image": SITE_URL + f"assets/img/og-{lang}.svg",
+        "twitter:image": SITE_URL + f"assets/img/og-{lang}.png",
         "twitter:title": None,
         "twitter:description": None,
     }
@@ -326,7 +327,7 @@ def check_head(rel, pg, res):
                 res.err(rel, f"aria-labelledby references missing id #{ref}")
 
     # body attrs
-    want_page = {"index.html": "home", "about.html": "about", "roadmap.html": "roadmap", "changelog.html": "changelog",
+    want_page = {"index.html": "home", "about.html": "about", "changelog.html": "changelog",
                  "install.html": "install", "usage.html": "usage", "404.html": "notfound"}[fname]
     if pg.body_attrs.get("data-page") != want_page:
         res.err(rel, f"body data-page={pg.body_attrs.get('data-page')!r}, want {want_page!r}")
@@ -465,7 +466,7 @@ def check_home_extra(rel, pg, res):
             res.err(rel, f"JSON-LD @graph must include WebSite and SoftwareApplication, got {types}")
         graph = {x.get("@type"): x for x in data.get("@graph", [])}
         soft = graph.get("SoftwareApplication", {})
-        if soft.get("softwareVersion") != "1.3.1" or soft.get("author", {}).get("url") != ERIK_URL:
+        if soft.get("softwareVersion") != "1.3.2" or soft.get("author", {}).get("url") != ERIK_URL:
             res.err(rel, "JSON-LD SoftwareApplication metadata mismatch")
     res.ok(f"{rel}: hero markup + JSON-LD (WebSite, SoftwareApplication)")
 
@@ -531,7 +532,7 @@ def check_search_data(res):
 def check_static(res):
     for rel in ("README.md", "README.project.md", "robots.txt", "sitemap.xml", "favicon.svg",
                 "assets/css/main.css", "assets/js/main.js", "assets/js/hero3d.js", "assets/js/search-data.js",
-                "assets/vendor/three.min.js", "assets/img/og-zh.svg", "assets/img/og-en.svg"):
+                "assets/vendor/three.min.js", "assets/img/og-zh.svg", "assets/img/og-en.svg", "assets/img/og-zh.png", "assets/img/og-en.png"):
         if not (ROOT / rel).exists():
             res.err(rel, "required file missing")
     # README.project.md matches repo README.md
@@ -640,6 +641,12 @@ def check_static(res):
             t = (ROOT / "assets/img" / f).read_text(encoding="utf-8", errors="replace")
             if 'viewBox="0 0 1200 630"' not in t:
                 res.err(f"assets/img/{f}", "OG image should be 1200x630")
+    for f in ("og-zh.png", "og-en.png"):
+        fp = ROOT / "assets/img" / f
+        if fp.exists():
+            data = fp.read_bytes()[:24]
+            if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", data[16:24]) != (1200, 630):
+                res.err(f"assets/img/{f}", "OG PNG image should be 1200x630")
 
 
 def run_static():
@@ -722,7 +729,8 @@ def run_http(sizes, res):
             ("assets/js/hero3d.js", (ROOT / "assets/js/hero3d.js").stat().st_size),
             ("assets/js/search-data.js", (ROOT / "assets/js/search-data.js").stat().st_size),
             ("assets/vendor/three.min.js", (ROOT / "assets/vendor/three.min.js").stat().st_size),
-            ("assets/img/og-zh.svg", (ROOT / "assets/img/og-zh.svg").stat().st_size),
+            ("assets/img/og-zh.png", (ROOT / "assets/img/og-zh.png").stat().st_size),
+            ("assets/img/og-en.png", (ROOT / "assets/img/og-en.png").stat().st_size),
             ("assets/img/zh/pipeline.svg", (ROOT / "assets/img/zh/pipeline.svg").stat().st_size),
             ("assets/img/en/pipeline.svg", (ROOT / "assets/img/en/pipeline.svg").stat().st_size),
             ("assets/media/cinetic-poster.png", (ROOT / "assets/media/cinetic-poster.png").stat().st_size),

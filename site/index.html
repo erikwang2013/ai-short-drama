@@ -21,14 +21,14 @@
 <meta property="og:title" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta property="og:description" content="AI 短剧生产系统是面向短剧团队的生产状态管理系统：结构化镜头数据驱动生成、资产库保障一致性、状态机与任务队列保障可重跑、审片与版本保障可交付，内置多模型网关、安全合规基线与计费治理。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/">
-<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:description" content="AI 短剧生产系统是面向短剧团队的生产状态管理系统：结构化镜头数据驱动生成、资产库保障一致性、状态机与任务队列保障可重跑、审片与版本保障可交付，内置多模型网关、安全合规基线与计费治理。">
-<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
+<meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <script type="application/ld+json">
 {
@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.1",
+      "softwareVersion": "1.3.2",
       "datePublished": "2026-12-26",
-      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.1（2026-12-26）在 v1.3.0（视频导出、语音字幕与文字叠加）与 v1.2.1（P1 缺陷修复、erik_ 表前缀、G1 计费核心）基础上新增 8 个运行时业务开关（registration、tenant_creation、member_invite、file_upload、llm_generation、asr_captions、video_export、billing_hold）与平台管理员 / 租户成员运行时控制接口（GET/PATCH /api/v1/admin/switches、GET /api/v1/system/switches），关闭后请求返回 503 FEATURE_DISABLED；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台持续开发中。",
+      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.2（2026-12-27）新增一键安装脚本并同步文档、OpenAPI 与静态站点；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -90,7 +90,7 @@
     </a>
     <nav aria-label="主导航">
       <ul class="nav-links" id="site-nav">
-        <li><a href="index.html" aria-current="page">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li>
+        <li><a href="index.html" aria-current="page">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li>
         <li class="nav-mobile-only"><a href="https://erik.xyz" target="_blank" rel="noopener">艾瑞可 erik ↗</a></li>
         <li class="nav-mobile-only"><a href="https://github.com/erikwang2013/ai-short-drama" target="_blank" rel="noopener">GitHub 仓库 ↗</a></li>
       </ul>
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="assets/img/pet/pet-wave.svg" alt="小剧灵挥手打招呼" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.1 · 2026-12-26</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.2 · 2026-12-27</p>
       <h1 id="hero-title">AI 短剧<span class="grad">生产系统</span></h1>
       <p class="hero-tagline"><strong>一套生产内核 + 三种工作台皮肤</strong>：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。</p>
       <div class="hero-cta">
@@ -145,7 +145,7 @@
       <span class="slate-float slate-float--br">X-API-Version: v1</span>
     </div>
   </div>
-</section><section class="section section--tight" aria-label="关键数字"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>6 迭代</b><span>v1.4–v1.6 计划 + 春节缓冲</span></div><div class="strip__item"><b>30 镜头</b><span>单集端到端验收目标</span></div><div class="strip__item"><b>9 条</b><span>Celery 队列，两阶段视频任务</span></div><div class="strip__item"><b>125 项</b><span>剩余实施任务（v1.4–v1.6）</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
+</section><section class="section section--tight" aria-label="关键数字"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>90 条</b><span>OpenAPI 路径</span></div><div class="strip__item"><b>14 个</b><span>Compose 服务</span></div><div class="strip__item"><b>9 条</b><span>Celery 队列</span></div><div class="strip__item"><b>20 个</b><span>平台导出预设</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">发布影片 · LAUNCH FILM</p>
@@ -196,12 +196,12 @@
   </div>
     <figure class="diagram" data-reveal>
   <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/modes.svg" alt="三种工作台模式对比图：快速创作、工作室生产、企业项目的皮肤、检查点、并发与计费、模型路由和审核标识，底部为所有模式共用的不可关闭底座" width="1200" height="675" loading="lazy" decoding="async"></div>
-  <figcaption><span><b>三种工作台皮肤</b> 快速创作（P1）、工作室生产（P0 / MVP）、企业项目（P2）的皮肤、检查点、配额与路由差异；底部为所有模式共用的不可关闭底座。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
+  <figcaption><span><b>三种工作台皮肤</b> 快速创作、工作室生产、企业项目的皮肤、检查点、配额与路由差异；底部为所有模式共用的不可关闭底座。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
 </figure>
     <div class="grid grid-3 mt-2">
-  <article class="card card--rose mode-card" data-reveal><p class="audience">personal · P1</p><h3>快速创作</h3><p>模板 → 一键生成 → 换角 / 配音 → 导出；仅成片确认，可自动通过；1–2 并发；固定默认、便宜优先路由。</p><ul class="pills"><li class="pill pill--rose">P1</li><li class="pill">订阅 + credits</li><li class="pill">模板 / 角色包</li><li class="pill">C 端向导</li></ul></article>
-  <article class="card card--amber mode-card" data-reveal data-delay="1"><p class="audience">team · P0 / MVP</p><h3>工作室生产</h3><p>专业台：分镜表 / 资产库 / 审片队列 / 成本看板；关键帧 + 成片确认可配置；4 并发；平台按 kind × purpose 路由 + fallback。</p><ul class="pills"><li class="pill pill--amber">MVP · P0</li><li class="pill">席位 + credits</li><li class="pill">并发包</li><li class="pill">资产存储</li></ul></article>
-  <article class="card card--mint mode-card" data-reveal data-delay="2"><p class="audience">enterprise · P2</p><h3>企业项目</h3><p>专业台 + 管理后台；剧本 / 分镜 / 关键帧 / 视频 / 成片 5 个检查点 + 多级审批；16+ 并发；租户自定义路由 + BYOK + 私有模型。</p><ul class="pills"><li class="pill pill--mint">P2</li><li class="pill">年费 + 私有化</li><li class="pill">API 配额</li><li class="pill">SLA</li></ul></article>
+  <article class="card card--rose mode-card" data-reveal><p class="audience">personal · 快速创作</p><h3>快速创作</h3><p>模板 → 一键生成 → 换角 / 配音 → 导出；仅成片确认，可自动通过；1–2 并发；固定默认、便宜优先路由。</p><ul class="pills"><li class="pill">订阅 + credits</li><li class="pill">模板 / 角色包</li><li class="pill">C 端向导</li></ul></article>
+  <article class="card card--amber mode-card" data-reveal data-delay="1"><p class="audience">team · 工作室生产</p><h3>工作室生产</h3><p>专业台：分镜表 / 资产库 / 审片队列 / 成本看板；关键帧 + 成片确认可配置；4 并发；平台按 kind × purpose 路由 + fallback。</p><ul class="pills"><li class="pill">席位 + credits</li><li class="pill">并发包</li><li class="pill">资产存储</li></ul></article>
+  <article class="card card--mint mode-card" data-reveal data-delay="2"><p class="audience">enterprise · 企业项目</p><h3>企业项目</h3><p>专业台 + 管理后台；剧本 / 分镜 / 关键帧 / 视频 / 成片 5 个检查点 + 多级审批；16+ 并发；租户自定义路由 + BYOK + 私有模型。</p><ul class="pills"><li class="pill">年费 + 私有化</li><li class="pill">API 配额</li><li class="pill">SLA</li></ul></article>
 </div>
 <p class="mt-2"><a class="link-arrow" href="about.html#modes">三种模式完整对比</a></p>
   </div>
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="开始使用"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>把短剧生产，变成可复用的流水线</h2>
-    <p>v1.3.1（2026-12-26）在 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1（P1 遗留缺陷修复、<code>erik_</code> 表前缀与 G1 计费核心）基础上新增 8 个运行时业务开关（<code>registration</code> 新用户注册、<code>tenant_creation</code> 创建团队/企业租户、<code>member_invite</code> 成员邀请、<code>file_upload</code> 文件上传、<code>llm_generation</code> LLM 剧本/分镜生成、<code>asr_captions</code> 语音识别字幕、<code>video_export</code> 视频导出渲染、<code>billing_hold</code> 计费预扣）：平台管理员可通过 <code>GET/PATCH /api/v1/admin/switches</code> 在运行时切换，租户成员可用 <code>GET /api/v1/system/switches</code> 查询状态；关闭后相关请求返回 503 <code>FEATURE_DISABLED</code>（<code>details.switch</code>），异步任务在调用供应商 / FFmpeg 前失败为 <code>feature_disabled</code>，审核门禁、审计、登录与读取接口不可关闭。迁移 <code>0006_feature_switches</code> 新增全局 <code>erik_feature_switch</code> 表（38 张逻辑表 + 2 个审计分区，29 张 RLS 表），Compose 仍为 14 个服务、无新增 worker / 环境变量，OpenAPI 共 90 条路径；v1.3.0 的视频导出、语音字幕与文字叠加，v1.2.0 的全局 API 限流、MinIO / erikwang2013/oss 双对象存储与主流大模型适配继续可用。前端工作台、资产库其余部分、镜头生成流水线、审片渲染与运营后台仍在进行中。可以照着安装文档启动当前可运行的后端栈，或先读使用说明了解已交付接口与后续规划。</p>
+    <p>v1.3.2（2026-12-27）新增一键安装脚本（<code>./deploy/scripts/install.sh</code>：自动生成随机密钥 <code>.env</code>、构建启动 14 个 Compose 服务、等待健康检查、执行数据库迁移、初始化对象存储桶并写入默认模型种子），并同步更新文档、OpenAPI 与静态站点。v1.3.1 的 8 个运行时业务开关（<code>registration</code>、<code>tenant_creation</code>、<code>member_invite</code>、<code>file_upload</code>、<code>llm_generation</code>、<code>asr_captions</code>、<code>video_export</code>、<code>billing_hold</code>）、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。当前仓库包含后端 API、Docker Compose 部署与静态官网，可按安装文档一键启动。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">开始安装 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
   <img class="cta-pet" src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="108" height="108" loading="lazy" decoding="async">
@@ -257,7 +257,7 @@
       </div>
       <div class="footer-col">
         <h4>站点</h4>
-        <ul><li><a href="index.html">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="roadmap.html">功能迭代</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li></ul>
+        <ul><li><a href="index.html">首页</a></li><li><a href="about.html">项目介绍</a></li><li><a href="changelog.html">版本日志</a></li><li><a href="install.html">安装文档</a></li><li><a href="usage.html">使用说明</a></li></ul>
       </div>
       <div class="footer-col">
         <h4>文档与专题</h4>
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.2 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

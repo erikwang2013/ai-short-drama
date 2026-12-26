@@ -1,8 +1,9 @@
 # AI 短剧生产系统 · 功能深拆（Feature Breakdown）
 
-> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` `5b62f08` / tag `v1.3.1`，2026-12-26）
-> 编制日期：2026-12-26 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
-> 说明：本文件随 v1.3.1 重新核对并更新；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.2`，2026-12-27；后端代码基线沿用 `5b62f08`，v1.3.2 为一键安装与文档 / 静态站点更新）
+> 编制日期：2026-12-27 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
+> 说明：本文件随 v1.3.2 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 更新（2026-12-27，v1.3.2）：新增一键安装脚本 `deploy/scripts/install.sh`（随机密钥 `.env`、14 服务 Compose、健康检查、迁移、存储初始化与模型种子）、安装教程与文档 / 静态站点同步；静态站点移除开发规划内容，中英文 12 页聚焦已发布能力与版本记录。
 > 更新（2026-12-26，v1.3.1）：新增 `erik_feature_switch`（迁移 `0006_feature_switches`，逻辑表 37→38、RLS 保持 29）与 8 项平台级业务关停开关；此前 v1.3.0 新增单源视频导出（20 平台预设、1080p–8K、7 比例、fps/帧区间、文字烧录）与 ASR 字幕/文字叠加（`erik_video_text_overlay`）；v1.2.1 修复全部 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心。
 
 ---
@@ -16,23 +17,23 @@
 - **形态**：模块化单体后端（FastAPI / Pydantic v2 / SQLAlchemy 2 sync / psycopg3 / Alembic / PostgreSQL 18 / RabbitMQ+Celery / Redis / S3 兼容存储 / nginx 媒体网关）。**当前仓库仍没有前端应用代码**（`frontend/` 不存在；`docs/architecture.md §9` 标注规划中）。
 - **不变原则**：生成/审核/成本挂在 shot；每步输入输出落库、幂等、可单镜头重跑；人工审核点是产品能力；一致性四层（资产绑定→参考图→轴线/站位→生成后校验）；合规（审核门禁/AI 标识/授权留痕）与安全（租户隔离/最小权限/上传校验/服务端计费）为默认值。
 
-### 1.2 版本与 git 状态（2026-12-26 实测）
+### 1.2 版本与 git 状态（2026-12-27 实测）
 
 | 项 | 状态 |
 |---|---|
-| 分支 / HEAD | `main` / `5b62f08 v1.3.1`；`dev` / `c2e8ed4`（文档与静态站点同步） |
-| 版本口径 | README/docs 标称 **v1.3.1**；tag `v1.3.1` 已推送（指向 `5b62f08`），GitHub Release 已发布 |
-| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关） |
+| 分支 / HEAD | `main` / tag `v1.3.2`（代码基线 `5b62f08`）；`dev` 同步文档与静态站点 |
+| 版本口径 | README/docs/OpenAPI 标称 **v1.3.2**；tag `v1.3.2` 已推送，GitHub Release 已发布 |
+| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新） |
 | 工作区 | 仅 `.gitignore` 修改及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `backend/.claude-flow/` `ruvector.db`）；业务改动均已提交 |
 | 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **125 项**（第一轮 10 + 第二轮 11 + 第三轮 14 + 第四轮 8 + 第五轮 10 + 第六轮 X3，另有 R14 前移；其中 23 项 P2 为 Phase 2/3 backlog，见 development-plan.md §3；候选池冻结） |
-| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关 |
+| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新 |
 
 ### 1.3 已核实数量指标
 
 | 指标 | 数值 | 核实方式 |
 |---|---|---|
 | 后端源码 | 138 个 `.py`，20,543 行（含空行） | `find backend/app -name '*.py'` + `cat \| wc -l` |
-| API 路径 / 操作 | 90 paths / **119 operations** | `docs/openapi.json`（info.version `1.3.1`） |
+| API 路径 / 操作 | 90 paths / **119 operations** | `docs/openapi.json`（info.version `1.3.2`） |
 | 数据表 | **38 逻辑表** + 2 个 audit 分区（共 40 条 `create table`） | 迁移 0001–0006 与 `docs/schema.sql` |
 | RLS | **29** 张表 × 29 条 `tenant_isolation` 策略（ENABLE + FORCE） | 架构测试 `test_rls_coverage.py` |
 | 迁移 | 6 个版本：`0001_baseline` → `0002_invite_lookup_fn` → `0003_fix_hardening` → `0004_prefix_erik` → `0005_video_export_captions` → `0006_feature_switches` | `backend/alembic/versions/` |
@@ -40,7 +41,7 @@
 | Compose | 14 服务（含 `worker-audio`、`worker-render -c 1`）；3 网络（edge/app/data） | `deploy/compose/docker-compose.yml` |
 | CI | 4 个 job：lint / unit / integration / architecture | `.github/workflows/ci.yml` |
 | 测试 | 收集 **791** 条；v1.3.1 发布时 unit+architecture 440 passed（1 deselected）+ integration 350 passed | `pytest --collect-only`；发布记录 |
-| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（14 页中英文） | 仓库根目录 + `git ls-tree dev:` |
+| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录） | 仓库根目录 + `git ls-tree dev:` |
 | 软删表 | 5 张：`erik_project`、`erik_asset`、`erik_episode`、`erik_scene`、`erik_shot` | 迁移与 ORM |
 
 ---
@@ -253,4 +254,4 @@
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.1 代码基线 `5b62f08` + 规划文档 `7ba0212` 基线，本轮 125 项计划更新）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
+*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.2 发布基线；后端代码指标沿用 v1.3.1 代码基线 `5b62f08`）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*

@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.3.1**：在 v1.2.0 基础上修复全部 P1 级遗留缺陷（认证/租户/项目/剧本/分镜/上传/模型网关的正确性与安全加固），将全部数据库表统一为 `erik_` 前缀（迁移 `0004_prefix_erik`），并落地 G1 计费核心（`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；并新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕/文字叠加（ASR `asr_mock`/`asr_openai`、`erik_video_text_overlay` 拖拽位置与编辑，迁移 `0005_video_export_captions` 后共 37 张逻辑表）；并新增 8 项平台级业务关停开关（注册、租户创建、成员邀请、文件上传、LLM 生成、ASR 字幕、视频导出、计费预扣；管理端可运行时开关并审计，迁移 `0006_feature_switches` 后共 38 张逻辑表）。v1.2.0 已交付：全局 API 限流/防刷与缓存击穿/穿透/雪崩基础防护（IP + 租户 `api_rpm` 滑动窗口、TTL 抖动、singleflight、负缓存）、生产密钥校验、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储与 `post|put` 预签名上传（nginx 8090 S3 上传代理 + `scripts/init_storage.py`）、国内外主流大模型适配（OpenAI 兼容 / Anthropic Claude / Google Gemini 及 Provider 预设，管理端可配置接口地址与加密密钥并探测连通性），并新增架构/功能/请求周期/生命周期 SVG 图与项目功能/目录说明。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.3.2**：新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、健康检查、数据库迁移、对象存储初始化与默认模型种子）与安装教程，同步更新文档、OpenAPI 与静态站点；包含 v1.3.1 的 8 项平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`，38 张逻辑表）、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕 / 文字叠加（ASR `asr_mock`/`asr_openai`，迁移 `0005_video_export_captions`）、v1.2.x 的计费核心、全局 API 限流 / 防刷与缓存防护、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储（`post|put` 预签名上传与 nginx 8090 S3 上传代理）、国内外主流大模型适配与管理端配置，以及后端生产内核（认证 / 多租户、模型网关、项目 / 剧本 / 分镜、上传扫描、OpenAPI 与 CI 护栏）。静态官网源码与开发文档位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -50,7 +50,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 模式 | 用户 | 核心诉求 | 形态 |
 |---|---|---|---|
 | 快速创作 | C 端个人创作者 | 低门槛、快出片、便宜 | 向导式、模板化、一键生成、少量替换 |
-| 工作室生产 | MCN / 小工作室（P0 / MVP） | 批量、协作、资产复用、成本可控 | 分镜表、资产库、批量任务、审片队列、成本看板 |
+| 工作室生产 | MCN / 小工作室 | 批量、协作、资产复用、成本可控 | 分镜表、资产库、批量任务、审片队列、成本看板 |
 | 企业项目 | B 端制作团队 | 权限、审批、审计、私有化、SLA | 多级审批、审计导出、API、私有化、组织隔离 |
 
 ## 项目功能
@@ -61,13 +61,13 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 |---|---|---|
 | 账号与租户 | 注册/登录/邮箱验证/找回密码/改邮箱双验证、JWT 轮换与重用检测、会话管理、租户/成员/邀请、RBAC、Entitlements | ✅ 已交付 |
 | 项目与剧本 | 项目/成员/回收站、剧集与剧本导入、LLM 结构化（场景/角色/动作/对白）、人工确认生成场景 | ✅ 已交付 |
-| 分镜 | 场景/镜头 CRUD、`rev` 乐观锁、锁定、排序、复制、批量更新、对白行、按场景分镜生成与整集 fan-out、Preflight | ✅ 已交付（批注等随 R3） |
+| 分镜 | 场景/镜头 CRUD、`rev` 乐观锁、锁定、排序、复制、批量更新、对白行、按场景分镜生成与整集 fan-out、Preflight | ✅ 已交付 |
 | 模型网关 | Provider/Model/Route/Price 配置、加密凭据与 BYOK、参数合并与能力校验、transient fallback、直接扣费、模型目录与默认 seed、国内外主流大模型预设 | ✅ 已交付（真实图像/视频/语音供应商实现按商务接入） |
-| 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本/授权/绑定/派生随 A3–A8 |
-| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | 🟡 2026-12-26 增量已交付视频导出（20 平台预设/5 分辨率/7 比例/帧调整/文字烧录/AI 标识）与 ASR 语音字幕/文字叠加；镜头流水线仍按 G/R 任务推进 |
-| 计费与成本 | credits 直接扣费/可用额度已交付；`erik_credit_hold` 预扣、三级预算、告警与成本看板 | 🟡 部分交付（G1） |
-| 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台 FE 规划中） |
-| 运维与关停开关 | 8 项平台级业务关停开关（注册/租户创建/成员邀请/上传/LLM 生成/ASR 字幕/视频导出/计费预扣），管理端运行时开关、审计、租户状态查询 | ✅ 已交付（v1.3.1） |
+| 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本 / 授权 / 绑定 / 派生尚未提供 |
+| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | 🟡 已交付视频导出（20 平台预设 / 5 分辨率 / 7 比例 / 帧调整 / 文字烧录 / AI 标识）与 ASR 语音字幕 / 文字叠加；其余媒体生成与审片流程尚未提供 |
+| 计费与成本 | credits 直接扣费 / 可用额度、`erik_credit_hold` 预扣 / 结算 / 释放、三级预算、每日上限、告警与成本用量端点 | ✅ 已交付 |
+| 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台尚未包含在仓库中） |
+| 运维与关停开关 | 8 项平台级业务关停开关（注册/租户创建/成员邀请/上传/LLM 生成/ASR 字幕/视频导出/计费预扣），管理端运行时开关、审计、租户状态查询 | ✅ 已交付 |
 
 | 模式 | 用户 | 核心诉求 | 形态 |
 |---|---|---|---|
@@ -90,7 +90,7 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 
 镜头状态机：`draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`；失败回退到对应阶段（`failed_stage` / `last_error`），PATCH 已通过/已渲染镜头会回到 `storyboard_ready`，任务完成时若 `rev` 变化或已锁定则结果标记 `stale=true` 且不覆盖当前版本。任务生命周期：`queued → running → attempt(s) → succeeded/failed`，transient 错误最多 fallback 2 次，内容/参数错误不 fallback，成功按实际用量直接扣费并写 `erik_credit_ledger`。
 
-**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（视频导出/ASR 字幕已交付；多镜头分阶段合成规划）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（规划）· OpenTelemetry + Prometheus + Sentry（规划）。
+**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（视频导出 / ASR 字幕）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（前端工作台尚未包含在当前仓库）· OpenTelemetry + Prometheus + Sentry（未包含在当前仓库）。
 
 **模块化单体（`backend/app/modules/`）**：`auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`。
 
@@ -104,7 +104,7 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
-更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md) 与 [docs/deploy/docker.md](docs/deploy/docker.md)；开发规划与设计文档（总体规划、DDL、API、模型网关、架构评审、ADR、任务计划）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
+更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md) 与 [docs/deploy/docker.md](docs/deploy/docker.md)；更多设计资料（总体设计、DDL、API、模型网关、架构评审、ADR 等）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
 
 ## 项目结构
 
@@ -127,7 +127,7 @@ ai-short-drama/
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml（12 服务）+ test override + .env.example
 │   ├── nginx/                   # 媒体网关 secure_link + 8090 S3 上传代理（MinIO/oss 可切）
-│   └── scripts/                 # deploy.sh 等运维脚本
+│   └── scripts/                 # install.sh（一键安装）/ deploy.sh 等运维脚本
 ├── docs/
 │   ├── README.md                # 文档导航
 │   ├── features.md              # 功能文档
@@ -144,9 +144,23 @@ ai-short-drama/
 ### 环境要求
 
 - Docker Engine 24+ 与 Docker Compose v2（推荐部署方式）
-- 本地开发：Python 3.12+ 与 uv；前端（规划中）Node 20+ 与 pnpm
+- 本地开发：Python 3.12+ 与 uv
 - 端口：默认只对外发布 nginx `HTTP_PORT=8080`，数据服务仅在内部网络可达
 - 磁盘：建议 ≥ 10 GB；首次构建需访问 Debian 源与 PyPI（国内网络见「对象存储与构建加速」）
+
+### 一键安装（推荐）
+
+安装 Docker Engine 24+ 与 Docker Compose v2 后，一条命令完成：生成随机密钥的 `.env` → 构建并启动整套 Compose 服务 → 等待健康检查 → 数据库迁移 → 初始化对象存储桶 → 写入默认模型目录。
+
+```bash
+git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-drama && ./deploy/scripts/install.sh
+```
+
+- 首次运行生成 `deploy/compose/.env`（随机强密钥，权限 `600`，请勿提交）；完成后访问 `http://localhost:8080/healthz` 应返回 `ok`，接口前缀为 `http://localhost:8080/api/v1`。
+- 默认平台管理员邮箱为 `admin@example.com`，可用 `ADMIN_EMAIL=you@example.com ./deploy/scripts/install.sh` 覆盖；使用该邮箱通过 `POST /api/v1/auth/register` 注册账号后即可访问 `/api/v1/admin/*` 管理端接口。
+- 可选环境变量：`HTTP_PORT`（默认 `8080`）、`S3_PORT`（默认 `8090`）、`APP_ENV`（默认 `development`；生产环境设为 `production`）、`PYPI_INDEX_URL`（国内 PyPI 镜像）、`SKIP_BUILD=1`（跳过镜像构建）、`WAIT_TIMEOUT`（默认 `600` 秒）；`./deploy/scripts/install.sh --help` 查看全部说明。
+- 脚本幂等，可重复执行：复用已有 `.env`（缺少 `CREDENTIAL_ENC_KEY` 时自动补写），重新构建/启动并执行幂等迁移与种子脚本；也可用 `deploy/scripts/deploy.sh install` 调用。
+- 需要自定义全部环境变量时，使用下方「Docker 安装步骤」手动安装。
 
 ### Docker 安装步骤
 
@@ -172,9 +186,9 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env down -v      # 停止并删除数据卷（慎用）
 ```
 
-也可使用封装脚本：`deploy/scripts/deploy.sh up|ps|logs|down|build|site`。
+也可使用封装脚本：`deploy/scripts/deploy.sh install|up|ps|logs|down|build|site`。
 
-首次部署初始化数据库与默认模型目录（W1–W2 已落地）：
+首次部署初始化数据库与默认模型目录：
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
@@ -185,7 +199,6 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 ```bash
 cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # 规划中（v1.4 计划 FE1 起）
 ```
 
 ### 对象存储与构建加速
@@ -230,23 +243,23 @@ cd frontend && pnpm install && pnpm dev   # 规划中（v1.4 计划 FE1 起）
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
 | [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | 功能深拆：领域能力、API、数据模型、状态机、缺口与质量现状 |
-| [docs/development-plan.md](docs/development-plan.md) | v1.4–v1.6 详细开发任务规划：125 项任务、依赖/里程碑/分工/验收门禁与近期启动清单 |
-| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
+| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 静态官网源码 `site/` 与设计资料：DDL、API、模型网关、架构评审、ADR 等 |
 
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
-- **v1.2.1（2026-12-26）**：修复全部 P1 遗留缺陷（refresh 并发 CAS、跨租户登出、重置密码作废改邮箱 token、ConsoleMailer 邮件正文脱敏、租户 settings 字段级合并、邀请清理与发送失败补偿、项目软删级联/+回收站分页、剧本结构化幂等重放/失败清理/审核记录独立持久化、分镜锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match` 400、上传配额复核与拒绝回收/入队失败补偿/类型纠正扩展名、NO_PRICE 跳过/参数合并校验/unit 估费/structured_output 校验/base_url 白名单/探测元数据/消费幂等/attempt CAS/目录 N+1、审计 UPDATE·DELETE 权限收口、生产媒体签名密钥与 ClamAV 校验等）；新增迁移 `0003_fix_hardening` 与 `0004_prefix_erik`（全部数据库表统一 `erik_` 前缀，含 36 张逻辑表 + 2 个审计分区，ORM/原生 SQL/测试/文档同步）；落地 G1 计费核心（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费，新增 `/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage` 端点）；同步更新文档、静态站点与 `docs/openapi.json`。
+- **v1.3.2（2026-12-27）**：新增一键安装脚本 `deploy/scripts/install.sh`（首次运行生成随机密钥 `deploy/compose/.env`、构建并启动 14 服务 Compose 栈、等待 `api` / `nginx` 健康检查、执行 `alembic upgrade head`、`scripts/init_storage.py` 与 `scripts/seed_models.py`；支持 `HTTP_PORT`、`S3_PORT`、`ADMIN_EMAIL`、`APP_ENV`、`PYPI_INDEX_URL`、`SKIP_BUILD=1`、`WAIT_TIMEOUT`，幂等可重复执行）；README / 文档新增一键安装教程与说明；静态站点中英文安装页与版本日志同步更新；API 版本与服务版本同步为 1.3.2，无新增迁移、worker 或必填环境变量。
+- **v1.2.1（2026-12-26）**：修复全部遗留缺陷（refresh 并发 CAS、跨租户登出、重置密码作废改邮箱 token、ConsoleMailer 邮件正文脱敏、租户 settings 字段级合并、邀请清理与发送失败补偿、项目软删级联/+回收站分页、剧本结构化幂等重放/失败清理/审核记录独立持久化、分镜锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match` 400、上传配额复核与拒绝回收/入队失败补偿/类型纠正扩展名、NO_PRICE 跳过/参数合并校验/unit 估费/structured_output 校验/base_url 白名单/探测元数据/消费幂等/attempt CAS/目录 N+1、审计 UPDATE·DELETE 权限收口、生产媒体签名密钥与 ClamAV 校验等）；新增迁移 `0003_fix_hardening` 与 `0004_prefix_erik`（全部数据库表统一 `erik_` 前缀，含 36 张逻辑表 + 2 个审计分区，ORM/原生 SQL/测试/文档同步）；落地计费核心（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费，新增 `/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage` 端点）；同步更新文档、静态站点与 `docs/openapi.json`。
 - **v1.3.1（2026-12-26）**：新增平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`；`registration`、`tenant_creation`、`member_invite`、`file_upload`、`llm_generation`、`asr_captions`、`video_export`、`billing_hold`；`GET/PATCH /api/v1/admin/switches` 与 `GET /api/v1/system/switches`；关闭时返回 503 `FEATURE_DISABLED`）；覆盖注册、租户创建、成员邀请、上传预签名/完成、剧本结构化/分镜生成与 LLM worker、ASR 转写与字幕 worker、视频导出创建与渲染 worker、计费预扣；审核、审计、登录与只读接口不可关闭，租户冻结与 Provider/Model/Route `enabled` 保留；同步更新文档、静态站点与 `docs/openapi.json`。
-- **v1.3.0（2026-12-26）**：在 v1.2.1 修复、`erik_` 表前缀与 G1 计费核心基础上，新增迁移 `0005_video_export_captions`（`erik_video_text_overlay`、`asr` kind，37 表 / 29 RLS）；视频导出支持 20 个国内外平台预设、分辨率 1080p/2k/4k/5k/8k、比例 9:16/16:9/1:1/4:5/4:3/21:9/16:10、fps 1–120 与源帧区间裁剪、`cover/contain`、文字叠加烧录、AI 显式标识与隐式元数据、预签名下载（`/render/platforms`、`/render/presets`、`/episodes/{id}/exports`、`/render-jobs/{id}`、`/render-jobs/{id}/download`）；语音字幕支持视频上传 `purpose="video"`、`POST /episodes/{id}/captions/transcribe` 异步 ASR（`asr_mock`/`asr_openai`）、`/episodes/{id}/text-overlays` 手动/自动文字、`PATCH /text-overlays/{id}` 编辑与归一化位置拖拽；Compose 新增 `worker-audio` 与 `worker-render`（共 14 个服务）。
+- **v1.3.0（2026-12-26）**：在 v1.2.1 修复、`erik_` 表前缀与计费核心基础上，新增迁移 `0005_video_export_captions`（`erik_video_text_overlay`、`asr` kind，37 表 / 29 RLS）；视频导出支持 20 个国内外平台预设、分辨率 1080p/2k/4k/5k/8k、比例 9:16/16:9/1:1/4:5/4:3/21:9/16:10、fps 1–120 与源帧区间裁剪、`cover/contain`、文字叠加烧录、AI 显式标识与隐式元数据、预签名下载（`/render/platforms`、`/render/presets`、`/episodes/{id}/exports`、`/render-jobs/{id}`、`/render-jobs/{id}/download`）；语音字幕支持视频上传 `purpose="video"`、`POST /episodes/{id}/captions/transcribe` 异步 ASR（`asr_mock`/`asr_openai`）、`/episodes/{id}/text-overlays` 手动/自动文字、`PATCH /text-overlays/{id}` 编辑与归一化位置拖拽；Compose 新增 `worker-audio` 与 `worker-render`（共 14 个服务）。
 - **v1.2.0（2026-12-26）**：安全与稳定性加固（全局 API 限流 IP + 租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、审计 meta 与 XFF/错误 request_id 修复）；MinIO / erikwang2013/oss 双对象存储与 `S3_PRESIGN_MODE=post|put`、nginx 8090 S3 上传代理、`scripts/init_storage.py`；新增 Anthropic Claude / Google Gemini 适配器与国内外主流大模型 Provider 预设、管理端配置接口地址与加密密钥及连通性探测（存储已保存平台密钥）；新增架构设计/功能设计/请求周期/生命周期中英 SVG 图并更新 README 项目功能与项目目录；同步更新文档、静态站点与 `docs/openapi.json`。
-- **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
+- **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
 - **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。
 - **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
 - **v1.0.12（2026-12-25）**：README 增加详细的安装与使用说明（中英文）。
 - **v1.0.5（2026-12-25）**：增加独立英文版 README（`README.en.md`）与中英文互链。
 - **v1.0.4（2026-12-25）**：README 项目宠物改为横向排列（64px 小尺寸资源）。
-- **v1.0.3（2026-12-25）**：主分支清理开发任务与规划文档（移至 `dev` 分支），README 与站点副本同步。
+- **v1.0.3（2026-12-25）**：主分支移除开发设计文档并移至 `dev` 分支，README 与站点副本同步。
 - **v1.0.2（2026-12-25）**：增加 Apache-2.0 开源协议（LICENSE、README、官网许可信息）。
 - **v1.0.1（2026-12-25）**：README 项目宠物多形态移至文末。
 - **v1.0.0（2026-12-25）**：初始版本（产品方案、静态官网、Docker 部署、项目宠物、README、后端脚手架）。
@@ -257,7 +270,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（v1.4 计划 FE1 起）
 
 ![小剧灵·挥手](assets/pet/readme/pet-wave.svg) ![小剧灵·待机](assets/pet/readme/pet-idle.svg) ![小剧灵·思考](assets/pet/readme/pet-think.svg) ![小剧灵·写码](assets/pet/readme/pet-code.svg) ![小剧灵·奔跑](assets/pet/readme/pet-run.svg) ![小剧灵·庆祝](assets/pet/readme/pet-celebrate.svg) ![小剧灵·睡觉](assets/pet/readme/pet-sleep.svg)
 
-挥手（README 顶部 / 官网首页）· 待机（页面点缀）· 思考（功能迭代）· 写码（安装文档）· 奔跑（官网返回顶部，无文字）· 庆祝（里程碑 / 发布）· 睡觉（404 页面）
+挥手（README 顶部 / 官网首页）· 待机（页面点缀）· 思考（项目介绍）· 写码（安装文档）· 奔跑（官网返回顶部，无文字）· 庆祝（版本发布）· 睡觉（404 页面）
 
 ## 开源协议
 

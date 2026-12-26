@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-26，v1.3.1）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕/文字叠加（ASR 适配器与转写任务、`erik_video_text_overlay` 拖拽/编辑）；v1.3.1 新增 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS），管理端可运行时关闭/恢复；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余任务（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（125 项任务，约 295.0 人日；主线 102 项/约 238.5 人日 + 23 项 P2 backlog；候选池冻结）实施。
+> 当前状态（2026-12-27，v1.3.2）：新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、等待健康检查、执行数据库迁移、对象存储初始化与默认模型种子），同步更新文档、OpenAPI 与静态站点；v1.3.1 交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS）与 90 条 OpenAPI 路径；v1.3.0 交付视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕 / 文字叠加；v1.2.x 完成缺陷修复、`erik_` 表前缀、计费核心、全局 API 限流与缓存防护、MinIO / `erikwang2013/oss` 双对象存储、国内外主流大模型适配与管理端配置；静态官网（dev 分支，中英文 12 页，聚焦已发布能力与版本记录）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可与 Cinetic 发布影片已交付；其余任务按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（125 项任务，约 295.0 人日；主线 102 项 / 约 238.5 人日 + 23 项 P2 backlog；候选池冻结）实施。
 
 ## 怎么读
 
@@ -9,7 +9,7 @@
 2. [features.md](features.md) — 功能文档：功能地图、三种模式、角色权限、端到端流程、状态机、计费与合规、验收指标
 3. [architecture.md](architecture.md) — 架构与技术文档：系统架构、模块、领域模型、异步任务、模型网关、媒体链路、数据/安全、部署、技术选型、扩容阈值
 4. [deploy/docker.md](deploy/docker.md) — Docker 部署与使用说明（含 MinIO / `erikwang2013/oss` 切换、大模型管理端配置、备份、排障）
-5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.1 现状）与 v1.4–v1.6 详细开发任务规划（125 项）
+5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.2 现状）与 v1.4–v1.6 详细开发任务规划（125 项）
 6. [media/cinetic/README.md](media/cinetic/README.md) — 发布影片：21.5s 发布片、分镜、源码、原创配乐与重建说明
 7. [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs) — 总体规划、DDL、API、Celery 任务、模型网关、模式配置、架构评审、ADR 与任务计划
 
@@ -31,13 +31,14 @@
 | 模型网关（dev） | [model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
 | 架构评审 / 决策（dev） | [architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)、[adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr) | 两轮架构评审、就绪清单（PoC/阈值/CI 护栏）、ADR-0001..0006 |
 | 开发任务（dev） | [superpowers/plans/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans) | 历史 67 项基线计划（W1–W10）；当前剩余任务见 [development-plan.md](development-plan.md) |
-| 静态官网（dev） | [site/README.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/site/README.md) | 中英文官网（14 页、独立语言图片、three.js、搜索、灯箱、404、SEO），仅 dev 分支 |
+| 静态官网（dev） | [site/README.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/site/README.md) | 中英文官网（12 页、独立语言图片、three.js、搜索、灯箱、404、SEO，聚焦已发布能力与版本记录），仅 dev 分支 |
 | 图片素材 | [assets/](assets/)、[../assets/pet/](../assets/pet/) | 中英文章节图：架构设计、功能设计、请求周期、生命周期、流水线、模型网关；项目宠物「小剧灵」7 形态 |
 
-## 当前交付状态（2026-12-26，v1.3.1）
+## 当前交付状态（2026-12-27，v1.3.2）
 
 | 交付项 | 状态 |
 |---|---|
+| **v1.3.2 一键安装**（`deploy/scripts/install.sh` 生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、等待 `api`/`nginx` 健康检查、执行迁移 / 存储初始化 / 模型种子；`deploy/scripts/deploy.sh install` 别名；README、docs 与静态站点教程同步） | ✅ 已交付 |
 | 规划与评审（4 轮 PM + 2 轮架构 + 模型网关 + 范围冻结 + 67 任务拆解） | ✅ 完成（文档在 dev 分支） |
 | 基础底座 F1–F12（脚手架、Compose 栈、PG18/PgBouncer/RLS PoC、nginx 媒体网关 PoC、Celery/RabbitMQ PoC、Alembic 基线 + 36 表 ORM + RLS、认证/会话/JWT/限流、邮箱验证/找回/改邮箱、租户/成员/RBAC/Entitlements、API 约定/安全头/真实 IP、审计与软删、CI 架构护栏） | ✅ 已交付 |
 | 模型网关 M1–M6（ProviderAdapter 协议/注册表/Mock/SSRF 安全 HTTP、Provider/Model/Price 后台 CRUD、加密凭据与 BYOK、路由解析/参数合并/预览、任务/attempt 原语与 `call_text` fallback/直接扣费、模型目录 API/默认 seed/适配器占位） | ✅ 已交付 |
@@ -53,8 +54,8 @@
 | **语音字幕与文字叠加增量**（2026-12-26：`/episodes/{id}/text-overlays` CRUD、`PATCH /text-overlays/{id}` 编辑与拖动位置；`POST /episodes/{id}/captions/transcribe` 异步 ASR；`asr_mock`/`asr_openai` 适配器与默认 seed；`worker-audio` ffmpeg 抽音频 + 任务/attempt；字幕任务查询） | ✅ 已交付 |
 | **v1.3.1 业务关停开关**（迁移 `0006_feature_switches` 新增 `erik_feature_switch`（全局配置，无 RLS，`app_rls` 仅 SELECT）；8 项开关：`registration`/`tenant_creation`/`member_invite`/`file_upload`/`llm_generation`/`asr_captions`/`video_export`/`billing_hold`；`GET/PATCH /admin/switches`、`GET /system/switches`；关闭返回 503 `FEATURE_DISABLED`；覆盖 API 与目录/worker 路径并写审计） | ✅ 已交付 |
 | 剩余任务（A3–A12 资产/大文件/批量/搜索/导入迁移；G2–G12 生成/计费/回调；R1–R15 审片/多镜头渲染/通知/视觉一致性/多候选/时间线/协作/通知渠道/实时协作；O1–O15 运营/运维/数据治理/告警/模板/客户成功/试点运营/审批流；FE1–FE11 前端；S1–S11 安全/服务账号/AI 合规/SSO与数据驻留；L1–L8 适配器/真实审核/模型评估/生命周期；T1–T9 基础设施/HA/媒体分发/公平调度/BI；Px1–Px13 文档/前端基座/分析/设计系统/法务/多语言/白标/开发者门户；D1–D9 债务/幂等 outbox/渐进发布/质量与发布工程；B1–B5 商业化/商业运营/财务自动化；X1–X3 Walking Skeleton/Iter0 治理/客户验证与成本定价） | ⏳ 按 [development-plan.md](development-plan.md)（v1.4–v1.6，125 项任务）实施 |
-| Docker 部署（`backend/Dockerfile`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
-| 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.3.1） |
+| Docker 部署（`backend/Dockerfile`、`deploy/scripts/install.sh`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
+| 静态官网（中英文 12 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.3.2，聚焦已发布能力与版本记录） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
 | 发布影片（Cinetic Studio 方案 A：21.5s 1080p30 原创合成配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 | OpenAPI 快照与文档同步（`docs/openapi.json`、架构/功能/部署文档、README 中英文） | ✅ 已交付 |
