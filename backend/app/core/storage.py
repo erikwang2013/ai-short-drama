@@ -106,6 +106,27 @@ class Storage:
             MetadataDirective="REPLACE",
         )
 
+    def presign_get(self, key: str, expires_s: int = PRESIGN_TTL_S) -> str:
+        """Presigned GET against the public origin for a private object key."""
+        if not self.bucket or not key:
+            raise RuntimeError("S3 bucket/key not configured for download")
+        return cast(
+            str,
+            self._public_client.generate_presigned_url(
+                "get_object",
+                Params={"Bucket": self.bucket, "Key": key},
+                ExpiresIn=expires_s,
+            ),
+        )
+
+    def download_file(self, key: str, path: str) -> None:
+        self._client.download_file(self.bucket, key, path)
+
+    def upload_file(self, key: str, path: str, content_type: str) -> None:
+        self._client.upload_file(
+            path, self.bucket, key, ExtraArgs={"ContentType": content_type}
+        )
+
     def presign_post(self, key: str, content_type: str, max_size: int) -> dict[str, Any]:
         """Presigned POST against the public origin; key is fixed, size bounded."""
         # boto3 signs Content-Type and key (from Key=) into the policy automatically.
