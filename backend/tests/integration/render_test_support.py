@@ -260,3 +260,22 @@ def storage_used(app_db: ModuleType, tenant_id: str) -> int:
         t=tenant_id,
     )
     return int(value[0].used) if value else 0
+
+
+JOB_KEYS = {
+    "id",
+    "episode_id",
+    "status",
+    "params",
+    "output_url",
+    "error",
+    "duration_ms",
+    "render_meta",
+    "created_at",
+    "started_at",
+    "finished_at",
+}
+
+
+def video_bytes(tmp_path: Path, **kwargs: Any) -> bytes:
+    return make_video(tmp_path, **kwargs).read_bytes()
