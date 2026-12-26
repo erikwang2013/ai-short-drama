@@ -40,3 +40,9 @@ def redis_db15() -> Iterator[Redis]:
         yield client
     finally:
         client.close()
+
+
+@pytest.fixture()
+def project_client(route_client: TestClient) -> TestClient:
+    # Projects share the route_client env, Redis key scope and @example.test cleanup.
+    return route_client

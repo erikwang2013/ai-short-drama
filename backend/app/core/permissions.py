@@ -83,14 +83,17 @@ def get_tenant_id(membership: _Membership = Depends(_load_membership)) -> uuid.U
     return membership.tenant_id
 
 
-def _project_roles(request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -> set[str]:
-    raw = request.path_params.get("project_id")
+def _project_roles(
+    request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID, param: str
+) -> tuple[bool, uuid.UUID | None, set[str]]:
+    """Return (scoped, project_id, roles) for the path param named `param`."""
+    raw = request.path_params.get(param)
     if raw is None:
-        return set()
+        return False, None, set()
     try:
         project_id = uuid.UUID(str(raw))
     except ValueError:
-        return set()
+        return True, None, set()
     from sqlalchemy import select
 
     from app.core.db import with_tenant
@@ -103,7 +106,23 @@ def _project_roles(request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID) -
                 ProjectMember.user_id == user_id,
             )
         ).all()
-    return set(roles)
+    return True, project_id, set(roles)
+
+
+def _project_exists(tenant_id: uuid.UUID, project_id: uuid.UUID) -> bool:
+    """Tenant-scoped existence check (soft-deleted rows count as existing)."""
+    from sqlalchemy import select
+
+    from app.core.db import with_tenant
+    from app.modules.v1.project.models import Project
+
+    with with_tenant(tenant_id) as session:
+        found = session.scalar(
+            select(Project.id).where(
+                Project.id == project_id, Project.tenant_id == tenant_id
+            )
+        )
+    return found is not None
 
 
 def require_platform_admin(claims: UserClaims = Depends(get_current_user)) -> UserClaims:
@@ -125,18 +144,31 @@ def require_platform_admin(claims: UserClaims = Depends(get_current_user)) -> Us
     return claims
 
 
-def require_permission(action: str) -> Callable[..., TenantContext]:
-    """Dependency factory: 403 FORBIDDEN unless the matrix allows the action."""
+def require_permission(
+    action: str, *, project_param: str | None = None
+) -> Callable[..., TenantContext]:
+    """Dependency factory: 403 FORBIDDEN unless the matrix allows the action.
+
+    Project-level roles are looked up by `project_param` (default `project_id`).
+    When the caller lacks the action but the referenced project is missing or
+    belongs to another tenant, respond 404 NOT_FOUND instead of 403.
+    """
 
     def dependency(
         request: Request,
         membership: _Membership = Depends(_load_membership),
         claims: UserClaims = Depends(get_current_user),
     ) -> TenantContext:
-        project_roles = _project_roles(request, membership.tenant_id, membership.user_id)
+        scoped, project_id, project_roles = _project_roles(
+            request, membership.tenant_id, membership.user_id, project_param or "project_id"
+        )
         if not has_permission(
             action, tenant_role=membership.role, project_roles=project_roles
         ):
+            if scoped and (
+                project_id is None or not _project_exists(membership.tenant_id, project_id)
+            ):
+                raise AppError("NOT_FOUND", "Project not found", 404)
             raise AppError("FORBIDDEN", "Forbidden", 403)
         return TenantContext(
             user_id=membership.user_id,
