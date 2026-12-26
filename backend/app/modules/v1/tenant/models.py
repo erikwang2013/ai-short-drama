@@ -130,5 +130,5 @@ class QuotaUsage(Base):
     )
     metric: Mapped[str] = mapped_column(Text, primary_key=True)
     period_start: Mapped[date] = mapped_column(Date, primary_key=True)
-    used: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, server_default=text("0"))
-    limit_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    used: Mapped[Decimal] = mapped_column(Numeric(20, 2), nullable=False, server_default=text("0"))
+    limit_value: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
