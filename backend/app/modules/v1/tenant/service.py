@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Any
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -128,6 +128,20 @@ def get_current_tenant(tenant_id: uuid.UUID) -> TenantOut:
     return _tenant_out(tenant, ent)
 
 
+def _merge_settings(
+    current: dict[str, Any], patch: dict[str, Any]
+) -> dict[str, Any]:
+    """Field-level merge: omitted sections/keys keep their stored overrides."""
+    merged = dict(current)
+    for key, value in patch.items():
+        existing = merged.get(key)
+        if isinstance(existing, dict) and isinstance(value, dict):
+            merged[key] = {**existing, **value}
+        else:
+            merged[key] = value
+    return merged
+
+
 def update_current_tenant(
     tenant_id: uuid.UUID,
     actor_id: uuid.UUID,
@@ -140,7 +154,11 @@ def update_current_tenant(
     changed: list[str] = []
     ent: Entitlements | None = None
     with with_tenant(tenant_id) as session:
-        tenant = session.get(Tenant, tenant_id)
+        # Row lock serializes concurrent settings updates so the merge reads the
+        # latest committed overrides.
+        tenant = session.scalar(
+            select(Tenant).where(Tenant.id == tenant_id).with_for_update()
+        )
         if tenant is None:
             raise AppError("NOT_FOUND", "Tenant not found", 404)
         if name is not None:
@@ -148,10 +166,11 @@ def update_current_tenant(
             changed.append("name")
         if settings is not None:
             # Validate before persisting so a bad override never reaches the row.
+            merged = _merge_settings(tenant.settings or {}, settings)
             ent = build_entitlements(
-                _plan_or_404(session, tenant.plan_code), tenant.type, settings
+                _plan_or_404(session, tenant.plan_code), tenant.type, merged
             )
-            tenant.settings = settings
+            tenant.settings = merged
             changed.append("settings")
         tenant.updated_at = _now()
         audit(
@@ -202,6 +221,18 @@ def _render_invite_email(tenant_name: str, role: str, token: str) -> tuple[str, 
     return f"Invite to {tenant_name}", html
 
 
+def _delete_pending_invites(
+    session: Session, tenant_id: uuid.UUID, email: str
+) -> None:
+    session.execute(
+        delete(TenantInvite).where(
+            TenantInvite.tenant_id == tenant_id,
+            func.lower(TenantInvite.email) == email.strip().lower(),
+            TenantInvite.accepted_at.is_(None),
+        )
+    )
+
+
 def invite_member(
     tenant_id: uuid.UUID, actor_id: uuid.UUID, email: str, role: str
 ) -> MemberInviteOut:
@@ -211,6 +242,7 @@ def invite_member(
         INVITE_RATE_WINDOW_S,
         "Too many invitations",
     )
+    email = email.strip().lower()
     now = _now()
     raw_token = secrets.token_urlsafe(32)
     expires_at = now + timedelta(seconds=INVITE_TTL_S)
@@ -223,6 +255,9 @@ def invite_member(
             TenantMember, (tenant_id, existing_user_id)
         ) is not None:
             raise AppError("ALREADY_MEMBER", "User is already a member", 409)
+        # Supersede any earlier pending invite for this email in this tenant so
+        # only one token stays acceptable.
+        _delete_pending_invites(session, tenant_id, email)
         invite = TenantInvite(
             tenant_id=tenant_id,
             email=email,
@@ -245,7 +280,14 @@ def invite_member(
         invite_id = invite.id
         tenant_name = tenant.name
     subject, html = _render_invite_email(tenant_name, role, raw_token)
-    get_mailer().send(email, subject, html)
+    try:
+        get_mailer().send(email, subject, html)
+    except Exception as exc:
+        # Compensate the committed invite so a failed send leaves no live token
+        # and a retry mints a fresh usable invite.
+        with with_tenant(tenant_id) as session:
+            session.execute(delete(TenantInvite).where(TenantInvite.id == invite_id))
+        raise AppError("EMAIL_SEND_FAILED", "Failed to send invitation email", 502) from exc
     return MemberInviteOut(id=invite_id, email=email, role=role, expires_at=expires_at)
 
 
@@ -411,7 +453,8 @@ def remove_member(
         target = session.get(TenantMember, (tenant_id, target_user_id))
         if target is None:
             raise AppError("NOT_FOUND", "Member not found", 404)
-        if session.get(AppUser, target_user_id) is None:
+        target_user = session.get(AppUser, target_user_id)
+        if target_user is None:
             raise AppError("NOT_FOUND", "Member not found", 404)
         old_role = target.role
         if old_role == "owner":
@@ -419,6 +462,7 @@ def remove_member(
                 raise AppError("FORBIDDEN", "Only an owner can remove an owner", 403)
             if _owner_count(session, tenant_id) <= 1:
                 raise AppError("LAST_OWNER", "Cannot remove or demote the last owner", 409)
+        _delete_pending_invites(session, tenant_id, target_user.email)
         session.delete(target)
         _revoke_user_sessions(session, target_user_id, now)
         audit(

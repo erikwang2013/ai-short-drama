@@ -917,13 +917,14 @@ def test_tenant_lifecycle_entitlements_and_plan_list(
         assert email not in str(audit_row.meta)
         assert PASSWORD not in str(audit_row.meta)
 
-    cleared = client.patch(
+    # Settings patches merge field-by-field: an empty patch preserves overrides.
+    preserved = client.patch(
         "/api/v1/tenants/current", json={"settings": {}}, headers=team_headers
     )
-    assert cleared.status_code == 200
-    assert cleared.json()["limits"]["seats"] == 10
-    assert cleared.json()["features"]["quick_mode"] is False
-    assert cleared.json()["flow"]["auto_advance"] is False
+    assert preserved.status_code == 200
+    assert preserved.json()["limits"]["seats"] == 20
+    assert preserved.json()["features"]["quick_mode"] is True
+    assert preserved.json()["flow"]["auto_advance"] is True
 
 
 def test_invite_create_and_accept_are_rate_limited(
