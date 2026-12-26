@@ -178,7 +178,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 # 4. 查看状态与健康检查
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
-curl http://localhost:8080/healthz     # 期望返回 {"status":"ok"}
+curl http://localhost:8080/healthz     # 期望返回 ok
 
 # 5. 常用操作
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env logs -f api   # 查看日志

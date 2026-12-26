@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-27，v1.3.2）**：v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
+> **当前状态（2026-12-27，v1.3.2）**：v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 
@@ -75,7 +75,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 
 **健康检查端点**：
 
-- `http://localhost:8080/healthz`：当前由 nginx 占位配置直接返回 `ok`；媒体网关落地后 nginx 将按路由代理到 `api`。
+- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
 - API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/healthz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。容器内置 `HEALTHCHECK` 与 compose healthcheck 都会探测该地址。
 - 本地测试需要从宿主机直连数据服务时，叠加 `deploy/compose/docker-compose.test.yml`（端口只绑定 `127.0.0.1:`）：
 
@@ -99,13 +99,13 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `rabbitmq` | `rabbitmq:4-management` | Celery broker（AMQP 5672） | 仅 `data` | `rabbitmq-diagnostics ping` |
 | `redis` | `redis:7-alpine` | 缓存 / 事件总线 / 限流（AOF 持久化） | 仅 `data` | `redis-cli ping` |
 | `minio` | `minio/minio:RELEASE.2025-04-22T22-12-26Z` | 默认 S3 兼容对象存储（9000 API / 9001 控制台） | 仅 `data` | `mc ready` / `curl` / `wget` 依次回退探测 `/minio/health/live` |
-| `clamav` | `clamav/clamav:1.4_base` | 上传扫描病毒引擎（`upload.scan` 通过 clamd TCP 3310 调用） | 仅 `data` | `clamdcheck` |
+| `clamav` | `clamav/clamav:1.4_base` | 上传扫描病毒引擎（`upload.scan` 通过 clamd TCP 3310 调用；首次启动经 `app` 网络访问 freshclam 更新病毒库） | `app` + `data` | `clamdcheck` |
 | `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | `HEALTHCHECK` + compose 探测 `/healthz` |
 | `worker-orch` | 同上 | Celery worker（`-Q orchestration`），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `beat` | 同上 | Celery beat 定时调度（单实例），非 root `1000:1000` | `app` + `data` | 检查 `/tmp/celerybeat.pid` 存活 |
-| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /healthz` |
+| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /healthz` |
 
 说明：
 
