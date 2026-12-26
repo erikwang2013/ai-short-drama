@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class _Request(BaseModel):
@@ -120,3 +120,35 @@ class BatchUpdateItem(_Request):
 
 class BatchUpdateRequest(_Request):
     items: list[BatchUpdateItem] = Field(min_length=1)
+
+
+class DialogueItem(_Request):
+    order_no: int | None = Field(default=None, ge=1)
+    character_id: uuid.UUID | None = None
+    voice_id: str | None = Field(default=None, max_length=200)
+    text: str = Field(min_length=1, max_length=10000)
+    emotion: str | None = Field(default=None, max_length=200)
+
+    @field_validator("text")
+    @classmethod
+    def _text_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("text must not be blank")
+        return value
+
+
+class DialoguesReplaceRequest(_Request):
+    items: list[DialogueItem]
+
+
+class DialogueOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    shot_id: uuid.UUID
+    order_no: int
+    character_id: uuid.UUID | None
+    voice_id: str | None
+    text: str
+    emotion: str | None
+    created_at: datetime

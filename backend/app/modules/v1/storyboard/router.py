@@ -1,4 +1,4 @@
-"""Scene/shot endpoints: CRUD, lock, reorder, duplicate, batch update (/api/v1)."""
+"""Scene/shot endpoints: CRUD, lock, reorder, duplicate, batch, dialogues (/api/v1)."""
 
 import uuid
 from collections.abc import Callable
@@ -174,6 +174,35 @@ def get_shot(
 
     with with_tenant(tenant_id) as session:
         return schemas.ShotOut.model_validate(service.get_shot(session, tenant_id, id))
+
+
+@router.get("/shots/{id}/dialogues", response_model=list[schemas.DialogueOut])
+def list_dialogues(
+    id: uuid.UUID, tenant_id: uuid.UUID = Depends(get_tenant_id)
+) -> list[schemas.DialogueOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import dialogue_service
+
+    with with_tenant(tenant_id) as session:
+        items = dialogue_service.list_dialogues(session, tenant_id, id)
+        return [schemas.DialogueOut.model_validate(item) for item in items]
+
+
+@router.put("/shots/{id}/dialogues", response_model=list[schemas.DialogueOut])
+def replace_dialogues(
+    id: uuid.UUID,
+    payload: schemas.DialoguesReplaceRequest,
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> list[schemas.DialogueOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import dialogue_service
+
+    items = [item.model_dump() for item in payload.items]
+    with with_tenant(ctx.tenant_id) as session:
+        rows = dialogue_service.replace_dialogues(
+            session, ctx.tenant_id, id, items, ctx.user_id
+        )
+        return [schemas.DialogueOut.model_validate(row) for row in rows]
 
 
 @router.patch("/shots/{id}", response_model=schemas.ShotOut)
