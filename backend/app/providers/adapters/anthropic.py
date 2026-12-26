@@ -37,6 +37,7 @@ def _api_base(base_url: str) -> str:
 
 
 class AnthropicAdapter(_MockAdapter):
+    is_mock = False
     supported_kinds = {"llm"}
 
     def _headers(self) -> dict[str, str]:

@@ -27,6 +27,7 @@ from route_test_support import (
 )
 from sqlalchemy import text
 
+import app.modules.v1.generation.route_cache as route_cache
 import app.modules.v1.generation.route_resolver as route_resolver
 from app.core.errors import AppError
 
@@ -277,7 +278,7 @@ def test_route_cache_hit_invalidation_isolation_and_fail_open(
     def _boom() -> Any:
         raise RedisError("redis down")
 
-    monkeypatch.setattr(route_resolver, "_redis", _boom)
+    monkeypatch.setattr(route_cache, "_redis", _boom)
     fallback = _resolve(other, kind, purpose, {})
     assert [str(c.provider_model_id) for c in fallback] == [m1["id"]]
     route_resolver.invalidate_route_cache(None)
@@ -292,7 +293,7 @@ def test_empty_route_chain_negative_cached_and_versioned(
     headers, admin = _admin(route_client)
     tenant = _admin_tenant_id(app_db, admin["id"])
     kind, purpose = "llm", f"empty_{uuid.uuid4().hex[:8]}"
-    real_loader = route_resolver._load_chain_rows
+    real_loader = route_cache._load_chain_rows
     calls = 0
 
     def _spy(session: Any, tid: Any, k: str, p: str) -> Any:
@@ -305,7 +306,7 @@ def test_empty_route_chain_negative_cached_and_versioned(
             _resolve(tenant, kind, purpose, {})
         assert exc_info.value.code == "NO_ROUTE"
 
-    monkeypatch.setattr(route_resolver, "_load_chain_rows", _spy)
+    monkeypatch.setattr(route_cache, "_load_chain_rows", _spy)
     _no_route()
     cache_key = f"routes:{tenant}:{kind}:{purpose}"
     assert redis_db15.exists(cache_key)

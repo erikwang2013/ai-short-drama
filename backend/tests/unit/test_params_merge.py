@@ -63,11 +63,22 @@ def test_absent_schema_allows_arbitrary_request_params() -> None:
 
 
 def test_empty_object_schema_allows_no_request_params() -> None:
-    assert merge_params({"k": 1}, {}, {}, {"type": "object"}) == {"k": 1}
+    schema = {"type": "object"}
+    assert merge_params({}, {}, {}, schema) == {}
     with pytest.raises(AppError) as exc_info:
-        merge_params({}, {}, {"size": "16:9"}, {"type": "object"})
+        merge_params({}, {}, {"size": "16:9"}, schema)
     assert exc_info.value.code == "INVALID_PARAMS"
     assert exc_info.value.status_code == 422
+    assert (exc_info.value.details or {}).get("source") is None
+    for defaults, route_params in (({"k": 1}, {}), ({}, {"k": 1})):
+        with pytest.raises(AppError) as candidate_exc:
+            merge_params(defaults, route_params, {}, schema)
+        assert candidate_exc.value.code == "INVALID_PARAMS"
+        assert candidate_exc.value.status_code == 422
+        assert candidate_exc.value.details == {
+            "source": "candidate",
+            "errors": candidate_exc.value.details["errors"],
+        }
 
 
 @pytest.mark.parametrize(

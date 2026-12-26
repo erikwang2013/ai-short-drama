@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -99,24 +100,38 @@ def consume_direct(
     if _credits(balance - _held_total(session, tenant_uuid)) < charge:
         raise AppError("INSUFFICIENT_CREDITS", "Insufficient credits", 402)
     new_balance = _credits(balance - charge)
-    session.execute(
-        text(
-            "UPDATE billing_account SET credit_balance = :balance, updated_at = :now "
-            "WHERE tenant_id = :tid"
-        ),
-        {"balance": new_balance, "now": _now(), "tid": tenant_uuid},
-    )
-    ledger = CreditLedger(
-        tenant_id=tenant_uuid,
-        project_id=project_id,
-        episode_id=episode_id,
-        shot_id=shot_id,
-        task_id=task_uuid,
-        kind="consume",
-        amount=-charge,
-        balance_after=new_balance,
-        note=f"provider_cost={_amount(amount)}",
-    )
-    session.add(ledger)
-    session.flush()
+    try:
+        with session.begin_nested():
+            session.execute(
+                text(
+                    "UPDATE billing_account SET credit_balance = :balance, updated_at = :now "
+                    "WHERE tenant_id = :tid"
+                ),
+                {"balance": new_balance, "now": _now(), "tid": tenant_uuid},
+            )
+            ledger = CreditLedger(
+                tenant_id=tenant_uuid,
+                project_id=project_id,
+                episode_id=episode_id,
+                shot_id=shot_id,
+                task_id=task_uuid,
+                kind="consume",
+                amount=-charge,
+                balance_after=new_balance,
+                note=f"provider_cost={_amount(amount)}",
+            )
+            session.add(ledger)
+            session.flush()
+    except IntegrityError:
+        # A concurrent caller inserted the unique consume row first; our savepoint
+        # rolled back the balance update, so return the winner's ledger row.
+        existing = session.scalar(
+            select(CreditLedger).where(
+                CreditLedger.task_id == task_uuid,
+                CreditLedger.kind == "consume",
+            )
+        )
+        if existing is not None:
+            return existing
+        raise
     return ledger

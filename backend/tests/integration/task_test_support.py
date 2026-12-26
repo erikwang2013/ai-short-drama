@@ -87,6 +87,7 @@ def seed_task_fixture(
     balance: str = "1000.00",
     purpose: str = "script_structure",
     fallback: bool = False,
+    unit: str = "request",
     unit_price: str = "1.5",
     credit_rate: str = "10",
 ) -> dict[str, Any]:
@@ -176,7 +177,7 @@ def seed_task_fixture(
             session.add(
                 ModelPrice(
                     provider_model_id=model.id,
-                    unit="request",
+                    unit=unit,
                     unit_price=Decimal(unit_price if idx == 0 else "0.5"),
                     credit_rate=Decimal(credit_rate),
                     currency="CNY",

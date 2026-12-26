@@ -41,6 +41,7 @@ TASK_KINDS = frozenset(
     }
 )
 _ATTEMPT_STATUSES = frozenset({"running", "succeeded", "failed", "canceled"})
+_ATTEMPT_FINAL_STATUSES = _ATTEMPT_STATUSES - {"running"}
 _IDEM_CONFLICT = "Idempotency key reused with a different payload"
 _TASK_ACTIVE = "An active task already exists for this shot and kind"
 _CENT = Decimal("0.01")
@@ -78,6 +79,7 @@ def _candidate_snapshot(candidate: RouteCandidate) -> dict[str, Any]:
         "unit_price": str(candidate.unit_price),
         "credit_rate": str(candidate.credit_rate),
         "currency": candidate.currency,
+        "unit": candidate.unit,
     }
 
 
@@ -268,20 +270,34 @@ def finish_attempt(
     raw_key: str | None = None,
     provider_job_id: str | None = None,
 ) -> GenerationAttempt:
-    if status not in _ATTEMPT_STATUSES:
+    """CAS-transition a running attempt to a final status; concurrent callers conflict."""
+    if status not in _ATTEMPT_FINAL_STATUSES:
         raise AppError("INVALID_STATUS", f"Invalid attempt status: {status}", 422)
-    attempt.status = status
-    attempt.cost_amount = _amount(cost_amount)
-    attempt.cost_credits = _credits(cost_credits)
-    attempt.duration_ms = duration_ms
-    attempt.error_code = error_code
-    attempt.error = error
+    values: dict[str, Any] = {
+        "status": status,
+        "cost_amount": _amount(cost_amount),
+        "cost_credits": _credits(cost_credits),
+        "duration_ms": duration_ms,
+        "error_code": error_code,
+        "error": error,
+        "finished_at": _now(),
+    }
     if raw_key is not None:
-        attempt.provider_raw_key = raw_key
+        values["provider_raw_key"] = raw_key
     if provider_job_id is not None:
-        attempt.provider_job_id = provider_job_id
-    attempt.finished_at = _now()
-    session.flush()
+        values["provider_job_id"] = provider_job_id
+    updated_id = session.execute(
+        update(GenerationAttempt)
+        .where(
+            GenerationAttempt.id == attempt.id,
+            GenerationAttempt.status == "running",
+        )
+        .values(**values)
+        .returning(GenerationAttempt.id)
+    ).scalar_one_or_none()
+    if updated_id is None:
+        raise AppError("STATE_CONFLICT", "Attempt is not running", 409)
+    session.refresh(attempt)
     return attempt
 
 

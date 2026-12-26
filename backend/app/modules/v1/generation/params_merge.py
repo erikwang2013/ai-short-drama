@@ -10,6 +10,38 @@ import jsonschema
 from app.core.errors import AppError
 
 
+def _effective_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    effective = dict(schema)
+    effective.setdefault("properties", {})
+    effective.setdefault("additionalProperties", False)
+    try:
+        jsonschema.validators.validator_for(effective).check_schema(effective)
+    except jsonschema.exceptions.SchemaError as exc:
+        raise AppError("INVALID_PARAMS", "Invalid params schema", 422) from exc
+    return effective
+
+
+def _validate_instance(
+    instance: dict[str, Any],
+    effective: dict[str, Any],
+    *,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> None:
+    try:
+        jsonschema.validate(instance=instance, schema=effective)
+    except jsonschema.exceptions.ValidationError as exc:
+        error = {
+            "path": [str(part) for part in exc.absolute_path],
+            "message": exc.message,
+        }
+        payload = dict(details or {})
+        payload["errors"] = [error]
+        raise AppError(
+            "INVALID_PARAMS", message, 422, details=payload
+        ) from exc
+
+
 def validate_request_params(
     params: dict[str, Any] | None, schema: dict[str, Any] | None
 ) -> None:
@@ -23,26 +55,8 @@ def validate_request_params(
         return
     if not isinstance(schema, dict):
         raise AppError("INVALID_PARAMS", "Invalid params schema", 422)
-    effective = dict(schema)
-    effective.setdefault("properties", {})
-    effective.setdefault("additionalProperties", False)
-    try:
-        jsonschema.validators.validator_for(effective).check_schema(effective)
-    except jsonschema.exceptions.SchemaError as exc:
-        raise AppError("INVALID_PARAMS", "Invalid params schema", 422) from exc
-    try:
-        jsonschema.validate(instance=params or {}, schema=effective)
-    except jsonschema.exceptions.ValidationError as exc:
-        error = {
-            "path": [str(part) for part in exc.absolute_path],
-            "message": exc.message,
-        }
-        raise AppError(
-            "INVALID_PARAMS",
-            "Invalid request params",
-            422,
-            details={"errors": [error]},
-        ) from exc
+    effective = _effective_schema(schema)
+    _validate_instance(params or {}, effective, message="Invalid request params")
 
 
 def merge_params(
@@ -51,12 +65,25 @@ def merge_params(
     request_params: dict[str, Any] | None,
     schema: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Validate request params, then merge top-level dicts: defaults <- route <- request."""
+    """Validate request params, merge defaults <- route <- request, then validate merged.
+
+    Request errors keep the request-level INVALID_PARAMS details. Invalid
+    defaults or route params raise INVALID_PARAMS with ``source: candidate`` so
+    route resolution can skip the misconfigured candidate instead of blaming
+    the caller.
+    """
     validate_request_params(request_params, schema)
     merged: dict[str, Any] = {}
     for layer in (defaults, route_params, request_params):
         if layer:
             merged.update(layer)
+    if isinstance(schema, dict):
+        _validate_instance(
+            merged,
+            _effective_schema(schema),
+            message="Invalid candidate params",
+            details={"source": "candidate"},
+        )
     return merged
 
 
@@ -66,8 +93,24 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
-def capabilities_ok(capabilities: dict[str, Any], params: dict[str, Any]) -> str | None:
-    """Return a skip reason when requested params exceed model capabilities."""
+def capabilities_ok(
+    capabilities: dict[str, Any],
+    params: dict[str, Any],
+    *,
+    require_structured_output: bool = False,
+) -> str | None:
+    """Return a skip reason when requested params exceed model capabilities.
+
+    A request requires structured output either explicitly via
+    ``params["structured_output"] is True`` or implicitly for JSON-task
+    purposes. Explicit requests require the capability to be true; implicit
+    purpose checks only reject models that declare capabilities without it
+    (empty capabilities means undeclared/legacy and stays permissive).
+    """
+    explicit_structured = params.get("structured_output") is True
+    if explicit_structured or (require_structured_output and capabilities):
+        if capabilities.get("structured_output") is not True:
+            return "structured_output not supported"
     max_duration = _number(capabilities.get("max_duration_s"))
     if max_duration is not None:
         raw = params.get("duration_s")

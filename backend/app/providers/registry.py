@@ -19,7 +19,7 @@ from app.providers.adapters.mock import (
     MockVideoAdapter,
 )
 from app.providers.adapters.openai_compatible import OpenAICompatibleAdapter
-from app.providers.base import ProviderAdapter, ProviderRuntime
+from app.providers.base import ProviderAdapter, ProviderError, ProviderRuntime
 from app.providers.http import SafeHttpClient
 
 ADAPTERS: dict[str, type[ProviderAdapter]] = {
@@ -75,6 +75,30 @@ def build_runtime(
     )
 
 
+def adapter_is_mock(key: str) -> bool:
+    """True when the registered adapter declares mock behavior via class metadata."""
+    adapter_cls = ADAPTERS.get(key)
+    return bool(getattr(adapter_cls, "is_mock", False))
+
+
 def build_adapter(runtime: ProviderRuntime) -> ProviderAdapter:
-    """Instantiate the registered adapter class for a prepared runtime."""
-    return get_adapter_class(runtime.adapter)(runtime)
+    """Instantiate the registered adapter class, classifying failures as ProviderError."""
+    try:
+        adapter_cls = get_adapter_class(runtime.adapter)
+    except AppError as exc:
+        raise ProviderError("invalid", exc.message, retryable=False) from exc
+    try:
+        return adapter_cls(runtime)
+    except ProviderError:
+        raise
+    except (TimeoutError, ConnectionError) as exc:
+        raise ProviderError(
+            "transient", "adapter initialization failed", retryable=True
+        ) from exc
+    except Exception as exc:  # noqa: BLE001 - classified so attempts record cleanly
+        # Exception text may contain provider secrets; keep only the type name.
+        raise ProviderError(
+            "invalid",
+            f"adapter initialization failed: {type(exc).__name__}",
+            retryable=False,
+        ) from exc

@@ -349,3 +349,133 @@ def test_billing_available_credits_and_consume_direct_idempotent(
         account = session.get(BillingAccount, tid)
         assert account is not None
         assert account.credit_balance == Decimal("80.00")
+
+
+def test_finish_attempt_is_cas_from_running_only(task_env_pg: Any) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.generation import task_service
+    from app.modules.v1.generation.models import GenerationAttempt
+    fx = seed_task_fixture(task_env_pg)
+    tid = fx["tenant_id"]
+    with with_tenant(tid) as session:
+        candidates = _candidates(session, fx)
+        task, _ = task_service.create_task(session, **_task_kwargs(fx, candidates))
+        claimed = task_service.claim_task(session, task.id)
+        assert claimed is not None
+        attempt = task_service.start_attempt(session, claimed, candidates[0], {})
+        for bad_status in ("running", "bogus"):
+            with pytest.raises(AppError) as invalid:
+                task_service.finish_attempt(
+                    session, attempt, status=bad_status, cost_amount=Decimal("1")
+                )
+            assert invalid.value.code == "INVALID_STATUS"
+            assert invalid.value.status_code == 422
+        done = task_service.finish_attempt(
+            session,
+            attempt,
+            status="succeeded",
+            cost_amount=Decimal("1.2"),
+            cost_credits=Decimal("12"),
+            duration_ms=50,
+        )
+        assert done.status == "succeeded"
+        assert done.cost_amount == Decimal("1.200000")
+        assert done.cost_credits == Decimal("12.00")
+        assert done.finished_at is not None
+        with pytest.raises(AppError) as conflict:
+            task_service.finish_attempt(
+                session,
+                attempt,
+                status="failed",
+                cost_amount=Decimal("9"),
+                cost_credits=Decimal("90"),
+                error_code="late",
+            )
+        assert conflict.value.code == "STATE_CONFLICT"
+        assert conflict.value.status_code == 409
+        attempt_id = attempt.id
+        task_id = task.id
+    with with_tenant(tid) as session:
+        row = session.get(GenerationAttempt, attempt_id)
+        assert row is not None
+        assert row.status == "succeeded"
+        assert row.cost_amount == Decimal("1.200000")
+        assert row.cost_credits == Decimal("12.00")
+        assert row.error_code is None
+        persisted_task = session.get(type(task), task_id)
+        assert persisted_task is not None and persisted_task.status == "running"
+
+
+def test_consume_direct_concurrent_duplicate_returns_winner_ledger(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import threading
+
+    from app.core.db import with_tenant
+    from app.modules.v1.billing import service as billing_service
+    from app.modules.v1.billing.models import CreditLedger
+    from app.modules.v1.generation import task_service
+    from app.modules.v1.tenant.models import BillingAccount
+    fx = seed_task_fixture(task_env_pg, balance="100.00")
+    tid = fx["tenant_id"]
+    with with_tenant(tid) as session:
+        candidates = _candidates(session, fx)
+        task, _ = task_service.create_task(session, **_task_kwargs(fx, candidates))
+        task_id = task.id
+    barrier = threading.Barrier(2, timeout=15)
+    original_read = billing_service._read_balance
+
+    def _unlocked_balance(session: Any, tenant_id: Any) -> Decimal:
+        value = original_read(session, tenant_id)
+        if value is None:
+            raise AppError("INSUFFICIENT_CREDITS", "Insufficient credits", 402)
+        return value
+
+    def _synced_held_total(session: Any, tenant_id: Any) -> Decimal:
+        barrier.wait()
+        return Decimal("0.00")
+
+    monkeypatch.setattr(billing_service, "_lock_balance", _unlocked_balance)
+    monkeypatch.setattr(billing_service, "_held_total", _synced_held_total)
+    results: list[Any] = [None, None]
+    errors: list[BaseException] = []
+
+    def _worker(index: int) -> None:
+        try:
+            with with_tenant(tid) as session:
+                ledger = billing_service.consume_direct(
+                    session,
+                    tenant_id=tid,
+                    task_id=task_id,
+                    credits=Decimal("20"),
+                    amount=Decimal("2"),
+                    project_id=fx["project_id"],
+                    episode_id=fx["episode_id"],
+                )
+                results[index] = ledger.id
+        except BaseException as exc:  # noqa: BLE001 - asserted empty below
+            errors.append(exc)
+
+    threads = [threading.Thread(target=_worker, args=(i,)) for i in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=20)
+    assert all(not thread.is_alive() for thread in threads)
+    assert errors == []
+    assert results[0] is not None and results[0] == results[1]
+    with with_tenant(tid) as session:
+        rows = list(
+            session.scalars(
+                select(CreditLedger).where(
+                    CreditLedger.task_id == task_id, CreditLedger.kind == "consume"
+                )
+            )
+        )
+        assert len(rows) == 1
+        assert rows[0].id == results[0]
+        assert rows[0].amount == Decimal("-20.00")
+        assert rows[0].balance_after == Decimal("80.00")
+        account = session.get(BillingAccount, tid)
+        assert account is not None
+        assert account.credit_balance == Decimal("80.00")

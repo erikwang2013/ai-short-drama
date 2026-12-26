@@ -70,6 +70,7 @@ def _make_wav() -> bytes:
 
 
 class _MockAdapter:
+    is_mock: bool = True
     supported_kinds: set[str] = set()
 
     def __init__(self, runtime: ProviderRuntime) -> None:
