@@ -27,6 +27,8 @@ from app.modules.v1.generation.route_router import router as generation_route_ro
 from app.modules.v1.moderation.router import router as moderation_router
 from app.modules.v1.project.episode_router import router as episode_router
 from app.modules.v1.project.router import router as project_router
+from app.modules.v1.render.export_router import router as render_export_router
+from app.modules.v1.render.overlay_router import router as render_overlay_router
 from app.modules.v1.script.router import router as script_router
 from app.modules.v1.storyboard.router import router as storyboard_router
 from app.modules.v1.tenant.model_router import router as tenant_model_router
@@ -61,6 +63,8 @@ def create_app() -> FastAPI:
     app.include_router(moderation_router, prefix="/api/v1")
     app.include_router(asset_router, prefix="/api/v1")
     app.include_router(billing_router, prefix="/api/v1")
+    app.include_router(render_overlay_router, prefix="/api/v1")
+    app.include_router(render_export_router, prefix="/api/v1")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

@@ -25,6 +25,8 @@ celery_app = Celery(
         "app.workers.tasks.script",
         "app.workers.tasks.storyboard",
         "app.workers.tasks.upload_scan",
+        "app.workers.tasks.captions",
+        "app.workers.tasks.render",
     ],
 )
 
@@ -46,6 +48,10 @@ celery_app.conf.update(
         "storyboard.generate_scene": {"queue": "llm"},
         "storyboard.*": {"queue": "llm"},
         "upload.scan": {"queue": "moderation"},
+        "captions.transcribe": {"queue": "audio"},
+        "captions.*": {"queue": "audio"},
+        "render.export": {"queue": "render"},
+        "render.*": {"queue": "render"},
     },
     # Placeholder: periodic tasks are added here in later tasks.
     beat_schedule={},

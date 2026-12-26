@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-UploadPurpose = Literal["asset_ref", "license_doc", "cover", "other"]
+UploadPurpose = Literal["asset_ref", "license_doc", "cover", "other", "video"]
 
 
 class _Model(BaseModel):

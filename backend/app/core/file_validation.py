@@ -17,7 +17,10 @@ from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_MEDIA_TYPES = frozenset({"image/png", "image/jpeg", "image/webp", "application/pdf"})
+VIDEO_CONTENT_TYPES = frozenset({"video/mp4", "video/quicktime", "video/webm"})
+ALLOWED_MEDIA_TYPES = frozenset(
+    {"image/png", "image/jpeg", "image/webp", "application/pdf", *VIDEO_CONTENT_TYPES}
+)
 IMAGE_CONTENT_TYPES = frozenset({"image/png", "image/jpeg", "image/webp"})
 # Single source for allowed upload media types per purpose; shared by presign and scan.
 PURPOSE_MEDIA_TYPES: dict[str, frozenset[str]] = {
@@ -25,12 +28,16 @@ PURPOSE_MEDIA_TYPES: dict[str, frozenset[str]] = {
     "license_doc": frozenset({"application/pdf", "image/png", "image/jpeg"}),
     "cover": frozenset({"image/png", "image/jpeg", "image/webp"}),
     "other": frozenset({"image/png", "image/jpeg", "image/webp", "application/pdf"}),
+    "video": VIDEO_CONTENT_TYPES,
 }
 CONTENT_TYPE_EXT: dict[str, str] = {
     "image/png": "png",
     "image/jpeg": "jpg",
     "image/webp": "webp",
     "application/pdf": "pdf",
+    "video/mp4": "mp4",
+    "video/quicktime": "mov",
+    "video/webm": "webm",
 }
 MAX_IMAGE_PIXELS = 40_000_000
 _MAGIC_PROBE_BYTES = 8192

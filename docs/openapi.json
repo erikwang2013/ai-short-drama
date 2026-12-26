@@ -1415,7 +1415,8 @@
               "keyframe",
               "video",
               "tts",
-              "moderation"
+              "moderation",
+              "asr"
             ],
             "title": "Kind",
             "type": "string"
@@ -1456,7 +1457,8 @@
               "keyframe",
               "video",
               "tts",
-              "moderation"
+              "moderation",
+              "asr"
             ],
             "title": "Kind",
             "type": "string"
@@ -1592,7 +1594,8 @@
                   "keyframe",
                   "video",
                   "tts",
-                  "moderation"
+                  "moderation",
+                  "asr"
                 ],
                 "type": "string"
               },
@@ -2541,7 +2544,8 @@
               "keyframe",
               "video",
               "tts",
-              "moderation"
+              "moderation",
+              "asr"
             ],
             "title": "Kind",
             "type": "string"
@@ -2709,7 +2713,8 @@
                   "keyframe",
                   "video",
                   "tts",
-                  "moderation"
+                  "moderation",
+                  "asr"
                 ],
                 "type": "string"
               },
@@ -2836,7 +2841,8 @@
               "keyframe",
               "video",
               "tts",
-              "moderation"
+              "moderation",
+              "asr"
             ],
             "title": "Kind",
             "type": "string"
@@ -4609,7 +4615,8 @@
               "asset_ref",
               "license_doc",
               "cover",
-              "other"
+              "other",
+              "video"
             ],
             "title": "Purpose",
             "type": "string"
@@ -5120,7 +5127,8 @@
                 "keyframe",
                 "video",
                 "tts",
-                "moderation"
+                "moderation",
+                "asr"
               ],
               "title": "Kind",
               "type": "string"
@@ -6957,7 +6965,8 @@
                     "keyframe",
                     "video",
                     "tts",
-                    "moderation"
+                    "moderation",
+                    "asr"
                   ],
                   "type": "string"
                 },

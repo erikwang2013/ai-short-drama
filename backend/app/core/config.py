@@ -58,6 +58,12 @@ class Settings(BaseSettings):
     API_RATE_LIMIT_ENABLED: bool = True
     API_RATE_LIMIT_PER_MINUTE: int = 3000
     RATE_LIMIT_FAIL_CLOSED: bool = False
+    # FFmpeg render/export and CJK caption font (installed in backend image).
+    FFMPEG_BIN: str = "ffmpeg"
+    FFPROBE_BIN: str = "ffprobe"
+    RENDER_FONT_PATH: str = (
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
+    )
 
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":

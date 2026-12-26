@@ -38,6 +38,7 @@ TASK_KINDS = frozenset(
         "tts",
         "subtitle",
         "continuity_check",
+        "asr",
     }
 )
 _ATTEMPT_STATUSES = frozenset({"running", "succeeded", "failed", "canceled"})

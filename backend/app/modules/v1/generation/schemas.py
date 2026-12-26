@@ -19,7 +19,7 @@ from pydantic import (
 from app.providers.base import ProviderError
 from app.providers.http import validate_public_url
 
-ModelKind = Literal["llm", "keyframe", "video", "tts", "moderation"]
+ModelKind = Literal["llm", "keyframe", "video", "tts", "moderation", "asr"]
 
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

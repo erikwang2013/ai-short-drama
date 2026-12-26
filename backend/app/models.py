@@ -18,7 +18,7 @@ from app.modules.v1.generation.models import (
 from app.modules.v1.moderation.models import ModerationRecord
 from app.modules.v1.notification.models import Notification
 from app.modules.v1.project.models import Episode, Project, ProjectMember
-from app.modules.v1.render.models import RenderJob
+from app.modules.v1.render.models import RenderJob, VideoTextOverlay
 from app.modules.v1.review.models import Review
 from app.modules.v1.storyboard.models import (
     Scene,
@@ -75,4 +75,5 @@ __all__ = [
     "TenantMember",
     "Upload",
     "UserSession",
+    "VideoTextOverlay",
 ]
