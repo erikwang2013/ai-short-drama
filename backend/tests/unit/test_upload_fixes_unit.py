@@ -70,7 +70,7 @@ def test_purpose_media_types_is_single_source_for_scan_and_presign() -> None:
 
     assert not hasattr(_service, "PURPOSE_CONTENT_TYPES")
     assert set(CONTENT_TYPE_EXT) == ALLOWED_MEDIA_TYPES
-    assert set(PURPOSE_MEDIA_TYPES) == {"asset_ref", "license_doc", "cover", "other"}
+    assert set(PURPOSE_MEDIA_TYPES) == {"asset_ref", "license_doc", "cover", "other", "video"}
     samples = _sample_media()
     for purpose, allowed in PURPOSE_MEDIA_TYPES.items():
         for content_type, payload in samples.items():

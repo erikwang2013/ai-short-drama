@@ -33,7 +33,7 @@ MINIO_PASSWORD = "minioadmin"
 ENV = {
     "APP_ENV": "test",
     "REDIS_URL": REDIS_DB15,
-    "RABBITMQ_URL": "amqp://guest:guest@127.0.0.1:5672//",
+    "RABBITMQ_URL": "amqp://app:app@127.0.0.1:5672//",
     "S3_ENDPOINT": S3_ENDPOINT,
     "S3_ACCESS_KEY": MINIO_USER,
     "S3_SECRET_KEY": MINIO_PASSWORD,

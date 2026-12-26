@@ -26,7 +26,7 @@ TEST_EMAIL_DOMAIN = "@example.test"
 ENV = {
     "APP_ENV": "test",
     "REDIS_URL": REDIS_DB15,
-    "RABBITMQ_URL": "amqp://guest:guest@127.0.0.1:5672//",
+    "RABBITMQ_URL": "amqp://app:app@127.0.0.1:5672//",
     "S3_ENDPOINT": "http://127.0.0.1:9000",
     "S3_ACCESS_KEY": "test",
     "S3_SECRET_KEY": "test",
