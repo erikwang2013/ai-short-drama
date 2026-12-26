@@ -1,12 +1,13 @@
 # v1.4–v1.6 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`7ba0212`，v1.3.1 已发布 tag `5b62f08`，2026-12-27）
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.2`（2026-12-27；后端代码基线 `5b62f08` v1.3.1，v1.3.2 为一键安装、文档与静态站点更新）
 > 编制日期：2026-12-27（第六轮：125 项/295.0 人日；主线 102 项/≈238.5 人日 + 23 项 P2 backlog/≈56.5 人日）
 > **规划冻结声明（第六轮）**：v1.4–v1.6 规划候选池到此冻结（125 项）；23 项 P2 backlog 标记**未立项/未预算**，不纳入 v1.6 承诺；X2 在 Iter 0 必须把主线削减至 ≤210 人日（保留 20–30% buffer）才允许启动 Iter 1；此后任何新增需求必须等量替换已排期任务，否则仅进入 Phase 3 路线图。 ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
 > 相对上一版的变化：
 > - v1.2.1 已交付 G1 计费核心、全部 P1 修复、`erik_` 前缀与迁移 `0003`/`0004`；S5 会话/令牌项已随 v1.2.1 基本完成（仅 `/me` 返回 `is_platform_admin` 归入 FE10b）；D2 多数 minor 已随 v1.2.1 修复。
 > - v1.3.0 已交付视频导出（单源视频、20 平台预设、1080p–8k、7 比例、fps/帧区间、文字烧录、AI 标识、`render.export`/`worker-render`）与语音字幕/文字叠加（`captions.transcribe`/`worker-audio`、`erik_video_text_overlay`、ASR）。原 R5 拆为 **R5a（已交付）** 与 **R5b（SRT 文件/字幕轨，剩余）**；R6 保留为多镜头合成渲染（单源导出流水线已可复用）；T1 部分交付（`worker-audio`、`worker-render` 已加入，Compose 14 服务）。
 > - v1.3.1 已交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`）。
+> - v1.3.2 已交付一键安装脚本 `deploy/scripts/install.sh`（随机密钥 `.env`、14 服务 Compose、健康检查、迁移、存储初始化与模型种子）、README/docs 教程与静态站点更新（12 页，聚焦已发布能力与版本记录）；无新增迁移或后端能力，任务清单不变。
 > - 第一轮新增任务 10 项：**G11**（导出/ASR 计费接入）、**R8**（BGM/多轨混音）、**R9**（平台直传发布）、**O8**（数据与审计导出）、**FE10c**（运营后台开关/套餐 UI）、**FE11**（视频导出与字幕拖拽编辑器）、**L5**（ASR 多供应商/多语言）、**D5**（环境变量样例收尾）、**B1**（套餐/订阅/月度发放）、**B2**（支付/账单）。
 > - 第二轮新增（2026-12-27）：**A9** 大文件分片/断点续传、**L6** 真实内容审核适配器与策略版本、**Px7** 前端交付与 CI/CD 基座、**G12** Provider 回调/Webhook、**O9** 数据生命周期与租户退出、**O10** 告警规则与 on-call、**O11** 提示词/模板库与评估集、**T6** 高可用与容灾、**B3** 计费运营完善、**S9** 服务账号/API Key/出站 Webhook、**Px8** 产品分析与验收度量；合计 **92 项剩余任务**（A 7 / G 13 / R 10 / O 13 / FE 13 / S 8 / L 6 / T 6 / Px 8 / D 5 / B 3），约 **211 人日**。
 > - 第三轮新增（2026-12-27）：**S10** AI 生成内容合规与备案、**T7** 媒体播放与分发（HLS/CDN）、**T8** 多租户公平调度与资源隔离、**Px9** UX 设计系统/可访问性与试点 UAT、**O13** 客户成功与运营支持、**R10–R14**（视觉一致性、多候选抽卡、时间线/Lip-sync/多语言配音、协作增强、通知渠道扩展）、**A10** 资产模板批量导入导出与版权库、**B4** 商业运营扩展、**D6** 通用幂等中间件与事务 outbox、**L7** 模型质量评估基准；合计 **106 项**（A 8 / G 13 / R 15 / O 14 / FE 13 / S 9 / L 7 / T 8 / Px 9 / D 6 / B 4），约 **246.5 人日**。其中 S10/T7/T8/Px9 为 P1 进入 v1.6 主线；O13/R10–R14/A10/B4/D6/L7 共 10 项 P2 列入 Phase 2/3 backlog，不阻塞 v1.6.0。
@@ -97,14 +98,14 @@
 
 ## 2. 当前基线评估
 
-### 2.1 已交付能力（核验于 v1.3.1 工作树）
+### 2.1 已交付能力（核验于 v1.3.2 工作树；后端指标沿用 v1.3.1 代码基线）
 
 - **后端生产内核第一阶段（27/67）**：F1–F12、M1–M6、P1–P7、A1–A2 已交付。
 - **v1.2.0 增量**：安全/限流/缓存防护、MinIO/`erikwang2013/oss` 双存储与 `S3_PRESIGN_MODE=post|put`、Anthropic/Gemini/OpenAI 兼容适配器与 10 家国内外预设、管理端配置/探测、SVG 图与 README。
 - **v1.2.1 增量**：全部 P1 缺陷修复；迁移 `0003_fix_hardening`、`0004_prefix_erik`（全部表 `erik_` 前缀）；**G1 计费核心**（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费、`/billing/*`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage`）。
 - **v1.3.0 增量**：视频导出（单源视频转码/裁剪；20 个国内外平台预设；1080p/2k/4k/5k/8k；7 种比例；fps 1–120 与源帧区间；cover/contain；码率；文字叠加烧录；AI 显式标识 + 隐式元数据；`render.export`/`worker-render`）；语音字幕与文字叠加（`purpose="video"` 上传、`captions.transcribe`/`worker-audio`、`asr_mock`/`asr_openai`、`erik_video_text_overlay` CRUD/PATCH 拖拽）；迁移 `0005_video_export_captions`。
 - **v1.3.1 增量**：8 项平台级业务关停开关（`erik_feature_switch`、迁移 `0006_feature_switches`、`GET/PATCH /admin/switches`、`GET /system/switches`、503 `FEATURE_DISABLED`、worker `feature_disabled`）。
-- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **90 paths / 119 operations**（`info.version=1.3.1`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
+- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **90 paths / 119 operations**（`info.version=1.3.2`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
 - **测试**：`pytest --collect-only` 791 tests；v1.3.1 发布时 unit+architecture 440 passed（1 deselected pre-commit）+ integration 350 passed；ruff / mypy（138 files）/ lint-imports 全绿。
 
 ### 2.2 未完成项与基线缺口（开工前必须先处理）
@@ -685,7 +686,7 @@
 - 测试/风险回滚/文档：脚本单测/CI；风险：误报阻断 → 允许显式 `docs-skip` 标注+复核；回滚关闭 job。更新 docs/README、site 同步流程。
 
 **Px3 站点同步与发布流水线** — P1 · 依赖 dev `site/`、Px2 · 2.0d
-- 目标/范围/文件/接口：更新 dev 分支 `site/`（14 页中英文）v1.4/v1.5/v1.6 内容：功能状态表、SVG、版本记录、下载/快速开始、API 文档链接；`deploy/site/` 构建部署脚本；`.github/workflows/site.yml`（死链/HTML/Lighthouse 预算、部署至 `package.erik.xyz/ai-short-drama/`）；站点与 README 版本一致性校验。
+- 目标/范围/文件/接口：更新 dev 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录）v1.4/v1.5/v1.6 内容：功能状态表、SVG、版本记录、下载/快速开始、API 文档链接；`deploy/site/` 构建部署脚本；`.github/workflows/site.yml`（死链/HTML/Lighthouse 预算、部署至 `package.erik.xyz/ai-short-drama/`）；站点与 README 版本一致性校验。
 - 验收：Given 构建 Then 无死链、中英页面齐全、版本号一致；Given 静态访问 Then TTFB 达标（<10ms 量级）；Given 发布 tag Then 站点自动更新；Given 移动端/键盘导航 Then 基本可访问性通过。
 - 测试/风险回滚/文档：链接检查/HTML 校验/截图；风险：`site/` 在 dev 分支与发布流程分离 → 发布说明明确合并步骤；回滚保留上一版本静态产物。更新 README 链接。
 
@@ -1009,7 +1010,7 @@ graph LR
 
 ### 5.3 分支、worktree 与合并策略
 
-- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `7ba0212` / `dev` `b575707`（第五轮 124 项计划）；本轮 125 项计划更新后同步 `dev` 与 `site/`。
+- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2 一键安装/文档更新；规划文档基线 `main` / tag `v1.3.2`（125 项计划）；同步 `dev` 与 `site/`。
 - **每任务一 worktree + 一分支**：`feat/v1.4-<taskid>`（如 `feat/v1.4-G4`），基于集成分支；一任务一写者；共享文件（`main.py`、`celery_app.py`、`docker-compose.yml`、`docs/openapi.json`、`pyproject.toml`）由 TL/集成 owner 合并，其他任务通过 PR 提交变更意图。
 - **合并**：PR 到 `feat/v1.4`，需 1 名评审（安全相关需 Security 评审）+ CI 全绿；迭代末 `feat/v1.4` 合入 `main`、打 tag、同步 `dev`（docs/`site/`）。禁止直接推 `main`；tag 只用 `vX.Y.Z`。
 - **SDD 流程**：每任务先写 `task-<ID>-brief.md`（或复用现有 brief）→ 实现→测试→自检→review→修复轮（≤5）→ `task-<ID>-report.md` 更新 `progress.md`；任务报告必须列出偏离、风险、测试命令结果。
@@ -1154,8 +1155,8 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `7ba0212` / `dev` `b575707`（第五轮 124 项计划）；本轮 125 项计划再次更新后待提交/同步；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
-- 代码：`docs/openapi.json` 90 paths / 119 operations（`info.version=1.3.1`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 791 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
+- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2 一键安装/文档更新；规划文档基线 `main` / tag `v1.3.2`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
+- 代码：`docs/openapi.json` 90 paths / 119 operations（`info.version=1.3.2`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 791 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
 - v1.3.0 增量：`render/export_service.py`、`render/ffmpeg_pipeline.py`、`render/overlay_service.py`、`render/presets.py`、`workers/tasks/render.py`、`workers/tasks/captions.py`、`providers/adapters/asr.py`、迁移 `0005_video_export_captions`；v1.3.1：`core/switches.py`、`modules/v1/system/*`、11 处守卫、迁移 `0006_feature_switches`、`tests/unit/test_switches.py` + `tests/integration/test_feature_switches_*.py`。
 - 未直接核验/受限项：`.env.example` 因权限设置无法读取/修改，其缺键结论沿用历史报告与部署文档；真实供应商外呼、oss 实机、ClamAV 镜像实机未验证。
 
