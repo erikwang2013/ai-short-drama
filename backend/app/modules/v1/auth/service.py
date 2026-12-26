@@ -251,6 +251,9 @@ def refresh(
     ip: str | None = None,
     user_agent: str | None = None,
 ) -> TokenOut:
+    # Captured before any DB work so a revocation caused by a concurrent rotation
+    # of the same token can be told apart from a token already used earlier.
+    request_started = _now()
     payload = decode_token(refresh_token, "refresh")
     if payload.sid is None:
         raise _invalid_token()
@@ -267,7 +270,11 @@ def refresh(
     access_token = ""
     new_refresh_token = ""
     with with_tenant(tenant_id) as session:
-        current = session.get(UserSession, payload.sid)
+        # Row lock serializes concurrent refreshes of the same session; the loser
+        # re-reads the rotated row instead of minting a second live session.
+        current = session.scalar(
+            select(UserSession).where(UserSession.id == payload.sid).with_for_update()
+        )
         if (
             current is None
             or current.user_id != payload.sub
@@ -275,6 +282,8 @@ def refresh(
         ):
             raise _invalid_token()
         if current.revoked_at is not None:
+            if current.revoked_at >= request_started:
+                raise _invalid_token()
             session.execute(
                 update(UserSession)
                 .where(UserSession.user_id == payload.sub, UserSession.revoked_at.is_(None))
@@ -293,7 +302,6 @@ def refresh(
         else:
             if current.expires_at <= now or user.status != "active":
                 raise _invalid_token()
-            current.revoked_at = now
             created = UserSession(
                 user_id=payload.sub,
                 refresh_token_hash="",
@@ -319,27 +327,44 @@ def refresh(
                 target_id=payload.sub,
                 meta={"session_id": str(created.id)},
             )
+            # Stamp the revocation as late as possible so a concurrent request
+            # that started earlier can be told apart from an older replay.
+            current.revoked_at = _now()
     if reused:
         raise AppError("TOKEN_REUSED", "Refresh token reuse detected", 401)
     return TokenOut(access_token=access_token, refresh_token=new_refresh_token)
 
 
-def logout(user_id: uuid.UUID, refresh_token: str) -> None:
+def logout(
+    user_id: uuid.UUID, refresh_token: str, *, tenant_id: uuid.UUID | None = None
+) -> None:
     payload = decode_token(refresh_token, "refresh")
     if payload.sid is None or payload.sub != user_id:
         raise _invalid_token()
-    with SessionLocal() as session:
-        tenant_id = _primary_tenant_id(session, user_id)
-    if tenant_id is None:
-        raise _invalid_token()
     now = _now()
-    with with_tenant(tenant_id) as session:
+    with SessionLocal() as session:
+        # Audit under the caller's tenant context when it is a real membership;
+        # session revocation itself never depends on tenant context.
+        member = (
+            tenant_id is not None
+            and session.get(TenantMember, (tenant_id, user_id)) is not None
+        )
+        audit_tenant_id = (
+            tenant_id if member else _primary_tenant_id(session, user_id)
+        )
+        if audit_tenant_id is None:
+            current = session.get(UserSession, payload.sid)
+            if current is not None and current.user_id == user_id and current.revoked_at is None:
+                current.revoked_at = now
+                session.commit()
+            return
+    with with_tenant(audit_tenant_id) as session:
         current = session.get(UserSession, payload.sid)
         if current is not None and current.user_id == user_id and current.revoked_at is None:
             current.revoked_at = now
             audit(
                 session,
-                tenant_id=tenant_id,
+                tenant_id=audit_tenant_id,
                 actor_id=user_id,
                 action="auth.logout",
                 target_type="user",

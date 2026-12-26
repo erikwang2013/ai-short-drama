@@ -23,7 +23,8 @@ class ConsoleMailer:
     """Development backend: logs the rendered email instead of sending it."""
 
     def send(self, to: str, subject: str, html: str) -> None:
-        logger.info("email to=%s subject=%s\n%s", to, subject, html)
+        # Never log the body: verification/reset links embed secret tokens.
+        logger.info("email to=%s subject=%s", to, subject)
 
 
 class CaptureMailer:

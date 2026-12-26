@@ -46,11 +46,20 @@ def refresh(payload: schemas.RefreshRequest, request: Request) -> schemas.TokenO
 
 @router.post("/auth/logout", status_code=204)
 def logout(
-    payload: schemas.LogoutRequest, claims: UserClaims = Depends(get_current_user)
+    payload: schemas.LogoutRequest,
+    request: Request,
+    claims: UserClaims = Depends(get_current_user),
 ) -> Response:
     from app.modules.v1.auth import service
 
-    service.logout(claims.user_id, payload.refresh_token)
+    tenant_id = claims.tenant_id
+    header = request.headers.get("x-tenant-id")
+    if header is not None:
+        try:
+            tenant_id = uuid.UUID(header.strip())
+        except ValueError:
+            pass  # Logout must revoke the session even with a bad tenant header.
+    service.logout(claims.user_id, payload.refresh_token, tenant_id=tenant_id)
     return Response(status_code=204)
 
 

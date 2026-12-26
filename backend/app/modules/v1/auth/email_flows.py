@@ -1,6 +1,7 @@
 # Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Email verification, password reset and email change flows."""
 
+import secrets
 import uuid
 
 from sqlalchemy import select, update
@@ -136,8 +137,14 @@ def forgot_password(email: str, *, ip: str | None = None) -> None:
     with SessionLocal() as session:
         user = session.scalar(select(AppUser).where(AppUser.email == email))
         tenant_id = _primary_tenant_id(session, user.id) if user is not None else None
-    # Unknown or inactive accounts get the same response as registered ones.
+    # Unknown or inactive accounts get the same response as registered ones and
+    # do the same token generation, hashing and template rendering work so the
+    # response time does not reveal whether the account exists. Nothing is
+    # persisted and no email is sent on this path.
     if user is None or user.status != "active" or tenant_id is None:
+        decoy_token = secrets.token_urlsafe(32)
+        hash_token(decoy_token)
+        render_reset_password("there", decoy_token)
         return
     raw_token: str
     display_name: str
@@ -170,7 +177,9 @@ def reset_password(
         user.password_hash = hash_password(new_password)
         user.password_changed_at = now
         user.auth_version += 1
+        user.pending_email = None
         user.updated_at = now
+        invalidate_tokens(session, user.id, "change_email", now)
         session.execute(
             update(UserSession)
             .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
@@ -203,8 +212,10 @@ def change_password(
         user.password_hash = hash_password(new_password)
         user.password_changed_at = now
         user.auth_version += 1
+        user.pending_email = None
         user.updated_at = now
         invalidate_tokens(session, user.id, "reset_password", now)
+        invalidate_tokens(session, user.id, "change_email", now)
         session.execute(
             update(UserSession)
             .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
