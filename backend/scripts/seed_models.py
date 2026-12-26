@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Idempotent seed for default providers, models, global routes and prices.
 
 Run: cd backend && DATABASE_URL=... uv run python scripts/seed_models.py

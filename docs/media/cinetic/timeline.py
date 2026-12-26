@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Shared clock for the Cinetic launch film (picture + sound).
 
 30 fps, 21.5 s. Every event is expressed in absolute frames so the renderer

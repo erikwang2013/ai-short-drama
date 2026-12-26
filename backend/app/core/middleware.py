@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Request ID, security headers, body size limit, API rate limit and client IP helpers."""
 
 import ipaddress

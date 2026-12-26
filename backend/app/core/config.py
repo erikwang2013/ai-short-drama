@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 import base64
 import binascii
 from functools import lru_cache

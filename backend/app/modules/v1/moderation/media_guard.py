@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Media moderation guard: provider route when configured, else content-type default."""
 
 from __future__ import annotations

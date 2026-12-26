@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Storyboard service: shot CRUD, optimistic lock, ordering, batch update (tenant scoped)."""
 
 import copy

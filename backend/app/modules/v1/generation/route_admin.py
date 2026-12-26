@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Admin and tenant CRUD for model_route chains (audit + cache invalidation)."""
 
 from __future__ import annotations

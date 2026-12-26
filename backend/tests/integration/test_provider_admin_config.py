@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Integration tests for provider presets and admin base_url/credential probe flow."""
 
 import base64

@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """RLS-safe cross-tenant invite lookup via a SECURITY DEFINER function."""
 
 from alembic import op

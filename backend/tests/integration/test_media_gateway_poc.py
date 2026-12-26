@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """PoC-2: nginx secure_link media gateway in front of MinIO."""
 
 import base64

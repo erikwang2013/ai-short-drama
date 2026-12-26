@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """PoC-3: Celery + RabbitMQ hardened config, acks_late redelivery, SKIP LOCKED polling."""
 
 import os

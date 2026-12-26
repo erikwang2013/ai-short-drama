@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Pure params schema validation, merge and capability checks for model routes."""
 
 from __future__ import annotations

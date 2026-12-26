@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Unit tests for storage settings, presigned URLs and head error handling."""
 
 from __future__ import annotations

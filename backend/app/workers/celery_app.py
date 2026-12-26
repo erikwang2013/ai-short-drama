@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Celery application with hardened broker, serializer, ack, and queue settings."""
 
 from celery import Celery

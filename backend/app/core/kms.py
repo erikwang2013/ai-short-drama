@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Credential encryption at rest: AES-256-GCM with a versioned key provider."""
 
 from __future__ import annotations

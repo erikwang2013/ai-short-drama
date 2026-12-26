@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Aggregator importing every ORM model so Base.metadata holds all tables."""
 
 from app.core.db import Base

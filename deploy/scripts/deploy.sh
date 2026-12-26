@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # Thin wrapper around the compose stack. No secrets stored here.
 set -euo pipefail
 

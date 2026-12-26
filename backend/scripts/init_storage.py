@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Create the S3 bucket and optional anonymous read policy for the media gateway.
 
 Run: cd backend && uv run python scripts/init_storage.py [--no-public-read]

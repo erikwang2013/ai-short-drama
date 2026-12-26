@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Project, project member and trash endpoints (mounted under /api/v1)."""
 
 import uuid

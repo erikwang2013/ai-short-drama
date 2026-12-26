@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # AI short drama MVP stack. See .env.example for variables; defaults are local-dev only.
 # Network tiers: edge = nginx <-> api, app = api/worker/beat, data = internal data services.
 x-backend-env: &backend-env

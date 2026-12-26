@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Object storage boundary (boto3 S3-compatible) and storage quota helpers."""
 
 from __future__ import annotations

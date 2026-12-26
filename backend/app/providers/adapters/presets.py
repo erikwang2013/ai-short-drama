@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Mainstream LLM provider presets for admin configuration.
 
 Model keys are examples only; admins can edit them when creating provider models.

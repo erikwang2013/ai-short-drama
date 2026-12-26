@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Cache-aside helper with TTL jitter, singleflight guard and negative caching.
 
 Loaders receive a Redis client from the caller and return ``CACHE_MISS`` when the

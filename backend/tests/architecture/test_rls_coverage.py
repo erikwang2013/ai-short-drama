@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Architecture checks: tenant-table RLS coverage and ORM/DDL table parity."""
 
 from types import ModuleType

@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # Backend image: FastAPI API, Celery workers and beat. Build context: backend/.
 FROM python:3.12-slim
 

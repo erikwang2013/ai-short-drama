@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Shared auth dependencies; tenant/permission deps live in core.permissions.
 
 Re-exported lazily here so both `app.core.deps` and `app.core.permissions`

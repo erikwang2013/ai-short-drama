@@ -1,7 +1,9 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core._signature import marker as _integrity_marker
 from app.core.entitlements import tenant_api_rpm
 from app.core.errors import (
     AppError,
@@ -32,6 +34,7 @@ from app.modules.v1.tenant.router import router as tenant_router
 
 def create_app() -> FastAPI:
     app = FastAPI(title="AI Short Drama API")
+    app.state.integrity = _integrity_marker()
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)

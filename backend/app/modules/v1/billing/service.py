@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Tenant credit accounting primitives (available balance and direct consume)."""
 
 from __future__ import annotations

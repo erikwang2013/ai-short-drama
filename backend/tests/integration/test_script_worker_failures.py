@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Integration tests for script worker failure containment and credit failures (P5)."""
 
 from collections.abc import Iterator

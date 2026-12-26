@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Unit tests for cache-aside jitter, singleflight, negative caching and fallback."""
 
 import json

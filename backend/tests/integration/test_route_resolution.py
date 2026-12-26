@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Integration tests for route resolution, tie-break, capabilities and preview."""
 
 import uuid

@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # ruff: noqa: E501
 """Baseline schema: 36 tables, 2 audit partitions, 28 RLS policies, plan seed, app_rls role."""
 

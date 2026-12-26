@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Provider adapter protocol, request/result types and runtime context."""
 
 from __future__ import annotations

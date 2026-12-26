@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Opaque cursor pagination helpers for (created_at, id) keysets."""
 
 import base64

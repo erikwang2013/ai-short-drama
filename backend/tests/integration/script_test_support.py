@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Shared seeding and payload helpers for P5 script/moderation integration tests."""
 
 import json

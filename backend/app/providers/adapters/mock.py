@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Deterministic mock provider adapters for local development and tests."""
 
 from __future__ import annotations

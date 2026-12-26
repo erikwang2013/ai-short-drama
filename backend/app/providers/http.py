@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """SSRF-safe URL validation and an HTTP client that pins connections to validated IPs."""
 
 from __future__ import annotations

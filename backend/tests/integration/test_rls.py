@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """RLS isolation through the app connection and app.core.db.with_tenant()."""
 
 import uuid

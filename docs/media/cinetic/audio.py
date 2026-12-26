@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Deterministic original score + sound design for the Cinetic launch film.
 
 Everything is synthesized from math (numpy/scipy): no samples, no recordings.

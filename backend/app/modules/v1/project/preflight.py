@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Episode preflight validation framework (pure read, no side effects).
 
 Downstream plans append checks via ``register_check`` at import time. Checks are

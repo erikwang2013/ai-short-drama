@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Model-route resolution, params merge/validation, preview and route-chain cache.
 
 Top-level imports stay env-free so unit tests can import the pure helpers

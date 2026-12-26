@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Integration tests for scene storyboard generation and episode fan-out (P6)."""
 
 import json

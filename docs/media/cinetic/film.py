@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Cinetic launch film for 「AI 短剧生产系统」.
 
 One shot — EP01 · SC03 · SH07 — travels the whole pipeline:

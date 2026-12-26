@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Shared HTTP error helpers for real provider adapters."""
 
 from __future__ import annotations

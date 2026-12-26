@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """API conventions: error envelope, request id, real client IP, security headers, cursors."""
 
 import asyncio
