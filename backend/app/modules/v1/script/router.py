@@ -5,6 +5,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Header
 
+from app.core.errors import AppError
 from app.core.permissions import TenantContext
 from app.modules.v1.project.episode_router import require_episode_permission
 from app.modules.v1.script import schemas
@@ -17,11 +18,35 @@ router = APIRouter(tags=["script"])
     "/episodes/{id}/script/structure",
     response_model=schemas.StructureAcceptedOut,
     status_code=202,
+    summary="Request async script structuring",
+    response_description="Structuring task accepted",
+    responses={
+        202: {
+            "description": (
+                "Structuring task accepted; replaying the same Idempotency-Key with "
+                "the same payload returns the original task_id."
+            )
+        },
+        409: {
+            "description": (
+                "STATE_CONFLICT when the script is not ready, NO_ROUTE when no LLM "
+                "route exists, or IDEMPOTENCY_CONFLICT when the key is reused with "
+                "a different payload."
+            )
+        },
+    },
 )
 def structure_script(
     id: uuid.UUID,
     idempotency_key: str | None = Header(
-        default=None, alias="Idempotency-Key", max_length=200
+        default=None,
+        alias="Idempotency-Key",
+        max_length=200,
+        description=(
+            "Optional idempotency key for safe retries; same key and payload "
+            "returns the original task, same key with a different payload returns "
+            "409 IDEMPOTENCY_CONFLICT."
+        ),
     ),
     ctx: TenantContext = Depends(require_episode_permission("project:write")),
 ) -> schemas.StructureAcceptedOut:
@@ -29,16 +54,21 @@ def structure_script(
     from app.modules.v1.script import _service
     from app.workers.celery_app import celery_app
 
-    key = idempotency_key.strip() if idempotency_key else None
+    key: str | None = None
+    if idempotency_key is not None:
+        key = idempotency_key.strip()
+        if not key:
+            raise AppError("VALIDATION_ERROR", "Idempotency-Key must not be empty", 422)
     with with_tenant(ctx.tenant_id) as session:
-        task_id = _service.request_structure(
+        task_id, created = _service.request_structure(
             session,
             tenant_id=ctx.tenant_id,
             episode_id=id,
             actor_id=ctx.user_id,
-            idempotency_key=key or None,
+            idempotency_key=key,
         )
-    celery_app.send_task("script.structure_episode", args=[str(task_id)], queue="llm")
+    if created:
+        celery_app.send_task("script.structure_episode", args=[str(task_id)], queue="llm")
     return schemas.StructureAcceptedOut(task_id=task_id)
 
 

@@ -42,8 +42,8 @@ def _fail_structure(
 ) -> None:
     session.execute(
         text(
-            "UPDATE episode SET script_status = 'imported', updated_at = now() "
-            "WHERE id = :id AND tenant_id = :tid"
+            "UPDATE episode SET script_status = 'imported', structured_script = NULL, "
+            "updated_at = now() WHERE id = :id AND tenant_id = :tid"
         ),
         {"id": episode_id, "tid": tenant_id},
     )

@@ -240,10 +240,18 @@ def test_delete_trash_restore_and_order_conflicts(
     expect(client.post(f"/api/v1/episodes/{ep2['id']}/restore", headers=hdrs), 404)
     trash_both = client.get("/api/v1/trash", params={"project_id": pid}, headers=hdrs)
     expect(trash_both, 200)
-    assert {i["id"] for i in trash_both.json()} == {pid, ep2["id"], ep1b["id"]}
+    assert {i["id"] for i in trash_both.json()} == {
+        pid, ep1["id"], ep2["id"], ep3["id"], ep4["id"], ep1b["id"]
+    }
     assert {i["type"] for i in trash_both.json()} == {"project", "episode"}
     expect(client.post(f"/api/v1/projects/{pid}/restore", headers=hdrs), 200)
-    expect(client.get(base, headers=hdrs), 200)
+    after_restore = client.get(base, headers=hdrs)
+    expect(after_restore, 200)
+    assert [(e["order_no"], e["id"]) for e in after_restore.json()] == [
+        (1, ep1["id"]),
+        (3, ep3["id"]),
+        (4, ep4["id"]),
+    ]
     back = client.post(f"/api/v1/episodes/{ep2['id']}/restore", headers=hdrs)
     expect(back, 200)
     assert back.json()["order_no"] == 2
