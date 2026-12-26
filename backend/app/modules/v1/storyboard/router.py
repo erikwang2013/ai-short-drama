@@ -311,3 +311,67 @@ def batch_update_shots(
     with with_tenant(ctx.tenant_id) as session:
         shots = service.batch_update_shots(session, ctx.tenant_id, id, items, ctx.user_id)
         return [schemas.ShotOut.model_validate(item) for item in shots]
+
+
+@router.post(
+    "/scenes/{id}/storyboard/generate",
+    response_model=schemas.StoryboardGenerateOut,
+    response_model_exclude_defaults=True,
+)
+def generate_scene_storyboard(
+    id: uuid.UUID,
+    response: Response,
+    payload: schemas.StoryboardGenerateRequest | None = None,
+    ctx: TenantContext = Depends(require_resource_permission("scene", "project:write")),
+) -> schemas.StoryboardGenerateOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import storyboard_gen
+    from app.workers.celery_app import celery_app
+
+    replace = payload.replace if payload is not None else False
+    with with_tenant(ctx.tenant_id) as session:
+        task_id = storyboard_gen.request_scene_generation(
+            session,
+            tenant_id=ctx.tenant_id,
+            scene_id=id,
+            actor_id=ctx.user_id,
+            replace=replace,
+        )
+    if task_id is None:
+        return schemas.StoryboardGenerateOut(skipped=True)
+    celery_app.send_task("storyboard.generate_scene", args=[str(task_id)], queue="llm")
+    response.status_code = 202
+    return schemas.StoryboardGenerateOut(task_id=task_id)
+
+
+@router.post(
+    "/episodes/{id}/storyboard/generate",
+    response_model=schemas.EpisodeStoryboardGenerateOut,
+)
+def generate_episode_storyboard(
+    id: uuid.UUID,
+    payload: schemas.StoryboardGenerateRequest | None = None,
+    ctx: TenantContext = Depends(require_episode_permission("project:write")),
+) -> schemas.EpisodeStoryboardGenerateOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import storyboard_gen
+    from app.workers.celery_app import celery_app
+
+    replace = payload.replace if payload is not None else False
+    with with_tenant(ctx.tenant_id) as session:
+        tasks, skipped = storyboard_gen.request_episode_generation(
+            session,
+            tenant_id=ctx.tenant_id,
+            episode_id=id,
+            actor_id=ctx.user_id,
+            replace=replace,
+        )
+    for _scene_id, task_id in tasks:
+        celery_app.send_task("storyboard.generate_scene", args=[str(task_id)], queue="llm")
+    return schemas.EpisodeStoryboardGenerateOut(
+        tasks=[
+            schemas.SceneStoryboardTaskOut(scene_id=scene_id, task_id=task_id)
+            for scene_id, task_id in tasks
+        ],
+        skipped=skipped,
+    )

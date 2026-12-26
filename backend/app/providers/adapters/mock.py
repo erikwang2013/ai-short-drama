@@ -143,12 +143,47 @@ def _mock_structured_script(*, blocked: bool = False) -> dict[str, Any]:
     }
 
 
+def _mock_storyboard_draft(*, blocked: bool = False) -> dict[str, Any]:
+    first_dialogue = (
+        "A BLOCK appears in storyboard mock output." if blocked else "The city never sleeps."
+    )
+    return {
+        "shots": [
+            {
+                "shot_size": "wide",
+                "camera_angle": "eye_level",
+                "camera_move": "static",
+                "action_desc": "Hero steps onto the rooftop.",
+                "dialogue": first_dialogue,
+                "emotion": "calm",
+                "duration_sec": 3,
+                "character_names": ["Hero"],
+            },
+            {
+                "shot_size": "close",
+                "camera_angle": "over_shoulder",
+                "camera_move": "push_in",
+                "action_desc": "Hero looks out over the skyline.",
+                "dialogue": "Let's begin.",
+                "emotion": "determined",
+                "duration_sec": 2.5,
+                "character_names": ["Hero"],
+            },
+        ]
+    }
+
+
 class MockLLMAdapter(_MockAdapter):
     supported_kinds = {"llm"}
 
     def generate_text(self, req: TextReq) -> ProviderResult:
         if "structured_script" in req.prompt:
             payload = _mock_structured_script(blocked="BLOCK" in req.prompt)
+            content = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        elif "storyboard_draft" in req.prompt:
+            payload = _mock_storyboard_draft(
+                blocked="storyboard_unsafe" in req.prompt or "BLOCK" in req.prompt
+            )
             content = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         elif "BLOCK" in req.prompt:
             content = json.dumps(

@@ -72,6 +72,42 @@ class ShotUpdateRequest(ShotFields):
     pass
 
 
+class DraftShot(_Request):
+    shot_size: str | None = Field(default=None, max_length=100)
+    camera_angle: str | None = Field(default=None, max_length=100)
+    camera_move: str | None = Field(default=None, max_length=100)
+    action_desc: str | None = Field(default=None, max_length=10000)
+    dialogue: str | None = Field(default=None, max_length=10000)
+    emotion: str | None = Field(default=None, max_length=200)
+    duration_sec: Decimal = Field(
+        gt=0, le=Decimal("999.99"), max_digits=5, decimal_places=2, allow_inf_nan=False
+    )
+    character_names: list[str] = Field(default_factory=list, max_length=100)
+
+
+class StoryboardDraft(_Request):
+    shots: list[DraftShot] = Field(min_length=1, max_length=200)
+
+
+class StoryboardGenerateRequest(_Request):
+    replace: bool = False
+
+
+class StoryboardGenerateOut(BaseModel):
+    task_id: uuid.UUID | None = None
+    skipped: bool = False
+
+
+class SceneStoryboardTaskOut(BaseModel):
+    scene_id: uuid.UUID
+    task_id: uuid.UUID
+
+
+class EpisodeStoryboardGenerateOut(BaseModel):
+    tasks: list[SceneStoryboardTaskOut]
+    skipped: list[uuid.UUID]
+
+
 class ShotOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

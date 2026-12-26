@@ -526,6 +526,31 @@
         "title": "EpisodeScriptOut",
         "type": "object"
       },
+      "EpisodeStoryboardGenerateOut": {
+        "properties": {
+          "skipped": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/SceneStoryboardTaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "skipped"
+        ],
+        "title": "EpisodeStoryboardGenerateOut",
+        "type": "object"
+      },
       "EpisodeUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2681,6 +2706,26 @@
         "title": "SceneOut",
         "type": "object"
       },
+      "SceneStoryboardTaskOut": {
+        "properties": {
+          "scene_id": {
+            "format": "uuid",
+            "title": "Scene Id",
+            "type": "string"
+          },
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scene_id",
+          "task_id"
+        ],
+        "title": "SceneStoryboardTaskOut",
+        "type": "object"
+      },
       "SceneUpdateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3463,6 +3508,41 @@
           }
         },
         "title": "ShotUpdateRequest",
+        "type": "object"
+      },
+      "StoryboardGenerateOut": {
+        "properties": {
+          "skipped": {
+            "default": false,
+            "title": "Skipped",
+            "type": "boolean"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "title": "StoryboardGenerateOut",
+        "type": "object"
+      },
+      "StoryboardGenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          }
+        },
+        "title": "StoryboardGenerateRequest",
         "type": "object"
       },
       "StructureAcceptedOut": {
@@ -5724,6 +5804,66 @@
         ]
       }
     },
+    "/api/v1/episodes/{id}/storyboard/generate": {
+      "post": {
+        "operationId": "generate_episode_storyboard_api_v1_episodes__id__storyboard_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StoryboardGenerateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeStoryboardGenerateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Episode Storyboard",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
     "/api/v1/invites/{token}/accept": {
       "post": {
         "operationId": "accept_invite_api_v1_invites__token__accept_post",
@@ -7028,6 +7168,66 @@
           }
         },
         "summary": "Reorder Shots",
+        "tags": [
+          "storyboard"
+        ]
+      }
+    },
+    "/api/v1/scenes/{id}/storyboard/generate": {
+      "post": {
+        "operationId": "generate_scene_storyboard_api_v1_scenes__id__storyboard_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/StoryboardGenerateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardGenerateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Scene Storyboard",
         "tags": [
           "storyboard"
         ]
