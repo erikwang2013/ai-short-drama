@@ -66,7 +66,7 @@
       <p class="kicker">项目介绍 · ABOUT</p>
       <h1>一个生产内核，三种工作台皮肤</h1>
       <p class="lede">短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片 / 版本保障可交付，多租户与计费支撑三类客户。</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.2.1 · 2026-12-26</span><span class="pill">36 张核心表（erik_）</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
+      <div class="page-meta"><span class="pill pill--amber">v1.3.0 · 2026-12-26</span><span class="pill">37 张核心表（erik_）</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -104,7 +104,7 @@
     <div class="section-head">
     <p class="kicker">生产对象 · OBJECTS</p>
     <h2>以 Shot 为聚合根的生产数据模型</h2>
-    <p class="lede">从租户到成片，一条清晰的对象链；共 36 张核心逻辑表（全部 <code>erik_</code> 前缀，另有 2 个审计分区），所有租户表启用 RLS。</p>
+    <p class="lede">从租户到成片，一条清晰的对象链；共 37 张核心逻辑表（全部 <code>erik_</code> 前缀，另有 2 个审计分区），所有租户表启用 RLS。</p>
   </div>
     <ul class="object-flow"><li><code>Tenant</code></li><li><code>Project</code></li><li><code>Episode</code></li><li><code>Scene</code></li><li><code>Shot</code></li><li><code>Asset / asset_version</code></li><li><code>generation_task / attempt</code></li><li><code>shot_version</code></li><li><code>review</code></li><li><code>render_job</code></li></ul>
     <div class="grid grid-2 mt-2"><div class="panel">
@@ -169,7 +169,7 @@
   <figcaption><span><b>系统架构总览</b> nginx 唯一入口、FastAPI /api/v1 模块化单体、Celery + RabbitMQ 两段式任务、模型网关与 PG18 / Redis / MinIO（可选 oss）数据层。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
 </figure>
     <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> 模块化单体</h3><p>14 个模块：auth、tenant、project、script、storyboard、asset、generation、continuity、review、render、billing、moderation、notification、audit。模块只经 service 调用；统一错误体 <code>{code, message, request_id}</code>、X-Request-Id、幂等中间件。</p></article><article class="card card--rose" data-reveal><h3>9 条 Celery 队列</h3><p><code>orchestration</code>、<code>llm</code>、<code>image</code>、<code>video</code>、<code>audio</code>、<code>moderation</code>、<code>check</code>、<code>render</code>、<code>media</code>。JSON-only、acks_late；视频走 submit → poll_jobs（beat 10s）→ finalize。</p></article><article class="card card--violet" data-reveal><h3>nginx 唯一入口 + 媒体网关</h3><p>只信任 nginx 转发的 X-Forwarded-For；<code>/media/{key}</code> 走 secure_link HMAC，TTL ≤ 10 分钟；app 端口不对公网，大对象不进 PG，派生媒体异步生成。</p></article><article class="card card--mint" data-reveal><h3>数据层</h3><p>PostgreSQL 18（uuidv7() · RLS · 审计月分区 · GIN）+ PgBouncer transaction pool；Redis（缓存 · 限流 · SSE pub/sub · 锁）；MinIO 或 erikwang2013/oss 对象存储（S3 兼容，经 nginx :8090 预签名上传代理）。</p></article></div>
-    <div class="callout callout--mint mt-2"><div class="callout-title">v1.2.1 交付进展（2026-12-26）</div><p>v1.2.1 在 v1.2.0 基础上完成三项交付：① 修复认证 / 租户 / 项目 / 剧本 / 分镜 / 上传 / 模型网关 / 配置中的全部已识别 P1 遗留缺陷（refresh 并发 CAS、跨租户登出、邀请清理与失败补偿、项目软删级联、锁定镜头不可重排、上传配额复核与补偿、<code>NO_PRICE</code> 跳过、<code>base_url</code> 白名单、审计 UPDATE/DELETE 权限收口等）；② 通过迁移 <code>0003_fix_hardening</code> 与 <code>0004_prefix_erik</code> 将全部数据库表统一为 <code>erik_</code> 前缀（36 张逻辑表 + 2 个审计分区），ORM、原生 SQL、测试与文档同步；③ 交付 G1 计费核心（<code>create_hold/settle_hold/release_hold</code>、项目 / 剧集 / 镜头三级预算、每日上限、80%/100% 告警、单位估费，以及 <code>/api/v1/billing/*</code>、<code>/pricing/estimate</code>、<code>/projects/{id}/costs</code>、<code>/usage</code> 端点）。资产库其余部分（A3–A8）、生成流水线（G2–G10）、审片与渲染（R1–R7）、运营后台（O1–O7）与前端工作台（FE1–FE10）仍在按计划实施；应用层载荷加密、验证码 / WAF、2FA、KMS / Vault 与 Redis 高可用列为后续安全规划。</p></div>
+    <div class="callout callout--mint mt-2"><div class="callout-title">v1.3.0 交付进展（2026-12-26）</div><p>v1.3.0 在 v1.2.1 基础上交付视频导出与语音字幕两块能力：① 视频导出：20 个国内外平台预设（抖音 / 快手 / 微信视频号 / 小红书 / B站 / 西瓜 / 优酷 / 腾讯视频 / 爱奇艺 / 芒果TV，以及 YouTube、YouTube Shorts、TikTok、Instagram Reels/Feed、Facebook、X/Twitter、Vimeo、LinkedIn、Pinterest），支持 1080p / 2k / 4k / 5k / 8k 分辨率、9:16 / 16:9 / 1:1 / 4:5 / 4:3 / 21:9 / 16:10 画幅、1–120 fps 与源帧区间裁剪、cover / contain 适配、码率控制、文字叠加烧录、AI 显式标识与隐式元数据，新增 <code>render.export</code> 任务与 <code>worker-render</code>（<code>-c 1</code>）并加固租约回收、入队补偿、配额复核与并发；② 语音字幕与文字叠加：上传支持 <code>purpose=&quot;video&quot;</code>，异步 ASR 转写（默认 <code>asr_mock</code>，可配 <code>asr_openai</code> 兼容 Whisper，管理端 <code>kind=asr, purpose=captions</code>），文字叠加 CRUD 与 <code>PATCH</code> 拖拽定位（归一化 <code>x/y</code> + <code>anchor</code>），新增 <code>worker-audio</code>；③ 迁移 <code>0005_video_export_captions</code> 新增 <code>erik_video_text_overlay</code>（37 张逻辑表 + 2 个审计分区，29 张 RLS 表），Compose 扩至 14 个服务，OpenAPI 87 条路径。此前 v1.2.1 的缺陷修复、<code>erik_</code> 前缀统一与 G1 计费核心均已交付。资产库其余部分（A3–A8）、生成流水线（G2–G10）、审片与渲染（R1–R7）、运营后台（O1–O7）与前端工作台（FE1–FE10）仍在按计划实施；应用层载荷加密、验证码 / WAF、2FA、KMS / Vault 与 Redis 高可用列为后续安全规划。</p></div>
   </div>
 </section><section class="section section-alt" id="consistency">
   <div class="wrap">
@@ -253,7 +253,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
