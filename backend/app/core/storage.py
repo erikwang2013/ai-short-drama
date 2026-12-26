@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import uuid
 from datetime import date
 from typing import Any, cast
@@ -14,9 +16,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 
+logger = logging.getLogger(__name__)
+
 STORAGE_PERIOD = date(1970, 1, 1)
 PRESIGN_TTL_S = 600
-_MISSING_CODES = frozenset({"404", "NoSuchKey", "NotFound"})
+_MISSING_CODES = frozenset({"NoSuchKey", "NotFound"})
 
 
 def _client(access_key: str, secret_key: str, endpoint_url: str) -> Any:
@@ -58,9 +62,22 @@ class Storage:
         try:
             response = self._client.head_object(Bucket=self.bucket, Key=key)
         except ClientError as exc:
-            code = exc.response.get("Error", {}).get("Code")
+            error = exc.response.get("Error", {})
+            headers = exc.response.get("ResponseMetadata", {}).get("HTTPHeaders", {})
+            code = error.get("Code")
+            # HEAD errors have no XML body; MinIO exposes the real code in a header.
+            header_code = headers.get("x-minio-error-code") or headers.get(
+                "x-amz-error-code"
+            )
+            if code == "NoSuchBucket" or header_code == "NoSuchBucket":
+                raise RuntimeError(
+                    f"S3 bucket {self.bucket!r} does not exist; "
+                    "run backend/scripts/init_storage.py"
+                ) from exc
             status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
-            if code in _MISSING_CODES or status == 404:
+            # Stores without an error-code header (e.g. oss) only give a bare 404
+            # here; treat it as a missing object.
+            if code in _MISSING_CODES or header_code in _MISSING_CODES or status == 404:
                 return None
             raise
         return {
@@ -92,8 +109,85 @@ class Storage:
         )
         return {"url": result["url"], "fields": result["fields"]}
 
+    def presign_put(self, key: str, content_type: str, max_size: int) -> dict[str, Any]:
+        """Presigned PUT against the public origin, used when S3_PRESIGN_MODE=put.
 
-_storage_cache: dict[tuple[str, str, str, str, str], Storage] = {}
+        shortcut: a presigned PUT does not bound Content-Length, so the client can
+        send more than max_size; complete_upload rejects actual size > declared size
+        via head. Use POST mode if upload bandwidth abuse matters.
+        """
+        url = self._public_client.generate_presigned_url(
+            "put_object",
+            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
+            ExpiresIn=PRESIGN_TTL_S,
+            HttpMethod="PUT",
+        )
+        return {
+            "url": url,
+            "headers": {"Content-Type": content_type},
+            "method": "PUT",
+        }
+
+    def ensure_bucket(self, public_read: bool = True) -> bool:
+        """Create the bucket if missing; return True only when it was created.
+
+        With public_read, grant anonymous s3:GetObject on the bucket so the nginx
+        /media/ gateway can proxy GETs without S3 credentials. The bucket is
+        internal-only and the gateway enforces secure_link; the policy is
+        best-effort because some S3-compatible stores (e.g. oss) may reject it.
+        """
+        created = False
+        try:
+            self._client.head_bucket(Bucket=self.bucket)
+        except ClientError as exc:
+            error = exc.response.get("Error", {})
+            headers = exc.response.get("ResponseMetadata", {}).get("HTTPHeaders", {})
+            code = error.get("Code")
+            header_code = headers.get("x-minio-error-code") or headers.get(
+                "x-amz-error-code"
+            )
+            status = exc.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+            missing_bucket = (
+                code in _MISSING_CODES
+                or code == "NoSuchBucket"
+                or header_code in _MISSING_CODES
+                or header_code == "NoSuchBucket"
+                or status == 404
+            )
+            if not missing_bucket:
+                raise
+            try:
+                self._client.create_bucket(Bucket=self.bucket)
+                created = True
+            except ClientError as create_exc:
+                create_code = create_exc.response.get("Error", {}).get("Code")
+                if create_code not in {"BucketAlreadyOwnedByYou", "BucketAlreadyExists"}:
+                    raise
+        if public_read:
+            self._set_public_read_policy()
+        return created
+
+    def _set_public_read_policy(self) -> None:
+        policy = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"AWS": ["*"]},
+                    "Action": ["s3:GetObject"],
+                    "Resource": [f"arn:aws:s3:::{self.bucket}/*"],
+                }
+            ],
+        }
+        try:
+            self._client.put_bucket_policy(Bucket=self.bucket, Policy=json.dumps(policy))
+        except ClientError as exc:
+            logger.warning(
+                "could not set public-read bucket policy on %s: %s", self.bucket, exc
+            )
+
+
+_storage_cache: dict[tuple[str, str, str, str, str, str, str], Storage] = {}
 
 
 def get_storage() -> Storage:
@@ -104,6 +198,8 @@ def get_storage() -> Storage:
         settings.S3_ACCESS_KEY,
         settings.S3_SECRET_KEY,
         settings.S3_BUCKET,
+        settings.S3_PRESIGN_MODE,
+        settings.S3_UPSTREAM,
     )
     storage = _storage_cache.get(cache_key)
     if storage is None:

@@ -24,6 +24,8 @@ class UploadPresignOut(BaseModel):
     upload_id: uuid.UUID
     upload_url: str
     fields: dict[str, str]
+    method: str = "POST"
+    headers: dict[str, str] = Field(default_factory=dict)
     storage_key: str
     expires_at: datetime
 

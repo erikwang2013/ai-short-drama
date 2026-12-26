@@ -5,6 +5,7 @@ import json
 import os
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from types import ModuleType
 from typing import Any
 
@@ -23,7 +24,7 @@ REDIS_DB15 = "redis://127.0.0.1:6379/15"
 TEST_EMAIL_DOMAIN = "@example.test"
 PASSWORD = "CorrectHorse!1"
 S3_ENDPOINT = "http://127.0.0.1:9000"
-S3_PUBLIC_ORIGIN = "http://127.0.0.1:8080"
+S3_PUBLIC_ORIGIN = "http://127.0.0.1:8090"
 S3_BUCKET = "media"
 MINIO_USER = "minioadmin"
 MINIO_PASSWORD = "minioadmin"
@@ -37,10 +38,27 @@ ENV = {
     "S3_SECRET_KEY": MINIO_PASSWORD,
     "S3_BUCKET": S3_BUCKET,
     "S3_PUBLIC_ORIGIN": S3_PUBLIC_ORIGIN,
+    "S3_PRESIGN_MODE": "post",
     "MEDIA_SIGN_SECRET": "test-sign-secret",
     "JWT_SECRET": "test-jwt-secret-0123456789abcdef0123456789abcdef",
     "APP_BASE_URL": "https://drama.example.test",
 }
+
+
+@contextmanager
+def presign_mode(mode: str) -> Iterator[None]:
+    """Temporarily override S3_PRESIGN_MODE (get_storage cache keys include it)."""
+    saved = os.environ.get("S3_PRESIGN_MODE")
+    os.environ["S3_PRESIGN_MODE"] = mode
+    get_settings.cache_clear()
+    try:
+        yield
+    finally:
+        if saved is None:
+            os.environ.pop("S3_PRESIGN_MODE", None)
+        else:
+            os.environ["S3_PRESIGN_MODE"] = saved
+        get_settings.cache_clear()
 
 
 def minio() -> Any:

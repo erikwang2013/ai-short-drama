@@ -1,6 +1,7 @@
 import base64
 import binascii
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,8 +21,12 @@ class Settings(BaseSettings):
     S3_ACCESS_KEY: str
     S3_SECRET_KEY: str
     S3_BUCKET: str
-    # Public media origin used to build browser-facing presigned upload URLs.
-    S3_PUBLIC_ORIGIN: str = "http://127.0.0.1:8080"
+    # Public S3 upload proxy origin (nginx :8090) used to build browser presigned URLs.
+    S3_PUBLIC_ORIGIN: str = "http://127.0.0.1:8090"
+    # Browser upload style: "post" (presigned POST policy) or "put" (presigned PUT).
+    S3_PRESIGN_MODE: Literal["post", "put"] = "post"
+    # nginx S3 proxy upstream host:port (rendered into nginx.conf via envsubst).
+    S3_UPSTREAM: str = "minio:9000"
     MAX_UPLOAD_MB_DEFAULT: int = 200
     MEDIA_SIGN_SECRET: str
     JWT_SECRET: str

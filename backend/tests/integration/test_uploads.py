@@ -41,6 +41,8 @@ def test_presign_returns_post_policy_and_creates_pending_row(
         "upload_id",
         "upload_url",
         "fields",
+        "method",
+        "headers",
         "storage_key",
         "expires_at",
     }
@@ -49,6 +51,8 @@ def test_presign_returns_post_policy_and_creates_pending_row(
     assert re.fullmatch(rf"tenants/{team_id}/[0-9a-f]{{32}}\.png", key)
     assert "hero" not in key and "example.test" not in key
     assert body["upload_url"] == f"{S3_PUBLIC_ORIGIN}/{S3_BUCKET}"
+    assert body["method"] == "POST"
+    assert body["headers"] == {}
 
     fields = body["fields"]
     assert fields["Content-Type"] == "image/png"

@@ -204,17 +204,18 @@ def test_env_example_has_no_real_secrets() -> None:
 def test_test_override_binds_ports_to_loopback_only() -> None:
     services = _services(TEST_COMPOSE)
     expected = {
-        "pgbouncer": "6432",
-        "redis": "6379",
-        "rabbitmq": "5672",
-        "minio": "9000",
-        "nginx": "8080",
+        "pgbouncer": ["6432"],
+        "redis": ["6379"],
+        "rabbitmq": ["5672"],
+        "minio": ["9000"],
+        "nginx": ["8080", "8090"],
     }
     assert set(services) == set(expected) | BACKEND_SERVICES
-    for name, host_port in expected.items():
+    for name, host_ports in expected.items():
         ports = services[name]["ports"]
         assert ports, f"{name} must publish a port for local tests"
-        for port in ports:
+        assert len(ports) == len(host_ports), f"{name} ports {ports} != {host_ports}"
+        for port, host_port in zip(ports, host_ports):
             assert str(port).startswith(f"127.0.0.1:{host_port}:"), (
                 f"{name} port {port} must bind 127.0.0.1:{host_port}"
             )

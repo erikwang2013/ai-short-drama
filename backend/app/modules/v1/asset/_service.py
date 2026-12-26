@@ -94,13 +94,23 @@ def presign_upload(
         target_id=upload.id,
         meta={"purpose": payload.purpose, "size_bytes": payload.size, "status": "pending"},
     )
-    presigned = storage_service.get_storage().presign_post(
-        key, content_type, payload.size
-    )
+    storage = storage_service.get_storage()
+    if get_settings().S3_PRESIGN_MODE == "put":
+        presigned = storage.presign_put(key, content_type, payload.size)
+        fields: dict[str, str] = {}
+        method = "PUT"
+        headers = presigned["headers"]
+    else:
+        presigned = storage.presign_post(key, content_type, payload.size)
+        fields = presigned["fields"]
+        method = "POST"
+        headers = {}
     return {
         "upload_id": upload.id,
         "upload_url": presigned["url"],
-        "fields": presigned["fields"],
+        "fields": fields,
+        "method": method,
+        "headers": headers,
         "storage_key": key,
         "expires_at": datetime.now(timezone.utc)
         + timedelta(seconds=storage_service.PRESIGN_TTL_S),

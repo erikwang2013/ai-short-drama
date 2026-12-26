@@ -4150,6 +4150,18 @@
             "title": "Fields",
             "type": "object"
           },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "default": "POST",
+            "title": "Method",
+            "type": "string"
+          },
           "storage_key": {
             "title": "Storage Key",
             "type": "string"
