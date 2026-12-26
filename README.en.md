@@ -6,7 +6,7 @@
 
 **One production core + three workbench skins**: turn stories/scripts into structured shots, bind characters, scenes, props, costumes and other assets, then generate keyframes, videos, voice-over and subtitles through an async pipeline and compose/export the final cut — with human review, versioning, batch reruns, cost governance and multi-tenant collaboration.
 
-[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [License Apache-2.0](LICENSE) · [Development branch dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
+[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [License Apache-2.0](LICENSE) · Commercial licensing: [erik@erik.xyz](mailto:erik@erik.xyz) · [Development branch dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## Project Overview
 
@@ -259,11 +259,14 @@ Wave (README top / site home) · Idle (page accents) · Think (roadmap) · Code 
 
 Licensed under the [Apache License 2.0](LICENSE), Copyright 2026 erikwang2013.
 
+For commercial licensing, enterprise licensing, white-label / private-deployment customization, or other terms, contact [erik@erik.xyz](mailto:erik@erik.xyz).
+
 ## Links
 
 - Author: [Erik (艾瑞可)](https://erik.xyz)
 - GitHub: [erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)
 - Website / Docs: [package.erik.xyz/ai-short-drama](https://package.erik.xyz/ai-short-drama/)
 - Object storage: MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss)
+- Commercial licensing: [erik@erik.xyz](mailto:erik@erik.xyz)
 
 ![Drama Sprite celebrating](assets/pet/pet-celebrate.svg)
