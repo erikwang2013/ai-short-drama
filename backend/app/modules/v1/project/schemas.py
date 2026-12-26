@@ -135,6 +135,10 @@ class EpisodeScriptOut(BaseModel):
     script_status: str
 
 
+class PreflightRequest(_Request):
+    action: Literal["generate", "render"]
+
+
 class TrashItemOut(BaseModel):
     type: Literal["project", "episode", "scene", "shot"]
     id: uuid.UUID

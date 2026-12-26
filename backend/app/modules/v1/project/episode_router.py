@@ -13,7 +13,7 @@ from app.core.permissions import (
     has_permission,
     require_permission,
 )
-from app.modules.v1.project import schemas
+from app.modules.v1.project import preflight, schemas
 
 router = APIRouter(tags=["episode"])
 
@@ -171,3 +171,15 @@ def get_script(
     with with_tenant(tenant_id) as session:
         episode = _episode_service.get_script(session, tenant_id, id)
         return schemas.EpisodeScriptOut.model_validate(episode)
+
+
+@router.post("/episodes/{id}/preflight", response_model=preflight.PreflightResult)
+def preflight_episode(
+    id: uuid.UUID,
+    payload: schemas.PreflightRequest,
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+) -> preflight.PreflightResult:
+    from app.core.db import with_tenant
+
+    with with_tenant(tenant_id) as session:
+        return preflight.validate_episode(session, tenant_id, id, payload.action)
