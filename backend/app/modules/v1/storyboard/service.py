@@ -198,11 +198,10 @@ def apply_shot_patch(
             raise AppError("SHOT_LOCKED", "Shot is locked", 409)
         raise AppError("STALE_WRITE", "Shot rev does not match If-Match", 409)
     session.refresh(shot)
-    if actor_id is not None:
-        audit(
-            session, tenant_id=shot.tenant_id, actor_id=actor_id, action="shot.update",
-            target_type="shot", target_id=shot.id, meta={"fields": sorted(fields)},
-        )
+    audit(
+        session, tenant_id=shot.tenant_id, actor_id=actor_id, action="shot.update",
+        target_type="shot", target_id=shot.id, meta={"fields": sorted(fields)},
+    )
     return shot
 
 

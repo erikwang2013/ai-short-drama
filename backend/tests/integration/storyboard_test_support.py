@@ -170,6 +170,20 @@ def prev_next(shots: list[dict[str, Any]]) -> list[tuple[str | None, str | None]
     return [(s["prev_shot_id"], s["next_shot_id"]) for s in shots]
 
 
+def assert_if_match_hardening() -> None:
+    # httpx rejects non-ASCII header values, so exercise the parser directly.
+    from app.core.errors import AppError
+    from app.modules.v1.storyboard.router import _parse_if_match
+
+    for raw in ("²", "①", "١", "0", "abc", "-1"):
+        try:
+            _parse_if_match(raw)
+        except AppError as exc:
+            assert exc.code == "VALIDATION_ERROR" and exc.status_code == 422, raw
+        else:
+            raise AssertionError(f"If-Match {raw!r} should be rejected")
+
+
 def run_batch_update_scenario(client: TestClient, app_db: ModuleType) -> None:
     fx = base_flow(client, app_db)
     hdrs, sid, tid = fx["hdrs"], fx["scene_id"], fx["team_id"]
@@ -273,6 +287,44 @@ def run_batch_update_scenario(client: TestClient, app_db: ModuleType) -> None:
     ]
     for row in updates:
         assert_clean(row.meta)
+
+
+def run_apply_patch_audit_scenario(client: TestClient, app_db: ModuleType) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+    from app.modules.v1.storyboard.models import Shot
+
+    fx = base_flow(client, app_db)
+    hdrs, tid = fx["hdrs"], fx["team_id"]
+    shot = create_shot(client, hdrs, fx["scene_id"], action_desc="Base")
+    tenant_uuid, shot_uuid = uuid.UUID(tid), uuid.UUID(shot["id"])
+
+    with with_tenant(tenant_uuid) as session:
+        row = session.get(Shot, shot_uuid)
+        assert row is not None
+        updated = service.apply_shot_patch(session, row, {"action_desc": "Patched"}, 1)
+        assert updated.rev == 2 and updated.action_desc == "Patched"
+    updates = audits(app_db, tid, "shot.update")
+    assert len(updates) == 1
+    assert updates[0].actor_id is None
+    assert updates[0].meta == {"fields": ["action_desc"]}
+    assert str(updates[0].target_id) == shot["id"]
+    assert_clean(updates[0].meta)
+    url = f"/api/v1/shots/{shot['id']}"
+    assert client.get(url, headers=hdrs).json()["rev"] == 2
+
+    # Business update and audit roll back together when the transaction fails.
+    try:
+        with with_tenant(tenant_uuid) as session:
+            row = session.get(Shot, shot_uuid)
+            assert row is not None
+            service.apply_shot_patch(session, row, {"action_desc": "Rolled back"}, 2)
+            raise RuntimeError("boom")
+    except RuntimeError:
+        pass
+    assert len(audits(app_db, tid, "shot.update")) == 1
+    current = client.get(url, headers=hdrs).json()
+    assert current["rev"] == 2 and current["action_desc"] == "Patched"
 
 
 def run_isolation_scenario(client: TestClient, app_db: ModuleType) -> None:

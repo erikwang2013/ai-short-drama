@@ -52,7 +52,7 @@ def _parse_if_match(value: str | None) -> int:
     raw = value.strip()
     if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
         raw = raw[1:-1].strip()
-    if not raw.isdigit() or int(raw) < 1:
+    if not (raw.isascii() and raw.isdigit()) or int(raw) < 1:
         raise AppError("VALIDATION_ERROR", "If-Match must be a positive integer rev", 422)
     return int(raw)
 

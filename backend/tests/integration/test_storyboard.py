@@ -12,12 +12,14 @@ from sqlalchemy import text
 from storyboard_test_support import (
     SCENE_KEYS,
     SHOT_KEYS,
+    assert_if_match_hardening,
     base_flow,
     create_shot,
     list_shots,
     make_scene,
     patch_shot,
     prev_next,
+    run_apply_patch_audit_scenario,
     run_batch_update_scenario,
     run_isolation_scenario,
     seed_asset,
@@ -64,8 +66,10 @@ def test_shot_patch_requires_if_match_and_conflict(
         428,
         "PRECONDITION_REQUIRED",
     )
-    bad = client.patch(url, json={"action_desc": "x"}, headers={**hdrs, "If-Match": "abc"})
-    expect(bad, 422, "VALIDATION_ERROR")
+    for v in ("abc", "0", "-1", "+1", "1.0"):
+        bad = client.patch(url, json={"action_desc": "x"}, headers={**hdrs, "If-Match": v})
+        expect(bad, 422, "VALIDATION_ERROR")
+    assert_if_match_hardening()
     ok = patch_shot(
         client, hdrs, s1["id"], 1, {"action_desc": "New action", "camera_move": "push"}
     )
@@ -208,11 +212,8 @@ def test_reorder_maintains_prev_next(
     assert [s["id"] for s in remaining] == [a["id"], c["id"]]
     assert prev_next(remaining) == [(None, c["id"]), (a["id"], None)]
     for bad in ([a["id"], c["id"], b["id"]], [c["id"]], [a["id"], c["id"], extra]):
-        expect(
-            client.post(reorder, json={"shot_ids": bad}, headers=hdrs),
-            422,
-            "VALIDATION_ERROR",
-        )
+        resp = client.post(reorder, json={"shot_ids": bad}, headers=hdrs)
+        expect(resp, 422, "VALIDATION_ERROR")
 
     ok = client.post(reorder, json={"shot_ids": [c["id"], a["id"]]}, headers=hdrs)
     expect(ok, 200)
@@ -488,3 +489,9 @@ def test_soft_delete_scene_shot_404_and_restore(
 
 def test_shot_fields_tenant_isolation(project_client: TestClient, app_db: ModuleType) -> None:
     run_isolation_scenario(project_client, app_db)
+
+
+def test_apply_shot_patch_audits_without_actor_and_rolls_back(
+    project_client: TestClient, app_db: ModuleType
+) -> None:
+    run_apply_patch_audit_scenario(project_client, app_db)
