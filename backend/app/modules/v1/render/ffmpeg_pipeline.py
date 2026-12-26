@@ -344,7 +344,9 @@ def probe_media(path: str | Path, ffprobe_bin: str = "ffprobe") -> MediaInfo:
         str(path),
     ]
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        proc = subprocess.run(
+            args, capture_output=True, text=True, errors="replace", timeout=30
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise RenderPipelineError("ffprobe failed to start", code="probe_failed") from exc
     if proc.returncode != 0:
@@ -410,7 +412,9 @@ def probe_media(path: str | Path, ffprobe_bin: str = "ffprobe") -> MediaInfo:
 def run_ffmpeg(args: list[str], timeout_s: float = 1800) -> None:
     """Run an ffmpeg command; raise RenderPipelineError with sanitized stderr on failure."""
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=timeout_s)
+        proc = subprocess.run(
+            args, capture_output=True, text=True, errors="replace", timeout=timeout_s
+        )
     except subprocess.TimeoutExpired as exc:
         raise RenderPipelineError(f"ffmpeg timed out after {timeout_s}s") from exc
     except OSError as exc:

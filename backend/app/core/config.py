@@ -64,6 +64,9 @@ class Settings(BaseSettings):
     RENDER_FONT_PATH: str = (
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
     )
+    # Running render jobs older than this lease may be reclaimed by a redelivered task.
+    RENDER_JOB_LEASE_S: int = 1900
+    RENDER_MAX_SOURCE_DURATION_S: int = 7200
 
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":

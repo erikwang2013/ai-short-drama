@@ -8,6 +8,7 @@ import tempfile
 import time
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -17,15 +18,17 @@ from sqlalchemy.orm import Session
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
+from app.core.entitlements import resolve_entitlements
 from app.core.errors import AppError
 from app.core.file_validation import VIDEO_CONTENT_TYPES
-from app.core.storage import add_storage_usage, get_storage
+from app.core.storage import add_storage_usage, get_storage, storage_used_bytes
 from app.modules.v1.render import ffmpeg_pipeline, presets
 from app.modules.v1.render.export_schemas import ExportCreate
 from app.modules.v1.render.models import RenderJob
 
 logger = logging.getLogger(__name__)
 
+_GIB = 1024 * 1024 * 1024
 _VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 _CONTENT_TYPE_SUFFIX = {
     "video/mp4": ".mp4",
@@ -201,7 +204,7 @@ def compensate_enqueue_failure(
     """Mark a queued job failed after the broker enqueue failed."""
     with with_tenant(tenant_id) as session:
         job = session.get(RenderJob, job_id, with_for_update=True)
-        if job is None:
+        if job is None or job.status != "queued":
             return
         job.status = "failed"
         job.error = "enqueue_failed"
@@ -255,26 +258,40 @@ def _task_tenant(job_id: uuid.UUID) -> uuid.UUID | None:
     return tenant_id if isinstance(tenant_id, uuid.UUID) else uuid.UUID(str(tenant_id))
 
 
-def _claim_job(tenant_id: uuid.UUID, job_id: uuid.UUID) -> dict[str, Any] | None:
+def _claim_job(
+    tenant_id: uuid.UUID, job_id: uuid.UUID
+) -> tuple[str, dict[str, Any] | None]:
+    lease_s = max(1, int(get_settings().RENDER_JOB_LEASE_S))
     with with_tenant(tenant_id) as session:
         row = session.execute(
             text(
                 "UPDATE erik_render_job SET status = 'running', started_at = now(), "
                 "error = NULL, finished_at = NULL "
-                "WHERE id = :id AND tenant_id = :tid AND status IN ('queued', 'failed') "
+                "WHERE id = :id AND tenant_id = :tid AND ("
+                "status IN ('queued', 'failed') OR ("
+                "status = 'running' AND (started_at IS NULL OR "
+                "started_at < now() - make_interval(secs => :lease)))) "
                 "RETURNING id, project_id, episode_id, params"
             ),
-            {"id": job_id, "tid": tenant_id},
+            {"id": job_id, "tid": tenant_id, "lease": lease_s},
         ).mappings().first()
         if row is None:
-            return None
+            status = session.scalar(
+                select(RenderJob.status).where(
+                    RenderJob.id == job_id, RenderJob.tenant_id == tenant_id
+                )
+            )
+            return ("busy", None) if status == "running" else ("done", None)
         params = row["params"]
-        return {
-            "job_id": uuid.UUID(str(row["id"])),
-            "project_id": uuid.UUID(str(row["project_id"])),
-            "episode_id": uuid.UUID(str(row["episode_id"])),
-            "params": params if isinstance(params, dict) else {},
-        }
+        return (
+            "claimed",
+            {
+                "job_id": uuid.UUID(str(row["id"])),
+                "project_id": uuid.UUID(str(row["project_id"])),
+                "episode_id": uuid.UUID(str(row["episode_id"])),
+                "params": params if isinstance(params, dict) else {},
+            },
+        )
 
 
 def _source_suffix(storage_key: str, content_type: str) -> str:
@@ -319,6 +336,11 @@ def _render(
         ) from exc
 
     info = ffmpeg_pipeline.probe_media(str(source_path), ffprobe_bin=cfg.FFPROBE_BIN)
+    max_duration = int(cfg.RENDER_MAX_SOURCE_DURATION_S)
+    if max_duration > 0 and info.duration_s > max_duration:
+        raise ffmpeg_pipeline.RenderPipelineError(
+            f"source duration exceeds {max_duration}s", code="duration_too_long"
+        )
     source_fps = info.fps if info.fps > 0 else ffmpeg_pipeline.DEFAULT_SOURCE_FPS
     output_path = workdir / "final.mp4"
     args = ffmpeg_pipeline.build_ffmpeg_command(
@@ -385,6 +407,23 @@ def _failure_info(exc: Exception) -> tuple[str, str]:
     return code, message[:500]
 
 
+def _check_storage_quota(
+    session: Session, tenant_id: uuid.UUID, incoming_bytes: int
+) -> None:
+    # Serialize quota accounting with uploads/completes (same tenant row lock).
+    session.execute(
+        text("SELECT id FROM erik_tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
+    )
+    limit_gb = int(resolve_entitlements(session, tenant_id).limits.storage_gb)
+    if limit_gb < 0:
+        return
+    used = storage_used_bytes(session, tenant_id)
+    if used + Decimal(incoming_bytes) > Decimal(limit_gb) * _GIB:
+        raise ffmpeg_pipeline.RenderPipelineError(
+            "storage quota exceeded", code="quota_exceeded"
+        )
+
+
 def _mark_succeeded(
     tenant_id: uuid.UUID,
     job_id: uuid.UUID,
@@ -397,6 +436,8 @@ def _mark_succeeded(
         job = session.get(RenderJob, job_id, with_for_update=True)
         if job is None or job.status != "running":
             return
+        if output_size > 0:
+            _check_storage_quota(session, tenant_id, output_size)
         job.status = "succeeded"
         job.output_url = output_key
         job.error = None
@@ -457,15 +498,15 @@ def _mark_failed(
         )
 
 
-def run_export_job(job_id: uuid.UUID) -> None:
+def run_export_job(job_id: uuid.UUID) -> str:
     """Claim and run one export job; failures are contained on the job row."""
     tenant_id = _task_tenant(job_id)
     if tenant_id is None:
         logger.warning("render job not found", extra={"job_id": str(job_id)})
-        return
-    claimed = _claim_job(tenant_id, job_id)
-    if claimed is None:
-        return
+        return "missing"
+    state, claimed = _claim_job(tenant_id, job_id)
+    if state != "claimed" or claimed is None:
+        return state
     started = time.monotonic()
     output_key: str | None = None
     meta: dict[str, Any] = {}
@@ -483,6 +524,38 @@ def run_export_job(job_id: uuid.UUID) -> None:
         )
     duration_ms = int((time.monotonic() - started) * 1000)
     if error_code:
-        _mark_failed(tenant_id, job_id, error_code, error, duration_ms)
-    elif output_key is not None:
+        try:
+            _mark_failed(tenant_id, job_id, error_code, error, duration_ms)
+        except Exception:
+            logger.exception(
+                "failed to persist render failure", extra={"job_id": str(job_id)}
+            )
+            return "finalize_error"
+        return "failed"
+    if output_key is None:
+        return "done"
+    try:
         _mark_succeeded(tenant_id, job_id, output_key, meta, duration_ms, output_size)
+    except Exception as exc:
+        fail_code, fail_message = _failure_info(exc)
+        logger.warning(
+            "render finalize failed",
+            extra={"job_id": str(job_id), "error_code": fail_code},
+        )
+        try:
+            get_storage().delete([output_key])
+        except Exception:
+            logger.warning(
+                "failed to remove rejected render output",
+                extra={"job_id": str(job_id)},
+            )
+        try:
+            _mark_failed(tenant_id, job_id, fail_code, fail_message, duration_ms)
+        except Exception:
+            logger.exception(
+                "failed to persist render failure after finalize error",
+                extra={"job_id": str(job_id)},
+            )
+            return "finalize_error"
+        return "failed"
+    return "done"

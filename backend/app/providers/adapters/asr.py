@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from decimal import Decimal
 from typing import Any
@@ -116,6 +117,8 @@ class OpenAICompatibleAsrAdapter(_MockAdapter):
                     or isinstance(end, bool)
                     or not isinstance(start, (int, float))
                     or not isinstance(end, (int, float))
+                    or not math.isfinite(float(start))
+                    or not math.isfinite(float(end))
                     or not isinstance(text, str)
                     or start < 0
                     or end <= start

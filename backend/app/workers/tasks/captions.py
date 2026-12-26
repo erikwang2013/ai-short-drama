@@ -21,9 +21,10 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
 from app.core.storage import get_storage
-from app.modules.v1.billing.service import consume_direct
+from app.modules.v1.billing.service import available_credits, consume_direct
 from app.modules.v1.generation import credential_service, task_service, text_call
 from app.modules.v1.generation.models import GenerationTask
+from app.modules.v1.generation.pricing import estimate_credits
 from app.modules.v1.render import overlay_service
 from app.providers.base import AsrReq, ProviderError, ProviderResult
 from app.providers.registry import build_adapter, build_runtime
@@ -102,6 +103,7 @@ def _probe_duration(src: str) -> float:
             ],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=_FFPROBE_TIMEOUT_S,
         )
     except (OSError, subprocess.SubprocessError):
@@ -225,6 +227,17 @@ def _run_provider_loop(
 ) -> None:
     last_code, last_error = "transient", "Transcription failed"
     for entry in candidates[:2]:
+        estimate_params = dict(entry.params or {})
+        if entry.unit == "second" and duration_s > 0:
+            estimate_params.setdefault("duration_s", duration_s)
+        estimated = estimate_credits(
+            entry.unit_price, entry.credit_rate, entry.unit, estimate_params
+        )
+        if estimated > 0 and available_credits(session, tenant_id) < estimated:
+            _fail_task(
+                session, tenant_id, task, "insufficient_credits", "Insufficient credits"
+            )
+            return
         attempt = task_service.start_attempt(
             session,
             task,
@@ -414,17 +427,15 @@ def _execute(session: Session, tenant_id: uuid.UUID, task: GenerationTask) -> No
     if not candidates:
         _fail_task(session, tenant_id, task, "invalid", "Task has no route candidates")
         return
-    try:
-        data = get_storage().get(storage_key)
-    except Exception as exc:
-        raise AppError("audio_extract_failed", "Source video unavailable", 502) from exc
-    if not data:
-        raise AppError("audio_extract_failed", "Source video is empty", 502)
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "source")
         out = os.path.join(tmp, "audio.wav")
-        with open(src, "wb") as fh:
-            fh.write(data)
+        try:
+            get_storage().download_file(storage_key, src)
+        except Exception as exc:
+            raise AppError("audio_extract_failed", "Source video unavailable", 502) from exc
+        if not os.path.exists(src) or os.path.getsize(src) == 0:
+            raise AppError("audio_extract_failed", "Source video is empty", 502)
         duration_s = _probe_duration(src)
         wav_bytes = _extract_audio(src, out)
     _run_provider_loop(

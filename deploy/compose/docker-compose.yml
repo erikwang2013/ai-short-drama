@@ -289,7 +289,7 @@ services:
   worker-render:
     image: ai-short-drama-backend:${IMAGE_TAG:-dev}
     user: "1000:1000"
-    command: celery -A app.workers.celery_app worker -Q render -l info
+    command: celery -A app.workers.celery_app worker -Q render -c 1 -l info
     environment: *backend-env
     networks:
       - app

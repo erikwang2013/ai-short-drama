@@ -376,6 +376,16 @@ def request_transcribe(
         created_by=actor_id,
     )
     if not created:
+        if task.status == "failed" and task.error_code == "enqueue_failed":
+            # The previous attempt raised 503 before the task ever ran; retrying the
+            # same Idempotency-Key must re-enqueue instead of returning a dead task.
+            task.status = "queued"
+            task.error = None
+            task.error_code = None
+            task.started_at = None
+            task.finished_at = None
+            session.flush()
+            return task, True
         return task, False
     audit(
         session,
