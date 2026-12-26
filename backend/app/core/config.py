@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     S3_ACCESS_KEY: str
     S3_SECRET_KEY: str
     S3_BUCKET: str
+    # Public media origin used to build browser-facing presigned upload URLs.
+    S3_PUBLIC_ORIGIN: str = "http://127.0.0.1:8080"
+    MAX_UPLOAD_MB_DEFAULT: int = 200
     MEDIA_SIGN_SECRET: str
     JWT_SECRET: str
     JWT_ISSUER: str = "ai-short-drama"

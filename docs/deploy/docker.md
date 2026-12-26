@@ -114,7 +114,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `S3_ENDPOINT` | `http://minio:9000` | S3 兼容端点（MinIO 或外部 `erikwang2013/oss`）；compose 省略时回落到 MinIO |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 回落到 `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`（最终默认 `minioadmin`） | 后端访问对象存储的凭证；使用外部 S3/oss 时显式设置 |
 | `S3_BUCKET` | `media` | 媒体桶名（需提前在对象存储中创建） |
-| `S3_PUBLIC_ORIGIN` | （未来） | 媒体网关对外域名，用于生成对外可访问的预签名 URL（W4 媒体模块引入，当前 Settings 尚未包含） |
+| `S3_PUBLIC_ORIGIN` | `http://localhost:8080`（compose）/ `http://127.0.0.1:8080`（Settings 默认） | 媒体网关对外域名，用于生成浏览器直传的预签名上传 URL（`/api/v1/uploads/presign`） |
 | `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**） |
 | `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
