@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
-<meta name="keywords" content="版本日志,changelog,v1.1.0,后端生产内核,模型网关,项目与分镜,上传扫描,v1.0.0,规划基线,静态官网,Docker 部署">
+<meta name="description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
+<meta name="keywords" content="版本日志,changelog,v1.2.0,API 限流,缓存加固,MinIO,oss,S3 预签名,大模型接入,Anthropic,Gemini,Provider 预设,v1.1.0,后端生产内核,v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
+<meta property="og:description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
+<meta name="twitter:description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,22 +65,45 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.1.0</strong>（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏。历史版本 v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.1.0 · 2026-12-26</span><span class="pill">后端生产内核</span><span class="pill">模型网关</span><span class="pill">项目与分镜</span><span class="pill">上传扫描</span></div>
+      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.2.0</strong>（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 <code>post|put</code> 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图。历史版本 v1.1.0（2026-12-26）交付后端生产内核第一阶段，v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.2.0 · 2026-12-26</span><span class="pill">限流与缓存加固</span><span class="pill">MinIO / oss</span><span class="pill">大模型接入</span><span class="pill">架构图与文档</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v120" aria-labelledby="v120-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v120-title">v1.2.0 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.2.0</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.2.0</span></div>
+      </div>
+      <div class="release__body">
+        <h3>安全与缓存加固、MinIO / oss 双对象存储、主流大模型适配与管理端配置、架构与生命周期文档</h3>
+        <div class="stats-row"><div class="stat"><b>3000/min</b><span>全局 API 限流</span></div><div class="stat"><b>10 个</b><span>Provider 预设</span></div><div class="stat"><b>3 类</b><span>模型适配器</span></div><div class="stat"><b>post|put</b><span>预签名上传</span></div></div>
+        <div><h4><span class="pill pill--amber">安全、限流与缓存加固</span></h4><ul class="ticks ticks--amber"><li><strong>全局 API 限流</strong>：新增 <code>/api/v1/*</code> 限流中间件，按 IP 滑动窗口默认 3000 次/分钟（<code>API_RATE_LIMIT_ENABLED</code>、<code>API_RATE_LIMIT_PER_MINUTE</code>）并叠加租户 <code>api_rpm</code> 配额；超限统一返回 429 <code>{code:"RATE_LIMITED",message,request_id,details}</code> 与 <code>Retry-After</code>，<code>RATE_LIMIT_FAIL_CLOSED</code> 控制限流存储故障时的拒绝策略。</li><li><strong>防滥用与认证细节</strong>：邀请创建/接受独立限流；<code>/me/password</code> 与 <code>/me/email-change</code> 密码校验限制 10 次/15 分钟；登录未知邮箱执行等时 Argon2 假校验，减少账号枚举时序差异。</li><li><strong>生产配置与安全修复</strong>：启动校验 <code>JWT_SECRET</code>（≥32 字节且非占位值）、<code>CREDENTIAL_ENC_KEY</code>（base64 32 字节）与 <code>MEDIA_SIGN_SECRET</code>（非占位值）；XFF 畸形回退与 IPv4-mapped IPv6 可信代理修复；审计元数据脱敏覆盖 camelCase 密钥键与相对查询 URL；500 响应统一携带 <code>request_id</code>。</li><li><strong>缓存加固</strong>：缓存旁路助手加入 TTL 向下抖动（0.8–1.0×60s）、进程内 + Redis <code>SET NX</code> singleflight、空路由链与缺失权益负缓存、版本化失效。</li></ul></div>
+        <div><h4><span class="pill pill--rose">对象存储：MinIO 或 erikwang2013/oss</span></h4><ul class="ticks ticks--rose"><li><strong>双存储后端</strong>：S3 兼容 path-style SigV4 路径同时支持默认 MinIO 与自研 <code>erikwang2013/oss</code>（通过 <code>S3_ENDPOINT</code> 等环境变量切换）；<code>S3_PRESIGN_MODE=post|put</code> 选择预签名 POST policy（MinIO 默认）或预签名 PUT（oss 未验证 POST policy 时推荐），完成确认校验实际对象大小 ≤ 声明值。</li><li><strong>nginx <code>:8090</code> S3 上传代理</strong>：新增专用上传代理并保留 URI/Host 以通过 SigV4（<code>S3_UPSTREAM=minio:9000</code> 或 <code>oss:9000</code>、<code>S3_PUBLIC_ORIGIN=http://localhost:8090</code>、<code>S3_PORT=8090</code>，媒体网关注入 <code>S3_BUCKET</code>）；原 <code>:8080</code> <code>/media/</code> secure_link 媒体网关保留。</li><li><strong>存储初始化</strong>：新增 <code>backend/scripts/init_storage.py</code> 幂等创建桶并配置匿名 <code>GetObject</code> 策略（可供内部媒体网关代理，桶保持仅内网可达）；部署文档补充 MinIO 默认路径与 oss 启动、access key、环境变量及初始化步骤。</li></ul></div>
+        <div><h4><span class="pill pill--mint">主流大模型适配与管理端配置</span></h4><ul class="ticks ticks--mint"><li><strong>三类适配器</strong>：<code>openai_compatible</code>（OpenAI / DeepSeek / Qwen / 智谱 GLM / Moonshot Kimi / 豆包 / MiniMax / 百度 ERNIE）、<code>anthropic</code>（Claude Messages API）与 <code>gemini</code>（Google Gemini generateContent）。</li><li><strong>Provider 预设</strong>：新增 <code>GET /api/v1/admin/provider-presets</code> 返回 10 个国内外主流供应商预设，管理端可通过 <code>/api/v1/admin/providers</code>（POST/PATCH）配置 <code>base_url</code>、<code>adapter</code>、<code>credential_ref</code> 与 <code>config</code>。</li><li><strong>密钥配置与连通性探测</strong>：通过 <code>/api/v1/admin/credentials</code> 保存平台密钥（AES-256-GCM 加密、只写、回显末 4 位）；<code>POST /api/v1/admin/providers/{id}/test</code> 先解析已保存的平台凭据、再回退环境变量引用并调用适配器 <code>ping()</code>；模型/路由/价格沿用既有管理接口，租户 BYOK 通过 <code>/tenants/current/provider-credentials</code> 管理。</li></ul></div>
+        <div><h4><span class="pill pill--violet">图表与文档</span></h4><ul class="ticks ticks--violet"><li><strong>新增中英文 SVG 图</strong>：架构设计、功能设计、请求周期与生命周期四类图（<code>docs/assets/{zh,en}/</code>），随文档与仓库同步维护。</li><li><strong>README 与文档</strong>：README 新增「项目功能」「请求周期」「生命周期」章节并更新「项目目录」；<code>docs/</code> 与 <code>docs/openapi.json</code> 同步 provider-presets 等新增接口，静态官网同步更新安装、使用说明与搜索索引。</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">诚实说明：加固与接入已落地，完整工作台仍在推进</div><p>v1.2.0（2026-12-26）聚焦安全/限流/缓存加固、双对象存储与主流大模型接入。仍待实施：资产库剩余部分（A3–A8）、关键帧/视频/配音/字幕/连续性与计费预扣/预算（G1–G10）、审片/版本/评论/渲染/通知（R1–R7）、运营后台与运维安全套件（O1–O7）、前端工作台（FE1–FE10）；应用层载荷加密、验证码/WAF、2FA、KMS/Vault 与 Redis HA 仍属后续安全演进。</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v110" aria-labelledby="v110-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v110-title">v1.1.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.1.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.1.0</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.1.0</span></div>
       </div>
       <div class="release__body">
         <h3>后端生产内核第一阶段交付：认证与多租户、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏</h3>
@@ -126,7 +149,7 @@
   </div>
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.1.0 交付后端生产内核，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
+    <h2>v1.2.0 完成安全、存储与模型接入加固，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
     <p>路线图给出逐周计划、里程碑与范围冻结规则；使用说明解释对象、角色、计费与 API 约定。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">查看功能迭代 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
@@ -157,7 +180,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

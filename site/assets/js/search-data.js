@@ -1,3 +1,4 @@
+// Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 /* Client-side search index. URLs are relative to the site root.
    zh: about.html#modes   |   en: en/about.html#modes */
 window.SITE_SEARCH = {
@@ -27,21 +28,21 @@ window.SITE_SEARCH = {
       "title": "多模型网关与治理",
       "url": "index.html#governance",
       "section": "首页",
-      "text": "DB 驱动的模型网关：provider → provider_model → model_route → model_price，服务端 resolve_candidates 选路与 call_text 瞬时 fallback 已在 v1.1.0 交付；安全合规默认开启，预扣结算、三级预算与并发配额规划中（G1）。",
-      "keywords": "模型网关 治理 安全 合规 成本 预算 路由 fallback 预扣 配额"
+      "text": "DB 驱动的模型网关：provider → provider_model → model_route → model_price，服务端 resolve_candidates 选路、call_text 瞬时 fallback 与租户 BYOK 已在 v1.1.0 交付；v1.2.0 新增 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端 Provider / 平台密钥配置与连通性探测。安全合规默认开启，预扣结算、三级预算与并发配额规划中（G1）。",
+      "keywords": "模型网关 治理 安全 合规 成本 预算 路由 fallback 预扣 配额 provider 预设 anthropic gemini"
     },
     {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.1.0（2026-12-26）已交付后端生产内核第一阶段：认证与多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight 与 CI 护栏；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
+      "text": "v1.2.0（2026-12-26）在 v1.1.0 后端生产内核基础上交付全局 API 限流与安全加固、MinIO / erikwang2013/oss 双对象存储与预签名上传、OpenAI 兼容 / Anthropic / Gemini 模型接入及管理端配置接口，以及架构与流程图文档；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
       "keywords": "开始 入口 安装 使用 下载 快速开始 start"
     },
     {
       "title": "项目定位与目标用户",
       "url": "about.html#positioning",
       "section": "项目介绍",
-      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.1.0（2026-12-26）已交付后端生产内核第一阶段（认证与多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight 与 CI 护栏），前端工作台与媒体生成等仍在推进中。",
+      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.2.0（2026-12-26）在 v1.1.0 后端生产内核基础上交付全局 API 限流与安全加固、MinIO / oss 对象存储、主流大模型适配与管理端配置，前端工作台与媒体生成等仍在推进中。",
       "keywords": "定位 目标用户 客户 MCN 工作室 企业 创作者 项目介绍"
     },
     {
@@ -69,8 +70,8 @@ window.SITE_SEARCH = {
       "title": "系统架构",
       "url": "about.html#architecture",
       "section": "项目介绍",
-      "text": "模块化单体 FastAPI /api/v1，Celery Workers + RabbitMQ 两段式任务，模型网关 ProviderAdapter，nginx 唯一入口，媒体网关 /media/{key}，PostgreSQL 18 + Redis + MinIO。",
-      "keywords": "架构 模块化单体 celery rabbitmq nginx fastapi 媒体网关 postgresql redis minio 两段式"
+      "text": "模块化单体 FastAPI /api/v1，Celery Workers + RabbitMQ 两段式任务，模型网关 ProviderAdapter（openai_compatible / anthropic / gemini），nginx 唯一入口，媒体网关 /media/{key} 与 :8090 S3 上传代理，PostgreSQL 18 + Redis + MinIO（v1.2.0 可选 erikwang2013/oss）。",
+      "keywords": "架构 模块化单体 celery rabbitmq nginx fastapi 媒体网关 postgresql redis minio oss 两段式"
     },
     {
       "title": "一致性四层防线",
@@ -83,8 +84,8 @@ window.SITE_SEARCH = {
       "title": "多模型网关与路由",
       "url": "about.html#gateway",
       "section": "项目介绍",
-      "text": "provider、provider_model、model_route、model_price、provider_credential；服务端 resolve_candidates 选路，客户端不能指定 provider / model；仅 transient 错误 fallback ≤ 2 次，content / moderation_blocked / invalid 永不 fallback。",
-      "keywords": "模型网关 provider model_route model_price fallback 路由 熔断 BYOK 快照 credential"
+      "text": "provider、provider_model、model_route、model_price、provider_credential；服务端 resolve_candidates 选路，客户端不能指定 provider / model；仅 transient 错误 fallback ≤ 2 次，content / moderation_blocked / invalid 永不 fallback。v1.2.0 支持 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端平台密钥与连通性探测，租户 BYOK 继续可用。",
+      "keywords": "模型网关 provider model_route model_price fallback 路由 熔断 BYOK 快照 credential openai anthropic gemini 预设"
     },
     {
       "title": "安全与合规基线",
@@ -97,8 +98,8 @@ window.SITE_SEARCH = {
       "title": "技术栈",
       "url": "about.html#stack",
       "section": "项目介绍",
-      "text": "后端 Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO + Celery；前端 Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia；部署 Docker Compose + nginx。",
-      "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio celery typescript nginx"
+      "text": "后端 Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO 或 erikwang2013/oss + Celery；前端 Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia；部署 Docker Compose + nginx。",
+      "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx"
     },
     {
       "title": "开源协议 Apache-2.0",
@@ -115,11 +116,11 @@ window.SITE_SEARCH = {
       "keywords": "发布影片 launch film 视频 video 短片 mp4 cinetic 配乐 片花 sh07"
     },
     {
-      "title": "v1.1.0 交付状态",
+      "title": "v1.2.0 交付状态",
       "url": "roadmap.html#status",
       "section": "功能迭代",
-      "text": "已交付（v1.1.0）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2 及文档/OpenAPI；进行中/规划中：资产库 A3–A8、计费与媒体生成 G1–G10、审片渲染 R1–R7、运营后台 O1–O7、前端工作台 FE1–FE10。",
-      "keywords": "交付状态 status v1.1.0 已完成 进行中 规划中 A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+      "text": "已交付（v1.1.0 生产内核 + v1.2.0）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2，以及全局 API 限流与缓存加固、MinIO / oss 双对象存储、三类大模型适配器与管理端配置、架构与流程图表文档；进行中/规划中：资产库 A3–A8、计费与媒体生成 G1–G10、审片渲染 R1–R7、运营后台 O1–O7、前端工作台 FE1–FE10。",
+      "keywords": "交付状态 status v1.2.0 v1.1.0 已完成 进行中 规划中 A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
     },
     {
       "title": "Phase 1 MVP 10 周计划",
@@ -150,18 +151,18 @@ window.SITE_SEARCH = {
       "keywords": "phase3 企业 sso saml scim 审批 私有化 helm sla 审计 开放api"
     },
     {
-      "title": "优先级 P0 / P1 / P2",
+      "title": "优先级 P0 / P1 / P2 与范围冻结规则",
       "url": "roadmap.html#priorities",
       "section": "功能迭代",
-      "text": "P0 为已冻结的 MVP 基线，只接受缺陷 / 安全 / 合规 / 试点阻塞；P1 进入 Phase 2；P2 进入 Phase 3 或 backlog。",
-      "keywords": "优先级 P0 P1 P2 范围 排期 backlog"
+      "text": "P0 为已冻结的 MVP 基线，只接受缺陷 / 安全 / 合规 / 试点阻塞；P1 进入 Phase 2；P2 进入 Phase 3 或 backlog。2026-12-25 第五轮评审冻结 P0：只接受线上缺陷、P0 安全漏洞、合规硬要求、种子试点阻塞项；新增需求须写明替换的已排期项并经负责人确认；W6 末复核，W7 起种子试点。",
+      "keywords": "优先级 P0 P1 P2 范围 排期 backlog 范围冻结 freeze 变更控制 第五轮 2026-12-25 W6 W7 试点"
     },
     {
-      "title": "范围冻结规则",
-      "url": "roadmap.html#freeze",
-      "section": "功能迭代",
-      "text": "2026-12-25 第五轮评审冻结 P0：只接受线上缺陷、P0 安全漏洞、合规硬要求、种子试点阻塞项；新增需求须写明替换的已排期项并经负责人确认；W6 末复核，W7 起种子试点。",
-      "keywords": "范围冻结 freeze 变更控制 第五轮 2026-12-25 W6 W7 试点"
+      "title": "v1.2.0 版本发布",
+      "url": "changelog.html#v120",
+      "section": "版本日志",
+      "text": "2026-12-26 v1.2.0：全局 API 限流（每 IP 3000 次/分钟 + 租户 api_rpm，429 RATE_LIMITED + Retry-After）与缓存/安全加固；MinIO 或 erikwang2013/oss 对象存储，post|put 预签名上传与 nginx :8090 代理；openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设与管理端配置；架构、请求周期与生命周期图表文档。",
+      "keywords": "版本 日志 v1.2.0 2026-12-26 发布 限流 429 缓存 MinIO oss S3 预签名 大模型 anthropic gemini Provider 预设"
     },
     {
       "title": "v1.1.0 版本发布",
@@ -171,60 +172,60 @@ window.SITE_SEARCH = {
       "keywords": "版本 日志 v1.1.0 2026-12-26 发布 后端 生产内核 模型网关 RLS 分镜 上传扫描 CI OpenAPI"
     },
     {
-      "title": "v1.0.0 版本发布",
+      "title": "v1.0.0 版本发布与规划里程碑",
       "url": "changelog.html#v100",
       "section": "版本日志",
-      "text": "2026-12-25 v1.0.0：规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项任务拆解）+ 中英双语静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README。",
-      "keywords": "版本 日志 v1.0.0 发布 规划基线 静态官网 Docker 部署 宠物 2026-12-25"
-    },
-    {
-      "title": "五个规划里程碑",
-      "url": "changelog.html#milestones",
-      "section": "版本日志",
-      "text": "规划奠基、安全加固、架构评审与就绪、模型网关、范围冻结与任务拆解——五个规划期里程碑，不单独发版。",
-      "keywords": "里程碑 规划 历史 变更 范围冻结 模型网关 架构 安全"
+      "text": "2026-12-25 v1.0.0：规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项任务拆解）+ 中英双语静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README；此前五个规划期里程碑（规划奠基、安全加固、架构评审与就绪、模型网关、范围冻结与任务拆解）不单独发版。",
+      "keywords": "版本 日志 v1.0.0 发布 规划基线 静态官网 Docker 部署 宠物 里程碑 范围冻结 2026-12-25"
     },
     {
       "title": "安装前置条件",
       "url": "install.html#prerequisites",
       "section": "安装文档",
-      "text": "Docker Compose 12 服务栈（PostgreSQL 18、PgBouncer、RabbitMQ 4-management、Redis、MinIO、ClamAV、api、worker-orch、worker-llm、worker-moderation、beat、nginx）、Python 3.12 + uv；本地建议 4 核 8GB 以上，媒体处理需 FFmpeg；Node.js + pnpm 属规划中的前端工作台（FE1–FE10）。",
-      "keywords": "安装 前置 依赖 docker postgres python node pnpm uv ffmpeg 环境"
+      "text": "Docker Compose 12 服务栈（PostgreSQL 18、PgBouncer、RabbitMQ 4-management、Redis、MinIO（默认）或 erikwang2013/oss、ClamAV、api、worker-orch、worker-llm、worker-moderation、beat、nginx）、Python 3.12 + uv；本地建议 4 核 8GB 以上，媒体处理需 FFmpeg；Node.js + pnpm 属规划中的前端工作台（FE1–FE10）。nginx 对外发布 8080 与 8090（S3 上传代理）。",
+      "keywords": "安装 前置 依赖 docker postgres python node pnpm uv ffmpeg 环境 minio oss 8090"
     },
     {
       "title": "快速开始步骤",
       "url": "install.html#quickstart",
       "section": "安装文档",
-      "text": "git clone 仓库 → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY）→ docker compose up -d --build 启动 12 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（0001_baseline + 0002_invite_lookup_fn）→ uv run python scripts/seed_models.py；前端工作台仍在规划中。",
-      "keywords": "快速开始 quickstart git clone compose alembic seed 启动 api worker 前端"
+      "text": "获取仓库 https://github.com/erikwang2013/ai-short-drama → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY，可选 S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT）→ docker compose up -d --build 启动 12 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（0001_baseline + 0002_invite_lookup_fn）→ uv run python scripts/init_storage.py 与 scripts/seed_models.py；前端工作台仍在规划中。",
+      "keywords": "快速开始 quickstart git clone github compose alembic init_storage seed 启动 api worker 前端"
     },
     {
-      "title": "GitHub 仓库",
-      "url": "install.html#quickstart",
+      "title": "对象存储：MinIO 或 erikwang2013/oss",
+      "url": "install.html#storage",
       "section": "安装文档",
-      "text": "源码仓库：https://github.com/erikwang2013/ai-short-drama（git clone https://github.com/erikwang2013/ai-short-drama.git）。安装第一步即获取仓库；导航栏、页脚与 404 页同样提供入口。",
-      "keywords": "github 仓库 源码 clone git 克隆 erikwang2013 ai-short-drama"
+      "text": "默认内置 MinIO；切换 erikwang2013/oss 时设置 S3_ENDPOINT=http://oss:9000、S3_UPSTREAM=oss:9000、S3_PRESIGN_MODE=put；S3 预签名支持 post|put，浏览器经 nginx :8090 上传代理直传（S3_PORT、S3_PUBLIC_ORIGIN=http://localhost:8090）；init_storage.py 幂等创建桶并写入匿名 GetObject 策略（--no-public-read 可关闭）。",
+      "keywords": "对象存储 storage MinIO oss S3 预签名 presign post put nginx 8090 init_storage bucket 桶"
+    },
+    {
+      "title": "大模型 Provider 配置与连通性探测",
+      "url": "install.html#providers",
+      "section": "安装文档",
+      "text": "OpenAI 兼容（OpenAI / DeepSeek / 通义千问 / 智谱 GLM / Moonshot Kimi / 豆包 / MiniMax / 百度文心）、Anthropic Claude、Google Gemini 三类适配器；GET /api/v1/admin/provider-presets 返回 10 个预设；POST/PATCH /api/v1/admin/providers 配置 base_url / adapter / credential_ref / config，/admin/credentials 保存平台密钥，POST /admin/providers/{id}/test 探测连通性。",
+      "keywords": "大模型 LLM provider 预设 presets adapter openai anthropic gemini credentials 密钥 探测 test 配置"
     },
     {
       "title": "环境变量说明",
       "url": "install.html#env",
       "section": "安装文档",
-      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN、MEDIA_SIGN_SECRET、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES。",
-      "keywords": "环境变量 env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3 MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES"
+      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN（:8090）/ S3_PRESIGN_MODE（post|put）/ S3_UPSTREAM / S3_PORT、MEDIA_SIGN_SECRET、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE（3000）/ RATE_LIMIT_FAIL_CLOSED、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES；生产会校验 JWT_SECRET 长度与 CREDENTIAL_ENC_KEY 格式。",
+      "keywords": "环境变量 env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3_PRESIGN_MODE S3_UPSTREAM S3_PORT MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED"
     },
     {
       "title": "项目目录结构",
       "url": "install.html#structure",
       "section": "安装文档",
-      "text": "v1.1.0 实际布局：backend/（app、alembic、scripts、tests）、deploy/compose/（12 服务与 nginx 媒体网关）、docs/（含 openapi.json）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080），网络分 edge / app / data。",
-      "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口"
+      "text": "v1.2.0 实际布局：backend/（app、alembic、scripts 含 init_storage.py、tests）、deploy/compose/（12 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
+      "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口 8080 8090"
     },
     {
       "title": "常见问题排查",
       "url": "install.html#troubleshooting",
       "section": "安装文档",
-      "text": "端口被占用（仅 nginx 发布 8080）、Alembic 迁移失败（psycopg3 链 0001 → 0002）、worker 队列与媒体队列规划、媒体 403 secure_link、MinIO 桶创建、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE 等常见问题的排查方式。",
-      "keywords": "排查 troubleshooting 常见问题 端口 迁移 worker 队列 媒体 403 minio"
+      "text": "端口被占用（nginx 发布 8080 / 8090）、Alembic 迁移失败（psycopg3 链 0001 → 0002）、worker 队列与媒体队列规划、媒体 403 secure_link、init_storage 建桶与匿名读策略、浏览器上传 403 SignatureDoesNotMatch 或大小不符、429 RATE_LIMITED、Provider 连通性探测失败、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE 等常见问题的排查方式。",
+      "keywords": "排查 troubleshooting 常见问题 端口 迁移 worker 队列 媒体 403 minio init_storage 上传 429 provider"
     },
     {
       "title": "生产流程总览",
@@ -244,7 +245,7 @@ window.SITE_SEARCH = {
       "title": "角色与权限",
       "url": "usage.html#roles",
       "section": "使用说明",
-      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer；RBAC 与 Entitlements 已在 v1.1.0 交付（plan + tenant.settings 白名单覆盖）。对象级授权 + 租户 RLS（app_rls + FORCE RLS），跨租户与软删资源一律 404，审计同事务写入。",
+      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer；RBAC 与 Entitlements 已在 v1.1.0 交付（plan + tenant.settings 白名单覆盖）。对象级授权 + 租户 RLS（app_rls + FORCE RLS），跨租户与软删资源一律 404，审计同事务写入；v1.2.0 起 /api/v1/* 启用全局 API 限流（默认每 IP 3000 次/分钟，叠加租户 api_rpm），超限返回 429 RATE_LIMITED + Retry-After。",
       "keywords": "角色 权限 owner admin producer editor reviewer viewer rbac 对象级授权"
     },
     {
@@ -255,31 +256,31 @@ window.SITE_SEARCH = {
       "keywords": "计费 credits 预算 预扣 hold 结算 并发 配额 余额 幂等"
     },
     {
-      "title": "v1.1.0 已交付后端接口",
+      "title": "v1.2.0 已交付后端接口",
       "url": "usage.html#endpoints",
       "section": "使用说明",
-      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名与扫描；模型目录与 Provider 管理；完整契约见 docs/openapi.json。",
-      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 openapi v1.1.0"
+      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名（S3_PRESIGN_MODE=post|put，经 nginx :8090）与扫描；模型目录与 Provider 管理；v1.2.0 新增 /api/v1/admin/provider-presets、POST/PATCH /admin/providers、/admin/credentials、POST /admin/providers/{id}/test、租户 BYOK /tenants/current/provider-credentials，以及全局限流 429 RATE_LIMITED + Retry-After；完整契约见 docs/openapi.json。",
+      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 provider-presets credentials test 429 RATE_LIMITED openapi v1.2.0"
     },
     {
       "title": "API 版本化说明",
       "url": "usage.html#api",
       "section": "使用说明",
-      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；Idempotency-Key 幂等规划中（G1）；Bearer 15 分钟。",
-      "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 cursor 分页 SSE"
+      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；v1.2.0 新增全局 /api/v1/* 限流（每 IP 滑动窗口 3000 次/分钟，可叠加租户 api_rpm），超限 429 + Retry-After + RATE_LIMITED；Idempotency-Key 幂等规划中（G1）；Bearer 15 分钟。",
+      "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 cursor 分页 SSE 限流 429 Retry-After RATE_LIMITED"
     },
     {
       "title": "常见问题 FAQ",
       "url": "usage.html#faq",
       "section": "使用说明",
-      "text": "这个项目现在能运行吗（v1.1.0 后端可运行，前端规划中）？支持哪些模型供应商？为什么客户端不能指定模型？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
-      "keywords": "FAQ 常见问题 下载 模型 供应商 一致性 审核 模式 迁移"
+      "text": "这个项目现在能运行吗（v1.2.0 后端可运行，前端规划中）？支持哪些模型供应商？为什么客户端不能指定模型？接口返回 429 RATE_LIMITED 怎么办？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
+      "keywords": "FAQ 常见问题 下载 模型 供应商 429 RATE_LIMITED 限流 一致性 审核 模式 迁移 v1.2.0"
     },
     {
       "title": "参考 README",
       "url": "usage.html#readme",
       "section": "使用说明",
-      "text": "v1.1.0 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
+      "text": "v1.2.0 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
       "keywords": "README 文档 索引 参考 假设 project readme"
     }
   ],
@@ -309,21 +310,21 @@ window.SITE_SEARCH = {
       "title": "Model gateway & governance",
       "url": "en/index.html#governance",
       "section": "Home",
-      "text": "A DB-driven model gateway: provider → provider_model → model_route → model_price, with server-side resolve_candidates routing and call_text transient fallback delivered in v1.1.0. Security and compliance are on by default; credit holds, three-level budgets and DB-backed concurrency are planned (G1).",
-      "keywords": "model gateway governance security compliance cost budget routing fallback hold quota"
+      "text": "A DB-driven model gateway: provider → provider_model → model_route → model_price, with server-side resolve_candidates routing, call_text transient fallback and tenant BYOK delivered in v1.1.0; v1.2.0 adds openai_compatible / anthropic / gemini adapters, 10 provider presets, admin provider / platform-key configuration and connectivity probes. Security and compliance are on by default; credit holds, three-level budgets and DB-backed concurrency are planned (G1).",
+      "keywords": "model gateway governance security compliance cost budget routing fallback hold quota provider presets anthropic gemini"
     },
     {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.1.0 (2026-12-26) delivers the first backend production-core milestone: auth and multi-tenant RBAC, the model gateway, projects/episodes/scripts/storyboards, upload scanning, Preflight and CI guardrails; the frontend workbench, the rest of the asset library, media generation, review/render and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
+      "text": "v1.2.0 (2026-12-26) builds on the v1.1.0 backend production core with global API rate limiting and security hardening, MinIO / erikwang2013/oss dual object storage and presigned uploads, OpenAI-compatible / Anthropic / Gemini model integration with admin configuration APIs, plus architecture and flow documentation; the frontend workbench, the rest of the asset library, media generation, review/render and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
       "keywords": "start get started install usage download quick start"
     },
     {
       "title": "Positioning & target users",
       "url": "en/about.html#positioning",
       "section": "About",
-      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.1.0 release (2026-12-26) delivers the first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects/episodes/scripts/storyboards, upload scanning, Preflight and CI guardrails — while the frontend workbench and media generation remain in progress.",
+      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.2.0 release (2026-12-26) builds on the v1.1.0 backend production core with global API rate limiting and security hardening, MinIO / oss object storage, mainstream LLM adapters and admin configuration, while the frontend workbench and media generation remain in progress.",
       "keywords": "positioning target users customers MCN studio enterprise creators about"
     },
     {
@@ -351,8 +352,8 @@ window.SITE_SEARCH = {
       "title": "System architecture",
       "url": "en/about.html#architecture",
       "section": "About",
-      "text": "Modular monolith FastAPI /api/v1, Celery Workers + RabbitMQ two-phase tasks, model gateway ProviderAdapter, nginx as the only entry, media gateway /media/{key}, PostgreSQL 18 + Redis + MinIO.",
-      "keywords": "architecture modular monolith celery rabbitmq nginx fastapi media gateway postgresql redis minio two-phase"
+      "text": "Modular monolith FastAPI /api/v1, Celery Workers + RabbitMQ two-phase tasks, model gateway ProviderAdapter (openai_compatible / anthropic / gemini), nginx as the only entry, media gateway /media/{key} and :8090 S3 upload proxy, PostgreSQL 18 + Redis + MinIO (v1.2.0 optionally erikwang2013/oss).",
+      "keywords": "architecture modular monolith celery rabbitmq nginx fastapi media gateway postgresql redis minio oss two-phase"
     },
     {
       "title": "Four layers of consistency",
@@ -365,8 +366,8 @@ window.SITE_SEARCH = {
       "title": "Model gateway & routing",
       "url": "en/about.html#gateway",
       "section": "About",
-      "text": "provider, provider_model, model_route, model_price and provider_credential. Server-side resolve_candidates picks models; clients never specify provider / model. Only transient errors fall back (≤ 2); content, moderation_blocked and invalid never fall back.",
-      "keywords": "model gateway provider model_route model_price fallback routing circuit breaker BYOK snapshot credential"
+      "text": "provider, provider_model, model_route, model_price and provider_credential. Server-side resolve_candidates picks models; clients never specify provider / model. Only transient errors fall back (≤ 2); content, moderation_blocked and invalid never fall back. v1.2.0 supports openai_compatible / anthropic / gemini adapters, 10 provider presets, admin platform keys and connectivity probes, while tenant BYOK keeps working.",
+      "keywords": "model gateway provider model_route model_price fallback routing circuit breaker BYOK snapshot credential openai anthropic gemini presets"
     },
     {
       "title": "Security & compliance baseline",
@@ -379,8 +380,8 @@ window.SITE_SEARCH = {
       "title": "Tech stack",
       "url": "en/about.html#stack",
       "section": "About",
-      "text": "Backend: Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO + Celery. Frontend: Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia. Deploy: Docker Compose + nginx.",
-      "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio celery typescript nginx"
+      "text": "Backend: Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO or erikwang2013/oss + Celery. Frontend: Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia. Deploy: Docker Compose + nginx.",
+      "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx"
     },
     {
       "title": "License Apache-2.0",
@@ -397,11 +398,11 @@ window.SITE_SEARCH = {
       "keywords": "launch film video mp4 cinetic trailer short film score sh07"
     },
     {
-      "title": "v1.1.0 delivery status",
+      "title": "v1.2.0 delivery status",
       "url": "en/roadmap.html#status",
       "section": "Roadmap",
-      "text": "Delivered in v1.1.0: foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, plus docs/OpenAPI. In progress / planned: asset library A3–A8, billing and media generation G1–G10, review and render R1–R7, admin/ops O1–O7, frontend workbench FE1–FE10.",
-      "keywords": "delivery status v1.1.0 delivered in progress planned A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+      "text": "Delivered (v1.1.0 production core + v1.2.0): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, plus global API rate limiting and cache hardening, MinIO / oss dual object storage, three LLM adapter families with admin configuration, and architecture/flow diagrams and docs. In progress / planned: asset library A3–A8, billing and media generation G1–G10, review and render R1–R7, admin/ops O1–O7, frontend workbench FE1–FE10.",
+      "keywords": "delivery status v1.2.0 v1.1.0 delivered in progress planned A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
     },
     {
       "title": "Phase 1 MVP: the 10-week plan",
@@ -432,18 +433,18 @@ window.SITE_SEARCH = {
       "keywords": "phase3 enterprise sso saml scim approvals private deployment helm sla audit open api"
     },
     {
-      "title": "Priorities P0 / P1 / P2",
+      "title": "Priorities P0 / P1 / P2 and scope freeze rules",
       "url": "en/roadmap.html#priorities",
       "section": "Roadmap",
-      "text": "P0 is the frozen MVP baseline and only accepts defects, security, compliance and pilot blockers; P1 moves to Phase 2; P2 moves to Phase 3 or the backlog.",
-      "keywords": "priorities P0 P1 P2 scope schedule backlog"
+      "text": "P0 is the frozen MVP baseline and only accepts defects, security, compliance and pilot blockers; P1 moves to Phase 2; P2 moves to Phase 3 or the backlog. The fifth review on 2026-12-25 froze P0: only production bugs, P0 security issues, hard compliance requirements and seed-pilot blockers are accepted; new asks must name the scheduled item they replace and get owner sign-off. Re-check at end of W6; pilot from W7.",
+      "keywords": "priorities P0 P1 P2 scope schedule backlog scope freeze change control fifth review 2026-12-25 W6 W7 pilot"
     },
     {
-      "title": "Scope freeze rules",
-      "url": "en/roadmap.html#freeze",
-      "section": "Roadmap",
-      "text": "The fifth review on 2026-12-25 froze P0: only production bugs, P0 security issues, hard compliance requirements and seed-pilot blockers are accepted. New asks must name the scheduled item they replace and get owner sign-off. Re-check at end of W6; pilot from W7.",
-      "keywords": "scope freeze change control fifth review 2026-12-25 W6 W7 pilot"
+      "title": "v1.2.0 release",
+      "url": "en/changelog.html#v120",
+      "section": "Changelog",
+      "text": "2026-12-26 v1.2.0: global API rate limiting (3000 requests/min per IP plus tenant api_rpm, 429 RATE_LIMITED + Retry-After) and cache/security hardening; MinIO or erikwang2013/oss object storage with post|put presigned uploads through nginx :8090; openai_compatible / anthropic / gemini adapters, 10 provider presets and admin configuration; architecture, request-cycle and lifecycle diagram docs.",
+      "keywords": "release changelog v1.2.0 2026-12-26 rate limit 429 cache MinIO oss S3 presigned LLM anthropic gemini provider presets"
     },
     {
       "title": "v1.1.0 release",
@@ -453,60 +454,60 @@ window.SITE_SEARCH = {
       "keywords": "release changelog v1.1.0 2026-12-26 backend production core model gateway RLS storyboard upload scan CI OpenAPI"
     },
     {
-      "title": "v1.0.0 release",
+      "title": "v1.0.0 release and planning milestones",
       "url": "en/changelog.html#v100",
       "section": "Changelog",
-      "text": "2026-12-25 v1.0.0: planning baseline (4 PM review rounds, 2 architecture review rounds, the model gateway, scope freeze and a 67-task breakdown) + bilingual static site + Docker deployment support + the Drama Sprite mascot and README.",
-      "keywords": "release changelog v1.0.0 baseline static site Docker deployment mascot 2026-12-25"
-    },
-    {
-      "title": "Five planning milestones",
-      "url": "en/changelog.html#milestones",
-      "section": "Changelog",
-      "text": "Planning foundation, security hardening, architecture review & readiness, model gateway, scope freeze & task breakdown — five planning milestones, never released separately.",
-      "keywords": "milestones planning history changes scope freeze model gateway architecture security"
+      "text": "2026-12-25 v1.0.0: planning baseline (4 PM review rounds, 2 architecture review rounds, the model gateway, scope freeze and a 67-task breakdown) + bilingual static site + Docker deployment support + the Drama Sprite mascot and README; the five earlier planning milestones (planning foundation, security hardening, architecture review & readiness, model gateway, scope freeze & task breakdown) were never released separately.",
+      "keywords": "release changelog v1.0.0 baseline static site Docker deployment mascot milestones scope freeze 2026-12-25"
     },
     {
       "title": "Install prerequisites",
       "url": "en/install.html#prerequisites",
       "section": "Install",
-      "text": "The 12-service Docker Compose stack (PostgreSQL 18, PgBouncer, RabbitMQ 4-management, Redis, MinIO, ClamAV, api, worker-orch, worker-llm, worker-moderation, beat, nginx) and Python 3.12 + uv. Locally, 4 cores and 8 GB RAM or more is recommended; media processing needs FFmpeg; Node.js + pnpm belongs to the planned frontend workbench (FE1–FE10).",
-      "keywords": "install prerequisites dependencies docker postgres python node pnpm uv ffmpeg environment"
+      "text": "The 12-service Docker Compose stack (PostgreSQL 18, PgBouncer, RabbitMQ 4-management, Redis, MinIO by default or erikwang2013/oss, ClamAV, api, worker-orch, worker-llm, worker-moderation, beat, nginx) and Python 3.12 + uv. Locally, 4 cores and 8 GB RAM or more is recommended; media processing needs FFmpeg; Node.js + pnpm belongs to the planned frontend workbench (FE1–FE10). nginx publishes ports 8080 and 8090 (S3 upload proxy).",
+      "keywords": "install prerequisites dependencies docker postgres python node pnpm uv ffmpeg environment minio oss 8090"
     },
     {
       "title": "Quick start steps",
       "url": "en/install.html#quickstart",
       "section": "Install",
-      "text": "git clone the repo → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production) → docker compose up -d --build to start the 12-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (0001_baseline + 0002_invite_lookup_fn) → uv run python scripts/seed_models.py. The frontend workbench is still planned.",
-      "keywords": "quick start quickstart git clone compose alembic seed launch api worker frontend"
+      "text": "Get the repo at https://github.com/erikwang2013/ai-short-drama → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production; optional S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT) → docker compose up -d --build to start the 12-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (0001_baseline + 0002_invite_lookup_fn) → uv run python scripts/init_storage.py and scripts/seed_models.py. The frontend workbench is still planned.",
+      "keywords": "quick start quickstart git clone github compose alembic init_storage seed launch api worker frontend"
     },
     {
-      "title": "GitHub repository",
-      "url": "en/install.html#quickstart",
+      "title": "Object storage: MinIO or erikwang2013/oss",
+      "url": "en/install.html#storage",
       "section": "Install",
-      "text": "Source repository: https://github.com/erikwang2013/ai-short-drama (git clone https://github.com/erikwang2013/ai-short-drama.git). Step one of the install is cloning it; the nav, footer and 404 page link there too.",
-      "keywords": "github repository source clone git erikwang2013 ai-short-drama"
+      "text": "MinIO is built in by default; to switch to erikwang2013/oss set S3_ENDPOINT=http://oss:9000, S3_UPSTREAM=oss:9000 and S3_PRESIGN_MODE=put. S3 presigned uploads support post|put and browsers upload through the nginx :8090 proxy (S3_PORT, S3_PUBLIC_ORIGIN=http://localhost:8090); init_storage.py idempotently creates the bucket and applies an anonymous GetObject policy (--no-public-read disables it).",
+      "keywords": "object storage storage MinIO oss S3 presigned presign post put nginx 8090 init_storage bucket"
+    },
+    {
+      "title": "LLM provider configuration and connectivity probe",
+      "url": "en/install.html#providers",
+      "section": "Install",
+      "text": "Three adapter families: OpenAI-compatible (OpenAI / DeepSeek / Qwen / Zhipu GLM / Moonshot Kimi / Doubao / MiniMax / Baidu ERNIE), Anthropic Claude and Google Gemini. GET /api/v1/admin/provider-presets returns 10 presets; POST/PATCH /api/v1/admin/providers configures base_url / adapter / credential_ref / config; /admin/credentials stores platform keys; POST /admin/providers/{id}/test probes connectivity.",
+      "keywords": "LLM provider presets adapter openai anthropic gemini credentials key probe test config"
     },
     {
       "title": "Environment variables",
       "url": "en/install.html#env",
       "section": "Install",
-      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN, MEDIA_SIGN_SECRET, JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED, MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES.",
-      "keywords": "environment variables env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3 MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES"
+      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN (:8090) / S3_PRESIGN_MODE (post|put) / S3_UPSTREAM / S3_PORT, MEDIA_SIGN_SECRET, JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE (3000) / RATE_LIMIT_FAIL_CLOSED, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED, MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES; production validates JWT_SECRET length and CREDENTIAL_ENC_KEY format.",
+      "keywords": "environment variables env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3_PRESIGN_MODE S3_UPSTREAM S3_PORT MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED"
     },
     {
       "title": "Repository layout",
       "url": "en/install.html#structure",
       "section": "Install",
-      "text": "Actual v1.1.0 layout: backend/ (app, alembic, scripts, tests), deploy/compose/ (12 services plus the nginx media gateway), docs/ (including openapi.json) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) through nginx only and separates edge / app / data networks.",
-      "keywords": "directory structure repo backend frontend deploy compose docs api worker ports"
+      "text": "Actual v1.2.0 layout: backend/ (app, alembic, scripts including init_storage.py, tests), deploy/compose/ (12 services plus the nginx media gateway :8080 and S3 upload proxy :8090), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
+      "keywords": "directory structure repo backend frontend deploy compose docs api worker ports 8080 8090"
     },
     {
       "title": "Troubleshooting",
       "url": "en/install.html#troubleshooting",
       "section": "Install",
-      "text": "Fixes for port conflicts (only nginx publishes 8080), failed Alembic migrations (psycopg3 chain 0001 → 0002), worker queue and planned media queue mismatches, 403 secure_link media responses, MinIO bucket creation and 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing.",
-      "keywords": "troubleshooting common issues ports migrations worker queue media 403 minio"
+      "text": "Fixes for port conflicts (nginx publishes 8080 / 8090), failed Alembic migrations (psycopg3 chain 0001 → 0002), worker queue and planned media queue mismatches, 403 secure_link media responses, init_storage bucket and anonymous-read policy, browser upload 403 SignatureDoesNotMatch or size mismatch, 429 RATE_LIMITED, failed provider connectivity probes and 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing.",
+      "keywords": "troubleshooting common issues ports migrations worker queue media 403 minio init_storage upload 429 provider"
     },
     {
       "title": "Production workflow",
@@ -526,7 +527,7 @@ window.SITE_SEARCH = {
       "title": "Roles & permissions",
       "url": "en/usage.html#roles",
       "section": "Usage",
-      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer; RBAC and entitlements are delivered in v1.1.0 (plan plus tenant.settings whitelist override). Object-level authorization plus tenant RLS (app_rls with FORCE RLS); cross-tenant and soft-deleted resources always 404; audit in the same transaction.",
+      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer; RBAC and entitlements are delivered in v1.1.0 (plan plus tenant.settings whitelist override). Object-level authorization plus tenant RLS (app_rls with FORCE RLS); cross-tenant and soft-deleted resources always 404; audit in the same transaction. Since v1.2.0, /api/v1/* runs a global API rate limit (default 3000 requests/min per IP, stackable with tenant api_rpm) returning 429 RATE_LIMITED + Retry-After.",
       "keywords": "roles permissions owner admin producer editor reviewer viewer rbac object-level authz"
     },
     {
@@ -537,31 +538,31 @@ window.SITE_SEARCH = {
       "keywords": "billing credits budget hold settlement concurrency quota balance idempotency"
     },
     {
-      "title": "Backend APIs delivered in v1.1.0",
+      "title": "Backend APIs delivered in v1.2.0",
       "url": "en/usage.html#endpoints",
       "section": "Usage",
-      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign and scanning; model catalog and Provider admin; full contract in docs/openapi.json.",
-      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog openapi v1.1.0"
+      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign (S3_PRESIGN_MODE=post|put through nginx :8090) and scanning; model catalog and Provider admin. v1.2.0 adds /api/v1/admin/provider-presets, POST/PATCH /admin/providers, /admin/credentials, POST /admin/providers/{id}/test, tenant BYOK /tenants/current/provider-credentials, and global rate limiting with 429 RATE_LIMITED + Retry-After; full contract in docs/openapi.json.",
+      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog provider-presets credentials test 429 RATE_LIMITED openapi v1.2.0"
     },
     {
       "title": "API versioning",
       "url": "en/usage.html#api",
       "section": "Usage",
-      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Idempotency-Key idempotency is planned (G1); Bearer 15 min.",
-      "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency cursor pagination SSE"
+      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Since v1.2.0, /api/v1/* has a global per-IP sliding-window limit (3000 requests/min, stackable with tenant api_rpm) returning 429 + Retry-After + RATE_LIMITED; Idempotency-Key idempotency is planned (G1); Bearer 15 min.",
+      "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency cursor pagination SSE rate limit 429 Retry-After RATE_LIMITED"
     },
     {
       "title": "FAQ",
       "url": "en/usage.html#faq",
       "section": "Usage",
-      "text": "Can I run this project right now (v1.1.0 backend runs; frontend planned)? Which model providers are supported? Why can't clients pick a model? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
-      "keywords": "FAQ questions download models providers consistency moderation modes migration"
+      "text": "Can I run this project right now (v1.2.0 backend runs; frontend planned)? Which model providers are supported? Why can't clients pick a model? Why does the API return 429 RATE_LIMITED? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
+      "keywords": "FAQ questions download models providers 429 RATE_LIMITED rate limit consistency moderation modes migration v1.2.0"
     },
     {
       "title": "Project README",
       "url": "en/usage.html#readme",
       "section": "Usage",
-      "text": "An in-site copy of the v1.1.0 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
+      "text": "An in-site copy of the v1.2.0 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
       "keywords": "README docs index reference assumptions project readme"
     }
   ]

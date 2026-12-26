@@ -1,3 +1,4 @@
+// Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 /* Home hero backdrop: warm particle constellation + floating wireframe film frames.
    Three.js r128 (local vendor). No-ops gracefully without THREE / WebGL or with reduced motion. */
 (function () {

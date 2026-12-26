@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
-<meta name="keywords" content="changelog, v1.1.0, backend production core, model gateway, projects, storyboards, upload scanning, v1.0.0, planning baseline, static site, Docker deployment">
+<meta name="description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
+<meta name="keywords" content="changelog, v1.2.0, API rate limiting, cache hardening, MinIO, oss, S3 presigned upload, LLM providers, Anthropic, Gemini, provider presets, v1.1.0, backend production core, v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
+<meta property="og:description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
+<meta name="twitter:description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,22 +65,45 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and planning milestones. The current release is <strong>v1.1.0</strong> (2026-12-26): the first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails. The historical v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.1.0 · 2026-12-26</span><span class="pill">Backend production core</span><span class="pill">Model gateway</span><span class="pill">Projects &amp; storyboards</span><span class="pill">Upload scanning</span></div>
+      <p class="lede">Release history and planning milestones. The current release is <strong>v1.2.0</strong> (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with <code>post|put</code> presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams. The historical v1.1.0 (2026-12-26) delivered the first backend production-core milestone, and v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.2.0 · 2026-12-26</span><span class="pill">Rate limiting &amp; cache</span><span class="pill">MinIO / oss</span><span class="pill">LLM providers</span><span class="pill">Diagrams &amp; docs</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v120" aria-labelledby="v120-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">LATEST</p>
+    <h2 id="v120-title">v1.2.0 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.2.0</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.2.0</span></div>
+      </div>
+      <div class="release__body">
+        <h3>Security and cache hardening, MinIO / oss dual object storage, mainstream LLM adapters and admin configuration, architecture and lifecycle docs</h3>
+        <div class="stats-row"><div class="stat"><b>3000/min</b><span>global API limit</span></div><div class="stat"><b>10</b><span>provider presets</span></div><div class="stat"><b>3</b><span>model adapters</span></div><div class="stat"><b>post|put</b><span>presigned uploads</span></div></div>
+        <div><h4><span class="pill pill--amber">Security, rate limiting and cache hardening</span></h4><ul class="ticks ticks--amber"><li><strong>Global API rate limiting</strong>: a new middleware for <code>/api/v1/*</code> enforces a per-IP sliding window of 3000 requests/minute by default (<code>API_RATE_LIMIT_ENABLED</code>, <code>API_RATE_LIMIT_PER_MINUTE</code>) plus the tenant <code>api_rpm</code> entitlement; over-limit responses use one unified 429 body <code>{code:"RATE_LIMITED",message,request_id,details}</code> with <code>Retry-After</code>, and <code>RATE_LIMIT_FAIL_CLOSED</code> switches the deny policy when the rate-limit store fails.</li><li><strong>Anti-abuse and auth details</strong>: dedicated limits for invite create/accept; <code>/me/password</code> and <code>/me/email-change</code> password checks are limited to 10 per 15 minutes; unknown-email logins run an equal-time dummy Argon2 check to reduce timing differences that enable account enumeration.</li><li><strong>Production config and security fixes</strong>: startup validates <code>JWT_SECRET</code> (≥32 bytes, non-placeholder), <code>CREDENTIAL_ENC_KEY</code> (base64, 32 bytes) and <code>MEDIA_SIGN_SECRET</code> (non-placeholder); malformed XFF fallback and IPv4-mapped IPv6 trusted-proxy fixes; audit metadata redaction now covers camelCase secret keys and relative query URLs; 500 responses consistently carry <code>request_id</code>.</li><li><strong>Cache hardening</strong>: the cache-aside helper adds downward TTL jitter (0.8–1.0×60s), in-process + Redis <code>SET NX</code> singleflight, negative caching for empty route chains and missing entitlements, and versioned invalidation.</li></ul></div>
+        <div><h4><span class="pill pill--rose">Object storage: MinIO or erikwang2013/oss</span></h4><ul class="ticks ticks--rose"><li><strong>Two storage backends</strong>: one S3-compatible path-style SigV4 path supports the default MinIO and the self-built <code>erikwang2013/oss</code> (switch via <code>S3_ENDPOINT</code> and friends); <code>S3_PRESIGN_MODE=post|put</code> chooses presigned POST policy (MinIO default) or presigned PUT (recommended for oss when POST policy is not verified), and complete-upload verifies the actual object size is no larger than declared.</li><li><strong>nginx <code>:8090</code> S3 upload proxy</strong>: a dedicated upload proxy preserves URI/Host for SigV4 (<code>S3_UPSTREAM=minio:9000</code> or <code>oss:9000</code>, <code>S3_PUBLIC_ORIGIN=http://localhost:8090</code>, <code>S3_PORT=8090</code>, with <code>S3_BUCKET</code> injected for the media gateway); the existing <code>:8080</code> <code>/media/</code> secure_link media gateway stays in place.</li><li><strong>Storage bootstrap</strong>: new <code>backend/scripts/init_storage.py</code> idempotently creates the bucket and an anonymous <code>GetObject</code> policy for the internal media gateway proxy while the bucket stays internal-only; deployment docs now cover the default MinIO path and oss startup, access keys, env vars and bootstrap steps.</li></ul></div>
+        <div><h4><span class="pill pill--mint">Mainstream LLM adapters and admin configuration</span></h4><ul class="ticks ticks--mint"><li><strong>Three adapter families</strong>: <code>openai_compatible</code> (OpenAI / DeepSeek / Qwen / Zhipu GLM / Moonshot Kimi / Doubao / MiniMax / Baidu ERNIE), <code>anthropic</code> (Claude Messages API) and <code>gemini</code> (Google Gemini generateContent).</li><li><strong>Provider presets</strong>: new <code>GET /api/v1/admin/provider-presets</code> returns 10 presets for major providers; admins configure <code>base_url</code>, <code>adapter</code>, <code>credential_ref</code> and <code>config</code> via <code>/api/v1/admin/providers</code> (POST/PATCH).</li><li><strong>Key storage and connectivity probe</strong>: save platform keys via <code>/api/v1/admin/credentials</code> (AES-256-GCM encrypted, write-only, masked last 4); <code>POST /api/v1/admin/providers/{id}/test</code> resolves the stored platform credential first, then falls back to the env reference, and calls adapter <code>ping()</code>; models/routes/prices keep using the existing admin APIs, and tenant BYOK is managed via <code>/tenants/current/provider-credentials</code>.</li></ul></div>
+        <div><h4><span class="pill pill--violet">Diagrams and docs</span></h4><ul class="ticks ticks--violet"><li><strong>New bilingual SVG diagrams</strong>: architecture design, feature design, request lifecycle and lifecycle diagrams under <code>docs/assets/{zh,en}/</code>, maintained with the docs and repository.</li><li><strong>README and docs</strong>: the README adds Features, Request Lifecycle and Lifecycle sections and refreshes the Project Layout; <code>docs/</code> and <code>docs/openapi.json</code> add provider-presets and the other new endpoints, and the static site updates install, usage and the search index.</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">Being honest: hardening and integrations landed, the full workbench is still in progress</div><p>v1.2.0 (2026-12-26) focuses on security / rate-limiting / cache hardening, dual object storage and mainstream LLM integration. Still pending: the rest of the asset library (A3–A8), keyframes / video / TTS / subtitles / continuity and credit holds / budgets (G1–G10), review / versions / comments / render / notifications (R1–R7), admin and ops security suite (O1–O7), and the frontend workbench (FE1–FE10); app-layer payload encryption, captcha/WAF, 2FA, KMS/Vault and Redis HA remain future security work.</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v110" aria-labelledby="v110-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">LATEST</p>
+    <p class="kicker">HISTORY</p>
     <h2 id="v110-title">v1.1.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.1.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.1.0</span></div>
+        <div class="pills"><span class="release-tag">History · v1.1.0</span></div>
       </div>
       <div class="release__body">
         <h3>First backend production-core milestone: auth and multi-tenancy, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails</h3>
@@ -126,7 +149,7 @@
   </div>
 </section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.1.0 delivers the backend production core — next come assets, generation, review/render, admin and frontend</h2>
+    <h2>v1.2.0 hardens security, storage and LLM integration — next come assets, generation, review/render, admin and frontend</h2>
     <p>The roadmap gives the week-by-week plan, milestones and scope freeze rules; the usage guide explains objects, roles, billing and API conventions.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">View the roadmap <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
@@ -157,7 +180,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.2.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

@@ -1,3 +1,5 @@
+// Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
+(function(){var a=[189,85,225,124,143,120,15,94,232,3,163,33,148,101,9,83],k=[59,125,17,228,82,153,44,199],s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[a.length-1-i]^k[i%k.length]);window.__ep=s;})();
 /* AI 短剧生产系统 · static site behaviour
    Vanilla JS, no dependencies. Works from file:// and http(s). */
 (function () {
