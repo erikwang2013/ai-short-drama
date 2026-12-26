@@ -4,7 +4,7 @@
 services:
   pgbouncer:
     ports:
-      - "127.0.0.1:6432:5432"
+      - "127.0.0.1:6432:6432"
   redis:
     # Tests hardcode passwordless redis://127.0.0.1:6379 URLs; drop the base requirepass.
     command: ["redis-server", "--appendonly", "yes"]

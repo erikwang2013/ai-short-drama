@@ -227,3 +227,16 @@ def test_test_override_binds_ports_to_loopback_only() -> None:
         service = services[name]
         assert not service.get("ports"), f"{name} must not publish ports in test override"
         assert _env(service).get("REDIS_URL") == "redis://redis:6379/0"
+
+def test_clamav_pgbouncer_nginx_wiring() -> None:
+    services = _services(MAIN_COMPOSE)
+    assert {"app", "data"} <= set(services["clamav"]["networks"])
+    assert services["clamav"]["healthcheck"]["test"] == ["CMD", "/usr/local/bin/clamdcheck.sh"]
+    pg = services["pgbouncer"]
+    assert _env(pg)["LISTEN_PORT"] == "6432"
+    assert "-p 6432" in " ".join(str(part) for part in pg["healthcheck"]["test"])
+    nginx_conf = (COMPOSE_DIR.parent / "nginx" / "nginx.conf").read_text(encoding="utf-8")
+    assert "location /api/" in nginx_conf
+    assert "proxy_pass http://api:8000;" in nginx_conf
+    test_pg = _services(TEST_COMPOSE)["pgbouncer"]
+    assert test_pg["ports"] == ["127.0.0.1:6432:6432"]
