@@ -105,15 +105,15 @@ window.SITE_SEARCH = {
       "title": "v1.3.1 交付状态",
       "url": "roadmap.html#status",
       "section": "功能迭代",
-      "text": "已交付（v1.1.0 生产内核 + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2、限流与安全加固、双对象存储、三类大模型适配与管理端配置、P1 遗留缺陷修复、erik_ 表前缀（38 张逻辑表 + 2 个审计分区，29 张 RLS 表）、G1 计费核心、v1.3.0 视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）与语音字幕 / 文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio），以及 v1.3.1 业务运行时开关（registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold，管理端启停 + 租户只读查询，503 FEATURE_DISABLED、worker feature_disabled、非可关入口、0006_feature_switches）；进行中/规划中：资产库 A3–A8、生成流水线 G2–G10、审片渲染 R1–R7（R5/R6 重叠部分可复用 render/ 与字幕资产）、运营后台 O1–O7、前端工作台 FE1–FE10。",
-      "keywords": "交付状态 status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 已完成 进行中 规划中 业务开关 运行时开关 FEATURE_DISABLED 0006_feature_switches erik_feature_switch 视频导出 字幕 文字叠加 erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
+      "text": "已交付（v1.1.0 生产内核 + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2、限流与安全加固、双对象存储、三类大模型适配与管理端配置、P1 遗留缺陷修复、erik_ 表前缀（38 张逻辑表 + 2 个审计分区，29 张 RLS 表）、G1 计费核心、v1.3.0 视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）与语音字幕 / 文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio），以及 v1.3.1 业务运行时开关（registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold，管理端启停 + 租户只读查询，503 FEATURE_DISABLED、worker feature_disabled、非可关入口、0006_feature_switches）；进行中/规划中：剩余 81 项任务按 v1.4–v1.6 计划实施——资产库 A3–A8、生成流水线 G2–G11、审片/多镜头渲染/SRT/通知 R1–R9、运营/运维/数据导出 O1–O8、前端工作台 FE1–FE11、安全 S1–S8、适配器 L1–L5、基础设施 T1–T5、文档站点 Px1–Px6、债务 D1–D5、商业化 B1–B2。",
+      "keywords": "交付状态 status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 已完成 进行中 规划中 业务开关 运行时开关 FEATURE_DISABLED 0006_feature_switches erik_feature_switch 视频导出 字幕 文字叠加 erik_ G1 G2 A3 A8 G11 R9 O8 FE11 render.export worker-render worker-audio asr_mock"
     },
     {
-      "title": "Phase 1 MVP 10 周计划",
+      "title": "v1.4–v1.6 执行计划（81 项剩余任务）",
       "url": "roadmap.html#phase1",
       "section": "功能迭代",
-      "text": "W1–W10：9 周计划 + W10 缓冲。里程碑 M1 W2 分镜表、M2 W4 关键帧闭环、M3 W6 审片 + 导出、M4 W9 30 镜头单集验收。",
-      "keywords": "路线图 MVP 10周 W1 W10 计划 phase1 里程碑 M1 M2 M3 M4"
+      "text": "2026-12-28 → 2027-04-02：6 个两周迭代 + 春节缓冲；v1.4.0 可生成（资产库 + 生成流水线 + 前端核心）、v1.5.0 可交付（审片/多镜头渲染/运营/安全/E2E）、v1.6.0 可试点（真实适配器/备份演练/SLO）。完整计划见 docs/development-plan.md。",
+      "keywords": "路线图 v1.4 v1.5 v1.6 81项 剩余任务 迭代 phase1 资产库 生成流水线 审片 多镜头渲染 可生成 可交付 可试点"
     },
     {
       "title": "三项技术 PoC",
@@ -175,7 +175,7 @@ window.SITE_SEARCH = {
       "title": "安装前置条件",
       "url": "install.html#prerequisites",
       "section": "安装文档",
-      "text": "Docker Compose 14 服务栈（PostgreSQL 18、PgBouncer、RabbitMQ 4-management、Redis、MinIO（默认）或 erikwang2013/oss、ClamAV、api、worker-orch、worker-llm、worker-moderation、worker-audio、worker-render、beat、nginx）、Python 3.12 + uv；本地建议 4 核 8GB 以上，视频导出与字幕需要 FFmpeg / ffprobe；Node.js + pnpm 属规划中的前端工作台（FE1–FE10）。nginx 对外发布 8080 与 8090（S3 上传代理）。",
+      "text": "Docker Compose 14 服务栈（PostgreSQL 18、PgBouncer、RabbitMQ 4-management、Redis、MinIO（默认）或 erikwang2013/oss、ClamAV、api、worker-orch、worker-llm、worker-moderation、worker-audio、worker-render、beat、nginx）、Python 3.12 + uv；本地建议 4 核 8GB 以上，视频导出与字幕需要 FFmpeg / ffprobe；Node.js + pnpm 属规划中的前端工作台（FE1–FE11）。nginx 对外发布 8080 与 8090（S3 上传代理）。",
       "keywords": "安装 前置 依赖 docker postgres python node pnpm uv ffmpeg ffprobe 环境 minio oss 8090 worker-audio worker-render 14 服务"
     },
     {
@@ -210,7 +210,7 @@ window.SITE_SEARCH = {
       "title": "项目目录结构",
       "url": "install.html#structure",
       "section": "安装文档",
-      "text": "v1.3.1 实际布局：backend/（app 含 core/switches.py 运行时业务开关、alembic 含 0006_feature_switches、scripts 含 init_storage.py、tests）、deploy/compose/（14 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090，worker-orchestration / llm / moderation / audio / render）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
+      "text": "v1.3.1 实际布局：backend/（app 含 core/switches.py 运行时业务开关、alembic 含 0006_feature_switches、scripts 含 init_storage.py、tests）、deploy/compose/（14 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090，worker-orchestration / llm / moderation / audio / render）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE11 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
       "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口 8080 8090 14 服务 worker-audio worker-render 0005_video_export_captions 0006_feature_switches switches.py"
     },
     {
@@ -266,7 +266,7 @@ window.SITE_SEARCH = {
       "title": "API 版本化说明",
       "url": "usage.html#api",
       "section": "使用说明",
-      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；v1.2.0 新增全局 /api/v1/* 限流（每 IP 滑动窗口 3000 次/分钟，可叠加租户 api_rpm），超限 429 + Retry-After + RATE_LIMITED；v1.2.1 已交付结构化幂等（剧本结构化等接口支持 Idempotency-Key 重放，同键不同载荷 409 IDEMPOTENCY_CONFLICT），其余写请求统一幂等中间件随 G2–G10 完善；v1.3.0 的视频导出（render.export）与字幕转写（captions.transcribe）为异步任务，通过任务端点轮询状态；Bearer 15 分钟。",
+      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；v1.2.0 新增全局 /api/v1/* 限流（每 IP 滑动窗口 3000 次/分钟，可叠加租户 api_rpm），超限 429 + Retry-After + RATE_LIMITED；v1.2.1 已交付结构化幂等（剧本结构化等接口支持 Idempotency-Key 重放，同键不同载荷 409 IDEMPOTENCY_CONFLICT），其余写请求统一幂等中间件随 G2–G11 完善；v1.3.0 的视频导出（render.export）与字幕转写（captions.transcribe）为异步任务，通过任务端点轮询状态；Bearer 15 分钟。",
       "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 IDEMPOTENCY_CONFLICT cursor 分页 SSE 限流 429 Retry-After RATE_LIMITED render.export captions.transcribe 异步任务"
     },
     {
@@ -387,15 +387,15 @@ window.SITE_SEARCH = {
       "title": "v1.3.1 delivery status",
       "url": "en/roadmap.html#status",
       "section": "Roadmap",
-      "text": "Delivered (v1.1.0 production core + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, rate limiting and security hardening, dual object storage, three LLM adapter families with admin configuration, P1 legacy defect fixes, the erik_ table prefix (38 logical tables plus 2 audit partitions, 29 RLS tables), the G1 billing core, the v1.3.0 release: video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, lease recovery / enqueue compensation / quota recheck / concurrency hardening) and speech captions / text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio), and v1.3.1 runtime business switches (registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold, admin toggle + tenant read-only lookup, 503 FEATURE_DISABLED, worker feature_disabled, non-switchable endpoints, 0006_feature_switches). In progress / planned: asset library A3–A8, generation pipeline G2–G10, review and render R1–R7 (overlapping R5/R6 parts can reuse the render/ pipeline and caption assets), admin/ops O1–O7, frontend workbench FE1–FE10.",
-      "keywords": "delivery status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 delivered in progress planned business switches kill switch FEATURE_DISABLED 0006_feature_switches erik_feature_switch video export captions text overlays erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
+      "text": "Delivered (v1.1.0 production core + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, rate limiting and security hardening, dual object storage, three LLM adapter families with admin configuration, P1 legacy defect fixes, the erik_ table prefix (38 logical tables plus 2 audit partitions, 29 RLS tables), the G1 billing core, the v1.3.0 release: video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, lease recovery / enqueue compensation / quota recheck / concurrency hardening) and speech captions / text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio), and v1.3.1 runtime business switches (registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold, admin toggle + tenant read-only lookup, 503 FEATURE_DISABLED, worker feature_disabled, non-switchable endpoints, 0006_feature_switches). In progress / planned: 81 remaining tasks proceed under the v1.4–v1.6 plan — asset library A3–A8, generation pipeline G2–G11, review/multi-shot render/SRT/notifications R1–R9, admin/ops/data export O1–O8, frontend workbench FE1–FE11, security S1–S8, adapters L1–L5, infrastructure T1–T5, docs/site Px1–Px6, debt D1–D5, commercialisation B1–B2.",
+      "keywords": "delivery status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 delivered in progress planned business switches kill switch FEATURE_DISABLED 0006_feature_switches erik_feature_switch video export captions text overlays erik_ G1 G2 A3 A8 G11 R9 O8 FE11 render.export worker-render worker-audio asr_mock"
     },
     {
-      "title": "Phase 1 MVP: the 10-week plan",
+      "title": "v1.4–v1.6 execution plan (81 remaining tasks)",
       "url": "en/roadmap.html#phase1",
       "section": "Roadmap",
-      "text": "W1–W10: a 9-week plan plus a W10 buffer. Milestones: M1 W2 storyboard, M2 W4 keyframe loop, M3 W6 review + render, M4 W9 30-shot episode sign-off.",
-      "keywords": "roadmap MVP 10 weeks W1 W10 plan phase1 milestones M1 M2 M3 M4"
+      "text": "2026-12-28 → 2027-04-02: 6 two-week iterations + Spring Festival buffer; v1.4.0 Can Generate (assets + generation pipeline + frontend core), v1.5.0 Deliverable (review/multi-shot render/ops/security/E2E), v1.6.0 Pilot-ready (real adapters/backup drills/SLO). Full plan in docs/development-plan.md.",
+      "keywords": "roadmap v1.4 v1.5 v1.6 81 tasks remaining iterations phase1 assets generation pipeline review multi-shot render can generate deliverable pilot ready"
     },
     {
       "title": "Three technical PoCs",
@@ -457,7 +457,7 @@ window.SITE_SEARCH = {
       "title": "Install prerequisites",
       "url": "en/install.html#prerequisites",
       "section": "Install",
-      "text": "The 14-service Docker Compose stack (PostgreSQL 18, PgBouncer, RabbitMQ 4-management, Redis, MinIO by default or erikwang2013/oss, ClamAV, api, worker-orch, worker-llm, worker-moderation, worker-audio, worker-render, beat, nginx) and Python 3.12 + uv. Locally, 4 cores and 8 GB RAM or more is recommended; video export and captions need FFmpeg / ffprobe; Node.js + pnpm belongs to the planned frontend workbench (FE1–FE10). nginx publishes ports 8080 and 8090 (S3 upload proxy).",
+      "text": "The 14-service Docker Compose stack (PostgreSQL 18, PgBouncer, RabbitMQ 4-management, Redis, MinIO by default or erikwang2013/oss, ClamAV, api, worker-orch, worker-llm, worker-moderation, worker-audio, worker-render, beat, nginx) and Python 3.12 + uv. Locally, 4 cores and 8 GB RAM or more is recommended; video export and captions need FFmpeg / ffprobe; Node.js + pnpm belongs to the planned frontend workbench (FE1–FE11). nginx publishes ports 8080 and 8090 (S3 upload proxy).",
       "keywords": "install prerequisites dependencies docker postgres python node pnpm uv ffmpeg ffprobe environment minio oss 8090 worker-audio worker-render 14 services"
     },
     {
@@ -492,7 +492,7 @@ window.SITE_SEARCH = {
       "title": "Repository layout",
       "url": "en/install.html#structure",
       "section": "Install",
-      "text": "Actual v1.3.1 layout: backend/ (app including core/switches.py runtime business switches, alembic including 0006_feature_switches, scripts including init_storage.py, tests), deploy/compose/ (14 services plus the nginx media gateway :8080 and S3 upload proxy :8090; worker-orchestration / llm / moderation / audio / render), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
+      "text": "Actual v1.3.1 layout: backend/ (app including core/switches.py runtime business switches, alembic including 0006_feature_switches, scripts including init_storage.py, tests), deploy/compose/ (14 services plus the nginx media gateway :8080 and S3 upload proxy :8090; worker-orchestration / llm / moderation / audio / render), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE11 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
       "keywords": "directory structure repo backend frontend deploy compose docs api worker ports 8080 8090 14 services worker-audio worker-render 0005_video_export_captions 0006_feature_switches switches.py"
     },
     {
@@ -548,7 +548,7 @@ window.SITE_SEARCH = {
       "title": "API versioning",
       "url": "en/usage.html#api",
       "section": "Usage",
-      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Since v1.2.0, /api/v1/* has a global per-IP sliding-window limit (3000 requests/min, stackable with tenant api_rpm) returning 429 + Retry-After + RATE_LIMITED; v1.2.1 ships structured idempotency (script structuring and similar endpoints accept Idempotency-Key replay; same key with different payload returns 409 IDEMPOTENCY_CONFLICT), with a unified idempotency middleware for other writes landing with G2–G10; v1.3.0 video export (render.export) and caption transcription (captions.transcribe) run as async tasks polled via their job endpoints; Bearer 15 min.",
+      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Since v1.2.0, /api/v1/* has a global per-IP sliding-window limit (3000 requests/min, stackable with tenant api_rpm) returning 429 + Retry-After + RATE_LIMITED; v1.2.1 ships structured idempotency (script structuring and similar endpoints accept Idempotency-Key replay; same key with different payload returns 409 IDEMPOTENCY_CONFLICT), with a unified idempotency middleware for other writes landing with G2–G11; v1.3.0 video export (render.export) and caption transcription (captions.transcribe) run as async tasks polled via their job endpoints; Bearer 15 min.",
       "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency IDEMPOTENCY_CONFLICT cursor pagination SSE rate limit 429 Retry-After RATE_LIMITED render.export captions.transcribe async tasks"
     },
     {

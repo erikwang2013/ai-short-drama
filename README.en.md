@@ -87,7 +87,7 @@ API requests flow through nginx → Request-Id / SecurityHeaders / BodySizeLimit
 
 Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`; failures roll back to the failed stage (`failed_stage` / `last_error`), patching an approved/rendered shot resets it to `storyboard_ready`, and results whose `rev` changed or shot is locked are marked `stale=true` without touching the current version. Task lifecycle: `queued → running → attempt(s) → succeeded/failed`, transient errors fall back at most twice, content/invalid errors do not fall back, and successful calls charge actual credits into `erik_credit_ledger`.
 
-**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (staged render, AI labeling; planned) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (planned) · OpenTelemetry + Prometheus + Sentry (planned).
+**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (video export/ASR captions delivered; multi-shot staged render planned) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (planned) · OpenTelemetry + Prometheus + Sentry (planned).
 
 **Modular monolith (`backend/app/modules/`)**: `auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`.
 
@@ -182,7 +182,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 ```bash
 cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
+cd frontend && pnpm install && pnpm dev   # planned (from v1.4 task FE1)
 ```
 
 ### Object Storage & Build Acceleration
@@ -227,7 +227,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
 | [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | Deep feature breakdown: domain capabilities, APIs, data model, state machines, gaps and quality status |
-| [docs/development-plan.md](docs/development-plan.md) | Detailed v1.3–v1.5 development task plan: 73 tasks, dependencies/milestones/roles/gates and immediate next actions |
+| [docs/development-plan.md](docs/development-plan.md) | Detailed v1.4–v1.6 development task plan: 81 tasks, dependencies/milestones/roles/gates and immediate next actions |
 | [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
 
 ## Version & Releases
