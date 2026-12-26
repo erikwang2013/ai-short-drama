@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
-<meta name="keywords" content="版本日志,changelog,v1.2.0,API 限流,缓存加固,MinIO,oss,S3 预签名,大模型接入,Anthropic,Gemini,Provider 预设,v1.1.0,后端生产内核,v1.0.0">
+<meta name="description" content="v1.2.1（2026-12-26）：修复全部已识别 P1 遗留缺陷、数据库表统一 erik_ 前缀（0003_fix_hardening + 0004_prefix_erik）、交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、告警、估费与成本/用量端点）、同步备份 PITR 与数据增长文档；以及 v1.2.0 加固、v1.1.0 后端生产内核与 v1.0.0 规划基线。">
+<meta name="keywords" content="版本日志,changelog,v1.2.1,P1 缺陷修复,erik_ 前缀,0004_prefix_erik,G1 计费,credit_hold,三级预算,每日上限,估费,v1.2.0,API 限流,缓存加固,MinIO,oss,S3 预签名,大模型接入,Anthropic,Gemini,Provider 预设,v1.1.0,后端生产内核,v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
+<meta property="og:description" content="v1.2.1（2026-12-26）：修复全部已识别 P1 遗留缺陷、数据库表统一 erik_ 前缀（0003_fix_hardening + 0004_prefix_erik）、交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、告警、估费与成本/用量端点）、同步备份 PITR 与数据增长文档；以及 v1.2.0 加固、v1.1.0 后端生产内核与 v1.0.0 规划基线。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="v1.2.0（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 post|put 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图；以及 v1.1.0 后端生产内核与 v1.0.0 规划基线。">
+<meta name="twitter:description" content="v1.2.1（2026-12-26）：修复全部已识别 P1 遗留缺陷、数据库表统一 erik_ 前缀（0003_fix_hardening + 0004_prefix_erik）、交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、告警、估费与成本/用量端点）、同步备份 PITR 与数据增长文档；以及 v1.2.0 加固、v1.1.0 后端生产内核与 v1.0.0 规划基线。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,22 +65,45 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.2.0</strong>（2026-12-26）：全局 API 限流与缓存加固、MinIO / oss 双对象存储与 <code>post|put</code> 预签名上传、主流大模型适配与管理端配置、架构与生命周期 SVG 图。历史版本 v1.1.0（2026-12-26）交付后端生产内核第一阶段，v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.2.0 · 2026-12-26</span><span class="pill">限流与缓存加固</span><span class="pill">MinIO / oss</span><span class="pill">大模型接入</span><span class="pill">架构图与文档</span></div>
+      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.2.1</strong>（2026-12-26）：修复全部已识别 P1 遗留缺陷、数据库表统一 <code>erik_</code> 前缀（迁移 <code>0003_fix_hardening</code> + <code>0004_prefix_erik</code>）、交付 G1 计费核心（预扣 / 结算 / 释放、三级预算、每日上限、80%/100% 告警、单位估费与成本 / 用量端点），并同步备份 PITR 与数据增长文档。历史版本 v1.2.0（2026-12-26）交付全局 API 限流与缓存加固、MinIO / oss 双对象存储与主流大模型适配；v1.1.0（2026-12-26）交付后端生产内核第一阶段，v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.2.1 · 2026-12-26</span><span class="pill">P1 缺陷修复</span><span class="pill">erik_ 表前缀</span><span class="pill">G1 计费核心</span><span class="pill">文档同步</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v121" aria-labelledby="v121-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v121-title">v1.2.1 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.2.1</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.2.1</span></div>
+      </div>
+      <div class="release__body">
+        <h3>P1 遗留缺陷修复、数据库表统一 erik_ 前缀、G1 计费核心交付与文档同步</h3>
+        <div class="stats-row"><div class="stat"><b>P1</b><span>遗留缺陷修复</span></div><div class="stat"><b>38</b><span>erik_ 前缀表（36 逻辑表 + 2 审计分区）</span></div><div class="stat"><b>G1</b><span>计费核心</span></div><div class="stat"><b>5 个</b><span>计费 / 用量端点</span></div></div>
+        <div><h4><span class="pill pill--amber">P1 遗留缺陷修复</span></h4><ul class="ticks ticks--amber"><li><strong>认证与会话</strong>：refresh 令牌轮换并发 CAS；跨租户登出隔离；密码重置作废旧改邮箱 token；ConsoleMailer 邮件正文脱敏。</li><li><strong>租户、配置与邀请</strong>：租户 <code>settings</code> 字段级合并（不再整对象覆盖）；邀请清理与发送失败补偿。</li><li><strong>项目、剧本与分镜</strong>：项目软删除级联与回收站分页；剧本结构化幂等重放、失败清理与审核记录独立事务持久化；锁定镜头不可重排；对白行更新递增 <code>rev</code>；<code>order_no</code> 唯一；<code>replace</code> 重建并发保护；直连调用配额锁；<code>If-Match</code> 校验返回 400。</li><li><strong>上传与扫描</strong>：完成确认复核存储配额、拒绝时回收；入队失败补偿；按文件类型纠正扩展名。</li><li><strong>模型网关</strong>：<code>NO_PRICE</code> 跳过候选；合并参数校验；unit 估费；<code>structured_output</code> 能力校验；<code>base_url</code> 白名单；按注册表探测 Provider；消费幂等；attempt CAS；模型目录 N+1 查询优化。</li><li><strong>审计与生产配置</strong>：收口审计表 UPDATE / DELETE 权限；生产环境校验 <code>MEDIA_SIGN_SECRET</code>（≥32 字符，<code>[A-Za-z0-9._~-]</code>）并强制 <code>CLAMAV_ENABLED=true</code>。</li></ul></div>
+        <div><h4><span class="pill pill--rose">数据库表统一 erik_ 前缀</span></h4><ul class="ticks ticks--rose"><li><strong>迁移链</strong>：新增 <code>0003_fix_hardening</code>（镜头排序唯一、配额精度、审计授权收口）与 <code>0004_prefix_erik</code>，迁移链单头 <code>0001 → 0002 → 0003 → 0004</code>。</li><li><strong>前缀范围</strong>：36 张逻辑表与 2 个审计分区（<code>audit_log_2026_12</code> / <code>audit_log_default</code>）统一改为 <code>erik_*</code>；<code>lookup_invite_by_hash</code> 同步更新；ORM、原生 SQL、测试与文档保持一致。</li></ul></div>
+        <div><h4><span class="pill pill--mint">G1 计费核心</span></h4><ul class="ticks ticks--mint"><li><strong>预扣 / 结算 / 释放</strong>：服务层提供 <code>create_hold</code>、<code>settle_hold</code>、<code>release_hold</code>（<code>erik_credit_hold</code> + <code>erik_credit_ledger</code>）；成功结算、失败 / 取消 / 审核拦截释放，差额多退少补。</li><li><strong>三级预算与告警</strong>：项目 / 剧集 / 镜头三级预算（超预算 409 <code>BUDGET_EXCEEDED</code>）；每日上限与租户冻结（<code>TENANT_FROZEN</code>）；80% / 100% 告警；按 unit 的单位估费。</li><li><strong>计费与用量端点</strong>：<code>GET /api/v1/billing/summary</code>、<code>GET /api/v1/billing/ledger</code>、<code>GET /api/v1/pricing/estimate</code>、<code>GET /api/v1/projects/{id}/costs</code>、<code>GET /api/v1/usage</code>。</li></ul></div>
+        <div><h4><span class="pill pill--violet">文档、备份与数据增长</span></h4><ul class="ticks ticks--violet"><li><strong>备份与 PITR</strong>：部署文档更新 pgBackRest / WAL-G 持续 WAL 归档、每日全量、月度恢复演练（RPO ≤ 1 分钟、RTO ≤ 30 分钟）与对象存储版本化指引。</li><li><strong>数据增长</strong>：架构文档补充 <code>erik_generation_task</code> / <code>erik_generation_attempt</code> 等大表按月分区、冷数据归档与对象存储生命周期建议。</li><li><strong>同步范围</strong>：中英文 README、<code>docs/</code> 说明 / 架构 / 功能 / 部署 / 规划、<code>docs/schema.sql</code>、<code>docs/openapi.json</code> 与静态官网同步至 v1.2.1。</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">诚实说明：修复、前缀与计费核心已落地，完整工作台仍在推进</div><p>v1.2.1（2026-12-26）聚焦 P1 缺陷修复、<code>erik_</code> 表前缀与 G1 计费核心。仍待实施：资产库（A3–A8）、关键帧 / 视频 / 配音 / 字幕 / 连续性与渲染（G2–G10、R1–R6）、审片队列与版本对比、通知（R1–R7）、运营后台与运维安全套件（O1–O7）、前端工作台（FE1–FE10）；应用层载荷加密、验证码 / WAF、2FA、KMS / Vault 与 Redis HA 仍属后续安全演进。</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v120" aria-labelledby="v120-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v120-title">v1.2.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.2.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.2.0</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.2.0</span></div>
       </div>
       <div class="release__body">
         <h3>安全与缓存加固、MinIO / oss 双对象存储、主流大模型适配与管理端配置、架构与生命周期文档</h3>
@@ -149,7 +172,7 @@
   </div>
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.2.0 完成安全、存储与模型接入加固，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
+    <h2>v1.2.1 完成 P1 缺陷修复、erik_ 表前缀与 G1 计费核心，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
     <p>路线图给出逐周计划、里程碑与范围冻结规则；使用说明解释对象、角色、计费与 API 约定。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">查看功能迭代 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
@@ -180,7 +203,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

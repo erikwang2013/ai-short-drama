@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
-<meta name="keywords" content="changelog, v1.2.0, API rate limiting, cache hardening, MinIO, oss, S3 presigned upload, LLM providers, Anthropic, Gemini, provider presets, v1.1.0, backend production core, v1.0.0">
+<meta name="description" content="v1.2.1 (2026-12-26): all identified P1 legacy defects fixed, every database table prefixed erik_ (migrations 0003_fix_hardening + 0004_prefix_erik), the G1 billing core delivered (holds / settlement / release, three-level budgets, daily cap, alerts, unit estimates and cost / usage endpoints), and backup PITR / data-growth docs synced; with v1.2.0 hardening, the v1.1.0 backend production core and the v1.0.0 planning baseline.">
+<meta name="keywords" content="changelog, v1.2.1, P1 defect fixes, erik_ prefix, 0004_prefix_erik, G1 billing, credit_hold, three-level budgets, daily cap, estimates, v1.2.0, API rate limiting, cache hardening, MinIO, oss, S3 presigned upload, LLM providers, Anthropic, Gemini, provider presets, v1.1.0, backend production core, v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
+<meta property="og:description" content="v1.2.1 (2026-12-26): all identified P1 legacy defects fixed, every database table prefixed erik_ (migrations 0003_fix_hardening + 0004_prefix_erik), the G1 billing core delivered (holds / settlement / release, three-level budgets, daily cap, alerts, unit estimates and cost / usage endpoints), and backup PITR / data-growth docs synced; with v1.2.0 hardening, the v1.1.0 backend production core and the v1.0.0 planning baseline.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="v1.2.0 (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with post|put presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams; with v1.1.0 backend production core and the v1.0.0 planning baseline.">
+<meta name="twitter:description" content="v1.2.1 (2026-12-26): all identified P1 legacy defects fixed, every database table prefixed erik_ (migrations 0003_fix_hardening + 0004_prefix_erik), the G1 billing core delivered (holds / settlement / release, three-level budgets, daily cap, alerts, unit estimates and cost / usage endpoints), and backup PITR / data-growth docs synced; with v1.2.0 hardening, the v1.1.0 backend production core and the v1.0.0 planning baseline.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,22 +65,45 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and planning milestones. The current release is <strong>v1.2.0</strong> (2026-12-26): global API rate limiting and cache hardening, MinIO / oss dual object storage with <code>post|put</code> presigned uploads, mainstream LLM adapters and admin configuration, plus architecture and lifecycle SVG diagrams. The historical v1.1.0 (2026-12-26) delivered the first backend production-core milestone, and v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.2.0 · 2026-12-26</span><span class="pill">Rate limiting &amp; cache</span><span class="pill">MinIO / oss</span><span class="pill">LLM providers</span><span class="pill">Diagrams &amp; docs</span></div>
+      <p class="lede">Release history and planning milestones. The current release is <strong>v1.2.1</strong> (2026-12-26): all identified P1 legacy defects fixed, every database table prefixed with <code>erik_</code> (migrations <code>0003_fix_hardening</code> + <code>0004_prefix_erik</code>), and the G1 billing core delivered (holds / settlement / release, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates and cost / usage endpoints), with backup PITR and data-growth docs synced. The historical v1.2.0 (2026-12-26) delivered global API rate limiting and cache hardening, MinIO / oss dual object storage and mainstream LLM adapters; v1.1.0 (2026-12-26) delivered the first backend production-core milestone, and v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.2.1 · 2026-12-26</span><span class="pill">P1 fixes</span><span class="pill">erik_ table prefix</span><span class="pill">G1 billing core</span><span class="pill">Docs sync</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v121" aria-labelledby="v121-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">LATEST</p>
+    <h2 id="v121-title">v1.2.1 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.2.1</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.2.1</span></div>
+      </div>
+      <div class="release__body">
+        <h3>P1 legacy defect fixes, the erik_ table prefix, the G1 billing core and documentation sync</h3>
+        <div class="stats-row"><div class="stat"><b>P1</b><span>legacy defect fixes</span></div><div class="stat"><b>38</b><span>erik_ tables (36 logical + 2 audit partitions)</span></div><div class="stat"><b>G1</b><span>billing core</span></div><div class="stat"><b>5</b><span>billing / usage endpoints</span></div></div>
+        <div><h4><span class="pill pill--amber">P1 legacy defect fixes</span></h4><ul class="ticks ticks--amber"><li><strong>Auth and sessions</strong>: refresh token rotation concurrency CAS; cross-tenant logout isolation; password reset invalidates pending email-change tokens; ConsoleMailer mail body redaction.</li><li><strong>Tenancy, settings and invites</strong>: field-level merge for tenant <code>settings</code> (no whole-object overwrite); invite cleanup and send-failure compensation.</li><li><strong>Projects, scripts and storyboards</strong>: project soft-delete cascade and trash pagination; structured script idempotent replay, failure cleanup and independently persisted moderation records; locked shots cannot be reordered; dialogue updates bump <code>rev</code>; <code>order_no</code> uniqueness; <code>replace</code> rebuild concurrency guard; direct-call quota lock; <code>If-Match</code> validation returns 400.</li><li><strong>Uploads and scanning</strong>: complete-upload rechecks storage quota and reclaims on rejection; enqueue-failure compensation; extension corrected to match validated file type.</li><li><strong>Model gateway</strong>: skip <code>NO_PRICE</code> candidates; merged param validation; unit-aware estimates; <code>structured_output</code> capability check; <code>base_url</code> allowlist; registry-based provider probe; consume idempotency; attempt CAS; model catalog N+1 query fix.</li><li><strong>Audit and production config</strong>: revoke UPDATE / DELETE grants on audit tables; production validates <code>MEDIA_SIGN_SECRET</code> (≥32 chars, <code>[A-Za-z0-9._~-]</code>) and requires <code>CLAMAV_ENABLED=true</code>.</li></ul></div>
+        <div><h4><span class="pill pill--rose">erik_ prefix for every database table</span></h4><ul class="ticks ticks--rose"><li><strong>Migration chain</strong>: new <code>0003_fix_hardening</code> (shot ordering uniqueness, quota precision, audit grant hardening) and <code>0004_prefix_erik</code>; single-headed chain <code>0001 → 0002 → 0003 → 0004</code>.</li><li><strong>Prefix scope</strong>: all 36 logical tables and 2 audit partitions (<code>audit_log_2026_12</code> / <code>audit_log_default</code>) become <code>erik_*</code>; <code>lookup_invite_by_hash</code> is updated in step; ORM, native SQL, tests and docs stay consistent.</li></ul></div>
+        <div><h4><span class="pill pill--mint">G1 billing core</span></h4><ul class="ticks ticks--mint"><li><strong>Hold / settle / release</strong>: service primitives <code>create_hold</code>, <code>settle_hold</code> and <code>release_hold</code> (<code>erik_credit_hold</code> + <code>erik_credit_ledger</code>); settle on success, release on failure / cancel / moderation block, refund or charge the difference.</li><li><strong>Three-level budgets and alerts</strong>: project / episode / shot budgets (over budget → 409 <code>BUDGET_EXCEEDED</code>); daily cap and tenant freeze (<code>TENANT_FROZEN</code>); 80% / 100% alerts; unit-aware estimates.</li><li><strong>Billing and usage endpoints</strong>: <code>GET /api/v1/billing/summary</code>, <code>GET /api/v1/billing/ledger</code>, <code>GET /api/v1/pricing/estimate</code>, <code>GET /api/v1/projects/{id}/costs</code>, <code>GET /api/v1/usage</code>.</li></ul></div>
+        <div><h4><span class="pill pill--violet">Docs, backup and data growth</span></h4><ul class="ticks ticks--violet"><li><strong>Backup and PITR</strong>: deployment docs now cover pgBackRest / WAL-G continuous WAL archiving, daily full backups, monthly restore drills (RPO ≤ 1 minute, RTO ≤ 30 minutes) and object-storage versioning guidance.</li><li><strong>Data growth</strong>: architecture docs add monthly partitioning for large tables such as <code>erik_generation_task</code> / <code>erik_generation_attempt</code>, cold-data archiving and object-storage lifecycle guidance.</li><li><strong>Sync scope</strong>: Chinese and English README, <code>docs/</code> guide / architecture / features / deployment / planning docs, <code>docs/schema.sql</code>, <code>docs/openapi.json</code> and the static site are synced to v1.2.1.</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">Being honest: fixes, prefix and billing core have landed, the full workbench is still in progress</div><p>v1.2.1 (2026-12-26) focuses on P1 defect fixes, the <code>erik_</code> table prefix and the G1 billing core. Still pending: the asset library (A3–A8), keyframes / video / TTS / subtitles / continuity and render (G2–G10, R1–R6), the review queue and version comparison, notifications (R1–R7), admin and ops security suite (O1–O7), and the frontend workbench (FE1–FE10); app-layer payload encryption, captcha / WAF, 2FA, KMS / Vault and Redis HA remain future security work.</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v120" aria-labelledby="v120-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">LATEST</p>
+    <p class="kicker">HISTORY</p>
     <h2 id="v120-title">v1.2.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.2.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.2.0</span></div>
+        <div class="pills"><span class="release-tag">History · v1.2.0</span></div>
       </div>
       <div class="release__body">
         <h3>Security and cache hardening, MinIO / oss dual object storage, mainstream LLM adapters and admin configuration, architecture and lifecycle docs</h3>
@@ -149,7 +172,7 @@
   </div>
 </section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.2.0 hardens security, storage and LLM integration — next come assets, generation, review/render, admin and frontend</h2>
+    <h2>v1.2.1 fixes P1 defects, adds the erik_ table prefix and ships the G1 billing core — next come assets, generation, review/render, admin and frontend</h2>
     <p>The roadmap gives the week-by-week plan, milestones and scope freeze rules; the usage guide explains objects, roles, billing and API conventions.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">View the roadmap <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
@@ -180,7 +203,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.2.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.2.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

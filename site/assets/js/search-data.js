@@ -28,21 +28,21 @@ window.SITE_SEARCH = {
       "title": "多模型网关与治理",
       "url": "index.html#governance",
       "section": "首页",
-      "text": "DB 驱动的模型网关：provider → provider_model → model_route → model_price，服务端 resolve_candidates 选路、call_text 瞬时 fallback 与租户 BYOK 已在 v1.1.0 交付；v1.2.0 新增 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端 Provider / 平台密钥配置与连通性探测。安全合规默认开启，预扣结算、三级预算与并发配额规划中（G1）。",
-      "keywords": "模型网关 治理 安全 合规 成本 预算 路由 fallback 预扣 配额 provider 预设 anthropic gemini"
+      "text": "DB 驱动的模型网关：erik_provider → erik_provider_model → erik_model_route → erik_model_price，服务端 resolve_candidates 选路、call_text 瞬时 fallback 与租户 BYOK 已在 v1.1.0 交付；v1.2.0 新增 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端配置与连通性探测；v1.2.1 交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、告警与估费），并修复 NO_PRICE 跳过、参数合并校验、单位估费、structured_output 能力、base_url allowlist、注册表探测、消费幂等与 attempt CAS。安全合规默认开启。",
+      "keywords": "模型网关 治理 安全 合规 成本 预算 路由 fallback 预扣 配额 provider 预设 anthropic gemini erik_ G1 credit_hold"
     },
     {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.2.0（2026-12-26）在 v1.1.0 后端生产内核基础上交付全局 API 限流与安全加固、MinIO / erikwang2013/oss 双对象存储与预签名上传、OpenAI 兼容 / Anthropic / Gemini 模型接入及管理端配置接口，以及架构与流程图文档；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
+      "text": "v1.2.1（2026-12-26）修复全部已识别 P1 遗留缺陷、将全部数据库表统一为 erik_ 前缀（36 张逻辑表 + 2 个审计分区），并交付 G1 计费核心（create_hold/settle_hold/release_hold、项目/剧集/镜头三级预算、每日上限、80%/100% 告警、单位估费与 5 个计费/用量端点）；v1.2.0 的全局 API 限流、MinIO / erikwang2013/oss 双对象存储与主流大模型适配继续可用；前端工作台、资产库、媒体生成、审片渲染与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
       "keywords": "开始 入口 安装 使用 下载 快速开始 start"
     },
     {
       "title": "项目定位与目标用户",
       "url": "about.html#positioning",
       "section": "项目介绍",
-      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.2.0（2026-12-26）在 v1.1.0 后端生产内核基础上交付全局 API 限流与安全加固、MinIO / oss 对象存储、主流大模型适配与管理端配置，前端工作台与媒体生成等仍在推进中。",
+      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.2.1（2026-12-26）修复 P1 遗留缺陷、将数据库表统一为 erik_ 前缀并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限与告警），v1.2.0 的限流、双对象存储与主流大模型适配继续保留，前端工作台与媒体生成等仍在推进中。",
       "keywords": "定位 目标用户 客户 MCN 工作室 企业 创作者 项目介绍"
     },
     {
@@ -56,8 +56,8 @@ window.SITE_SEARCH = {
       "title": "核心生产对象与数据模型",
       "url": "about.html#objects",
       "section": "项目介绍",
-      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job。Shot 是聚合根，共 36 张核心表。",
-      "keywords": "对象 数据模型 shot asset render_job 聚合根 36 张表 tenant project episode scene"
+      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job。Shot 是聚合根，共 36 张核心逻辑表（v1.2.1 起全部 erik_ 前缀，另有 2 个审计分区）；所有租户表启用 RLS。",
+      "keywords": "对象 数据模型 shot asset render_job 聚合根 36 张表 erik_ 表前缀 tenant project episode scene"
     },
     {
       "title": "三种模式对比",
@@ -70,7 +70,7 @@ window.SITE_SEARCH = {
       "title": "系统架构",
       "url": "about.html#architecture",
       "section": "项目介绍",
-      "text": "模块化单体 FastAPI /api/v1，Celery Workers + RabbitMQ 两段式任务，模型网关 ProviderAdapter（openai_compatible / anthropic / gemini），nginx 唯一入口，媒体网关 /media/{key} 与 :8090 S3 上传代理，PostgreSQL 18 + Redis + MinIO（v1.2.0 可选 erikwang2013/oss）。",
+      "text": "模块化单体 FastAPI /api/v1，Celery Workers + RabbitMQ 两段式任务，模型网关 ProviderAdapter（openai_compatible / anthropic / gemini），nginx 唯一入口，媒体网关 /media/{key} 与 :8090 S3 上传代理，PostgreSQL 18 + Redis + MinIO（v1.2.0 可选 erikwang2013/oss）；v1.2.1 起全部数据表统一 erik_ 前缀。",
       "keywords": "架构 模块化单体 celery rabbitmq nginx fastapi 媒体网关 postgresql redis minio oss 两段式"
     },
     {
@@ -84,8 +84,8 @@ window.SITE_SEARCH = {
       "title": "多模型网关与路由",
       "url": "about.html#gateway",
       "section": "项目介绍",
-      "text": "provider、provider_model、model_route、model_price、provider_credential；服务端 resolve_candidates 选路，客户端不能指定 provider / model；仅 transient 错误 fallback ≤ 2 次，content / moderation_blocked / invalid 永不 fallback。v1.2.0 支持 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端平台密钥与连通性探测，租户 BYOK 继续可用。",
-      "keywords": "模型网关 provider model_route model_price fallback 路由 熔断 BYOK 快照 credential openai anthropic gemini 预设"
+      "text": "erik_provider、erik_provider_model、erik_model_route、erik_model_price、erik_provider_credential；服务端 resolve_candidates 选路，客户端不能指定 provider / model；仅 transient 错误 fallback ≤ 2 次，content / moderation_blocked / invalid 永不 fallback。v1.2.0 支持 openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设、管理端平台密钥与连通性探测，租户 BYOK 继续可用；v1.2.1 修复 NO_PRICE 跳过、参数合并校验、单位估费、structured_output 能力、base_url allowlist、注册表探测、消费幂等与 attempt CAS。",
+      "keywords": "模型网关 erik_provider erik_model_route erik_model_price fallback 路由 熔断 BYOK 快照 credential openai anthropic gemini 预设"
     },
     {
       "title": "安全与合规基线",
@@ -95,18 +95,11 @@ window.SITE_SEARCH = {
       "keywords": "安全 合规 rls 审核 水印 授权 jwt argon2id 跨租户 上传 ssrf"
     },
     {
-      "title": "技术栈",
+      "title": "技术栈与开源协议 Apache-2.0",
       "url": "about.html#stack",
       "section": "项目介绍",
-      "text": "后端 Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO 或 erikwang2013/oss + Celery；前端 Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia；部署 Docker Compose + nginx。",
-      "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx"
-    },
-    {
-      "title": "开源协议 Apache-2.0",
-      "url": "about.html#stack",
-      "section": "项目介绍",
-      "text": "本项目基于 Apache License 2.0 开源，Copyright 2026 erikwang2013；完整协议文本见仓库 LICENSE 文件（https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE），使用说明 FAQ 亦有说明。",
-      "keywords": "开源协议 license apache apache-2.0 许可 版权 copyright erikwang2013 商用"
+      "text": "后端 Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO 或 erikwang2013/oss + Celery；前端 Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia；部署 Docker Compose + nginx。本项目基于 Apache License 2.0 开源，Copyright 2026 erikwang2013；完整协议文本见仓库 LICENSE 文件（https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE），使用说明 FAQ 亦有说明。",
+      "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx 开源协议 license apache apache-2.0 许可 版权 copyright erikwang2013 商用"
     },
     {
       "title": "发布影片 Launch Film",
@@ -116,11 +109,11 @@ window.SITE_SEARCH = {
       "keywords": "发布影片 launch film 视频 video 短片 mp4 cinetic 配乐 片花 sh07"
     },
     {
-      "title": "v1.2.0 交付状态",
+      "title": "v1.2.1 交付状态",
       "url": "roadmap.html#status",
       "section": "功能迭代",
-      "text": "已交付（v1.1.0 生产内核 + v1.2.0）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2，以及全局 API 限流与缓存加固、MinIO / oss 双对象存储、三类大模型适配器与管理端配置、架构与流程图表文档；进行中/规划中：资产库 A3–A8、计费与媒体生成 G1–G10、审片渲染 R1–R7、运营后台 O1–O7、前端工作台 FE1–FE10。",
-      "keywords": "交付状态 status v1.2.0 v1.1.0 已完成 进行中 规划中 A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+      "text": "已交付（v1.1.0 生产内核 + v1.2.0 + v1.2.1）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2、限流与安全加固、MinIO / oss 双对象存储、三类大模型适配与管理端配置、全部 P1 遗留缺陷修复、数据库表统一 erik_ 前缀（36 张逻辑表 + 2 个审计分区）以及 G1 计费核心（预扣/结算/释放、三级预算、每日上限、告警、单位估费与 5 个端点）；进行中/规划中：资产库 A3–A8、生成流水线 G2–G10、审片渲染 R1–R7、运营后台 O1–O7、前端工作台 FE1–FE10。",
+      "keywords": "交付状态 status v1.2.1 v1.2.0 v1.1.0 已完成 进行中 规划中 erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10"
     },
     {
       "title": "Phase 1 MVP 10 周计划",
@@ -158,6 +151,13 @@ window.SITE_SEARCH = {
       "keywords": "优先级 P0 P1 P2 范围 排期 backlog 范围冻结 freeze 变更控制 第五轮 2026-12-25 W6 W7 试点"
     },
     {
+      "title": "v1.2.1 版本发布",
+      "url": "changelog.html#v121",
+      "section": "版本日志",
+      "text": "2026-12-26 v1.2.1：修复全部已识别 P1 遗留缺陷（refresh CAS、跨租户登出、密码重置作废改邮箱 token、邮件正文脱敏、设置字段合并、邀请清理与补偿、项目软删级联、回收站分页、结构化幂等与失败清理、锁定镜头禁重排、对白递增 rev、order_no 唯一、替换并发、直接调用配额锁、If-Match 400、上传配额复核/回收/入队补偿/扩展名修正、NO_PRICE 跳过、参数合并校验、单位估费、structured_output 能力、base_url allowlist、注册表探测、消费幂等、attempt CAS、目录 N+1、审计 UPDATE/DELETE 权限回收、生产 MEDIA_SIGN_SECRET/ClamAV 校验）；迁移 0003_fix_hardening + 0004_prefix_erik 将全部 36 张逻辑表与 2 个审计分区统一 erik_ 前缀（lookup_invite_by_hash 同步）；交付 G1 计费核心（create_hold / settle_hold / release_hold、项目/剧集/镜头三级预算、每日上限、80%/100% 告警、单位估费、billing/summary、billing/ledger、pricing/estimate、projects/{id}/costs、usage 端点）；同步文档与备份 PITR、数据增长指南。",
+      "keywords": "版本 日志 v1.2.1 2026-12-26 发布 P1 修复 erik_ 前缀 0004_prefix_erik G1 计费 预扣 结算 释放 三级预算 每日上限 告警 估费 billing ledger pricing estimate costs usage"
+    },
+    {
       "title": "v1.2.0 版本发布",
       "url": "changelog.html#v120",
       "section": "版本日志",
@@ -189,8 +189,8 @@ window.SITE_SEARCH = {
       "title": "快速开始步骤",
       "url": "install.html#quickstart",
       "section": "安装文档",
-      "text": "获取仓库 https://github.com/erikwang2013/ai-short-drama → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY，可选 S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT）→ docker compose up -d --build 启动 12 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（0001_baseline + 0002_invite_lookup_fn）→ uv run python scripts/init_storage.py 与 scripts/seed_models.py；前端工作台仍在规划中。",
-      "keywords": "快速开始 quickstart git clone github compose alembic init_storage seed 启动 api worker 前端"
+      "text": "获取仓库 https://github.com/erikwang2013/ai-short-drama → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY，可选 S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT；.env.example 可能缺少 v1.2+ 键如 PROVIDER_BASE_URL_ALLOWLIST，按 docs/deploy/docker.md 补齐）→ docker compose up -d --build 启动 12 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（单头链 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik，全部表 erik_ 前缀）→ uv run python scripts/init_storage.py 与 scripts/seed_models.py；前端工作台仍在规划中。",
+      "keywords": "快速开始 quickstart git clone github compose alembic 0004_prefix_erik erik_ init_storage seed 启动 api worker 前端"
     },
     {
       "title": "对象存储：MinIO 或 erikwang2013/oss",
@@ -203,36 +203,36 @@ window.SITE_SEARCH = {
       "title": "大模型 Provider 配置与连通性探测",
       "url": "install.html#providers",
       "section": "安装文档",
-      "text": "OpenAI 兼容（OpenAI / DeepSeek / 通义千问 / 智谱 GLM / Moonshot Kimi / 豆包 / MiniMax / 百度文心）、Anthropic Claude、Google Gemini 三类适配器；GET /api/v1/admin/provider-presets 返回 10 个预设；POST/PATCH /api/v1/admin/providers 配置 base_url / adapter / credential_ref / config，/admin/credentials 保存平台密钥，POST /admin/providers/{id}/test 探测连通性。",
-      "keywords": "大模型 LLM provider 预设 presets adapter openai anthropic gemini credentials 密钥 探测 test 配置"
+      "text": "OpenAI 兼容（OpenAI / DeepSeek / 通义千问 / 智谱 GLM / Moonshot Kimi / 豆包 / MiniMax / 百度文心）、Anthropic Claude、Google Gemini 三类适配器；GET /api/v1/admin/provider-presets 返回 10 个预设；POST/PATCH /api/v1/admin/providers 配置 base_url / adapter / credential_ref / config，/admin/credentials 保存平台密钥，POST /admin/providers/{id}/test 探测连通性（v1.2.1 起外部 base_url 可用 PROVIDER_BASE_URL_ALLOWLIST 限制，探测走适配器注册表）。",
+      "keywords": "大模型 LLM provider 预设 presets adapter openai anthropic gemini credentials 密钥 探测 test 配置 PROVIDER_BASE_URL_ALLOWLIST"
     },
     {
       "title": "环境变量说明",
       "url": "install.html#env",
       "section": "安装文档",
-      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN（:8090）/ S3_PRESIGN_MODE（post|put）/ S3_UPSTREAM / S3_PORT、MEDIA_SIGN_SECRET、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE（3000）/ RATE_LIMIT_FAIL_CLOSED、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES；生产会校验 JWT_SECRET 长度与 CREDENTIAL_ENC_KEY 格式。",
-      "keywords": "环境变量 env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3_PRESIGN_MODE S3_UPSTREAM S3_PORT MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED"
+      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN（:8090）/ S3_PRESIGN_MODE（post|put）/ S3_UPSTREAM / S3_PORT、MEDIA_SIGN_SECRET（≥32 字符，仅 [A-Za-z0-9._~-]）、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、PROVIDER_BASE_URL_ALLOWLIST（外部 base_url 允许主机，逗号分隔精确主机或 .suffix，空=不限制）、API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE（3000）/ RATE_LIMIT_FAIL_CLOSED、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED（生产非 dev/test 必须为 true）、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES；生产会校验 JWT_SECRET 长度、CREDENTIAL_ENC_KEY 格式、MEDIA_SIGN_SECRET 与 CLAMAV_ENABLED。",
+      "keywords": "环境变量 env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED S3_PRESIGN_MODE S3_UPSTREAM S3_PORT RATE_LIMIT_FAIL_CLOSED"
     },
     {
       "title": "项目目录结构",
       "url": "install.html#structure",
       "section": "安装文档",
-      "text": "v1.2.0 实际布局：backend/（app、alembic、scripts 含 init_storage.py、tests）、deploy/compose/（12 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
+      "text": "v1.2.1 实际布局：backend/（app、alembic、scripts 含 init_storage.py、tests）、deploy/compose/（12 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
       "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口 8080 8090"
     },
     {
       "title": "常见问题排查",
       "url": "install.html#troubleshooting",
       "section": "安装文档",
-      "text": "端口被占用（nginx 发布 8080 / 8090）、Alembic 迁移失败（psycopg3 链 0001 → 0002）、worker 队列与媒体队列规划、媒体 403 secure_link、init_storage 建桶与匿名读策略、浏览器上传 403 SignatureDoesNotMatch 或大小不符、429 RATE_LIMITED、Provider 连通性探测失败、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE 等常见问题的排查方式。",
-      "keywords": "排查 troubleshooting 常见问题 端口 迁移 worker 队列 媒体 403 minio init_storage 上传 429 provider"
+      "text": "端口被占用（nginx 发布 8080 / 8090）、Alembic 迁移失败（psycopg3 单头链 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik，表统一 erik_ 前缀）、worker 队列与媒体队列规划、媒体 403 secure_link、init_storage 建桶与匿名读策略、浏览器上传 403 SignatureDoesNotMatch 或大小不符、429 RATE_LIMITED、Provider 连通性探测失败、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE、MEDIA_SIGN_SECRET / CLAMAV_ENABLED 生产校验失败等常见问题的排查方式。",
+      "keywords": "排查 troubleshooting 常见问题 端口 迁移 0004_prefix_erik erik_ worker 队列 媒体 403 minio init_storage 上传 429 provider"
     },
     {
       "title": "生产流程总览",
       "url": "usage.html#workflow",
       "section": "使用说明",
-      "text": "七步生产闭环并标注交付状态：建项目与导入剧本、结构化确认（已交付）；资产绑定（规划 A3–A8）；模型路由与预览（已交付）、关键帧/视频/配音（规划 G4–G10）；Preflight 校验（已交付）、连续性与审片（规划）、合成导出（规划）。",
-      "keywords": "使用 流程 workflow 建项目 剧本 分镜 资产 关键帧 视频 配音 审片 导出"
+      "text": "七步生产闭环并标注交付状态：建项目与导入剧本、结构化确认（已交付）；资产绑定（规划 A3–A8）；模型路由与预览（已交付）、关键帧/视频/配音（规划 G4–G10）；Preflight 校验（已交付）、连续性与审片（规划）、合成导出（规划）；v1.2.1 已交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限与告警）。",
+      "keywords": "使用 流程 workflow 建项目 剧本 分镜 资产 关键帧 视频 配音 审片 导出 G1 计费"
     },
     {
       "title": "三种模式的使用差异",
@@ -245,42 +245,42 @@ window.SITE_SEARCH = {
       "title": "角色与权限",
       "url": "usage.html#roles",
       "section": "使用说明",
-      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer；RBAC 与 Entitlements 已在 v1.1.0 交付（plan + tenant.settings 白名单覆盖）。对象级授权 + 租户 RLS（app_rls + FORCE RLS），跨租户与软删资源一律 404，审计同事务写入；v1.2.0 起 /api/v1/* 启用全局 API 限流（默认每 IP 3000 次/分钟，叠加租户 api_rpm），超限返回 429 RATE_LIMITED + Retry-After。",
+      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer；RBAC 与 Entitlements 已在 v1.1.0 交付（plan + tenant.settings 白名单覆盖）。对象级授权 + 租户 RLS（app_rls + FORCE RLS），跨租户与软删资源一律 404，审计同事务写入；v1.2.0 起 /api/v1/* 启用全局 API 限流（默认每 IP 3000 次/分钟，叠加租户 api_rpm），超限返回 429 RATE_LIMITED + Retry-After；v1.2.1 修复 refresh 并发 CAS、跨租户登出与密码重置作废改邮箱 token。",
       "keywords": "角色 权限 owner admin producer editor reviewer viewer rbac 对象级授权"
     },
     {
       "title": "计费与预算",
       "url": "usage.html#billing",
       "section": "使用说明",
-      "text": "v1.1.0 已交付 credits 直接扣费 consume_direct（generation_attempt 记账）；入队预扣 credit_hold、幂等结算、失败释放、租户/项目/任务三级预算与 DB 并发配额规划中（G1）。",
-      "keywords": "计费 credits 预算 预扣 hold 结算 并发 配额 余额 幂等"
+      "text": "v1.2.1 交付 G1 计费核心：create_hold / settle_hold / release_hold（erik_credit_hold + erik_credit_ledger）、项目/剧集/镜头三级预算（超预算 409 BUDGET_EXCEEDED，force=true 需 producer+ 并写审计）、每日上限与租户冻结（TENANT_FROZEN）、80%/100% 告警、按 unit 估费与 5 个端点（billing/summary、billing/ledger、pricing/estimate、projects/{id}/costs、usage）；v1.1.0 的 consume_direct 直接扣费继续保留，并补齐消费幂等、attempt CAS 与 NO_PRICE 跳过。",
+      "keywords": "计费 credits 预算 预扣 hold credit_hold 结算 settle 释放 release 三级预算 每日上限 告警 估费 并发 配额 余额 幂等 erik_ G1"
     },
     {
-      "title": "v1.2.0 已交付后端接口",
+      "title": "v1.2.1 已交付后端接口",
       "url": "usage.html#endpoints",
       "section": "使用说明",
-      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名（S3_PRESIGN_MODE=post|put，经 nginx :8090）与扫描；模型目录与 Provider 管理；v1.2.0 新增 /api/v1/admin/provider-presets、POST/PATCH /admin/providers、/admin/credentials、POST /admin/providers/{id}/test、租户 BYOK /tenants/current/provider-credentials，以及全局限流 429 RATE_LIMITED + Retry-After；完整契约见 docs/openapi.json。",
-      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 provider-presets credentials test 429 RATE_LIMITED openapi v1.2.0"
+      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名（S3_PRESIGN_MODE=post|put，经 nginx :8090）与扫描；模型目录与 Provider 管理（v1.2.0 新增 provider-presets、providers、credentials、test 与租户 BYOK，全局限流 429 RATE_LIMITED + Retry-After）；v1.2.1 新增 G1 计费与用量：GET /api/v1/billing/summary、GET /api/v1/billing/ledger、GET /api/v1/pricing/estimate?shot_id=&kind=、GET /api/v1/projects/{id}/costs?group_by=episode|shot|day、GET /api/v1/usage，核心表 erik_billing_account / erik_credit_ledger / erik_credit_hold；全部数据表 erik_ 前缀；完整契约见 docs/openapi.json。",
+      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage erik_ openapi v1.2.1"
     },
     {
       "title": "API 版本化说明",
       "url": "usage.html#api",
       "section": "使用说明",
-      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；v1.2.0 新增全局 /api/v1/* 限流（每 IP 滑动窗口 3000 次/分钟，可叠加租户 api_rpm），超限 429 + Retry-After + RATE_LIMITED；Idempotency-Key 幂等规划中（G1）；Bearer 15 分钟。",
-      "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 cursor 分页 SSE 限流 429 Retry-After RATE_LIMITED"
+      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；v1.2.0 新增全局 /api/v1/* 限流（每 IP 滑动窗口 3000 次/分钟，可叠加租户 api_rpm），超限 429 + Retry-After + RATE_LIMITED；v1.2.1 已交付结构化幂等（剧本结构化等接口支持 Idempotency-Key 重放，同键不同载荷 409 IDEMPOTENCY_CONFLICT），其余写请求统一幂等中间件随 G2–G10 完善；Bearer 15 分钟。",
+      "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 IDEMPOTENCY_CONFLICT cursor 分页 SSE 限流 429 Retry-After RATE_LIMITED"
     },
     {
       "title": "常见问题 FAQ",
       "url": "usage.html#faq",
       "section": "使用说明",
-      "text": "这个项目现在能运行吗（v1.2.0 后端可运行，前端规划中）？支持哪些模型供应商？为什么客户端不能指定模型？接口返回 429 RATE_LIMITED 怎么办？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
-      "keywords": "FAQ 常见问题 下载 模型 供应商 429 RATE_LIMITED 限流 一致性 审核 模式 迁移 v1.2.0"
+      "text": "这个项目现在能运行吗（v1.2.1 后端可运行，含 P1 修复、erik_ 表前缀与 G1 计费核心；前端规划中）？支持哪些模型供应商？为什么客户端不能指定模型？接口返回 429 RATE_LIMITED 怎么办？余额为何会变负（credit_hold 预扣/结算/释放）？锁定镜头能否修改？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
+      "keywords": "FAQ 常见问题 下载 模型 供应商 429 RATE_LIMITED 限流 一致性 审核 模式 迁移 credit_hold v1.2.1"
     },
     {
       "title": "参考 README",
       "url": "usage.html#readme",
       "section": "使用说明",
-      "text": "v1.2.0 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
+      "text": "v1.2.1 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
       "keywords": "README 文档 索引 参考 假设 project readme"
     }
   ],
@@ -310,21 +310,21 @@ window.SITE_SEARCH = {
       "title": "Model gateway & governance",
       "url": "en/index.html#governance",
       "section": "Home",
-      "text": "A DB-driven model gateway: provider → provider_model → model_route → model_price, with server-side resolve_candidates routing, call_text transient fallback and tenant BYOK delivered in v1.1.0; v1.2.0 adds openai_compatible / anthropic / gemini adapters, 10 provider presets, admin provider / platform-key configuration and connectivity probes. Security and compliance are on by default; credit holds, three-level budgets and DB-backed concurrency are planned (G1).",
-      "keywords": "model gateway governance security compliance cost budget routing fallback hold quota provider presets anthropic gemini"
+      "text": "A DB-driven model gateway: erik_provider → erik_provider_model → erik_model_route → erik_model_price, with server-side resolve_candidates routing, call_text transient fallback and tenant BYOK delivered in v1.1.0; v1.2.0 adds openai_compatible / anthropic / gemini adapters, 10 provider presets, admin configuration and connectivity probes; v1.2.1 ships the G1 billing core (holds/settle/release, three-level budgets, daily cap, alerts and estimates) and fixes NO_PRICE skipping, merged param validation, unit estimates, structured_output capability, base_url allowlist, registry-based probes, consume idempotency and attempt CAS. Security and compliance are on by default.",
+      "keywords": "model gateway governance security compliance cost budget routing fallback hold quota provider presets anthropic gemini erik_ G1 credit_hold"
     },
     {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.2.0 (2026-12-26) builds on the v1.1.0 backend production core with global API rate limiting and security hardening, MinIO / erikwang2013/oss dual object storage and presigned uploads, OpenAI-compatible / Anthropic / Gemini model integration with admin configuration APIs, plus architecture and flow documentation; the frontend workbench, the rest of the asset library, media generation, review/render and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
+      "text": "v1.2.1 (2026-12-26) fixes all identified P1 legacy defects, prefixes every database table with erik_ (36 logical tables plus 2 audit partitions) and ships the G1 billing core (create_hold / settle_hold / release_hold, project / episode / shot three-level budgets, daily cap, 80% / 100% alerts, unit-aware estimates and five billing / usage endpoints); the v1.2.0 global API rate limit, MinIO / erikwang2013/oss dual object storage and mainstream LLM adapters remain available; the frontend workbench, asset library, media generation, review/render and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
       "keywords": "start get started install usage download quick start"
     },
     {
       "title": "Positioning & target users",
       "url": "en/about.html#positioning",
       "section": "About",
-      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.2.0 release (2026-12-26) builds on the v1.1.0 backend production core with global API rate limiting and security hardening, MinIO / oss object storage, mainstream LLM adapters and admin configuration, while the frontend workbench and media generation remain in progress.",
+      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.2.1 release (2026-12-26) fixes P1 legacy defects, prefixes database tables with erik_ and ships the G1 billing core (holds/settle/release, three-level budgets, daily cap and alerts), while the v1.2.0 rate limiting, dual object storage and mainstream LLM adapters remain; the frontend workbench and media generation remain in progress.",
       "keywords": "positioning target users customers MCN studio enterprise creators about"
     },
     {
@@ -338,8 +338,8 @@ window.SITE_SEARCH = {
       "title": "Core production objects & data model",
       "url": "en/about.html#objects",
       "section": "About",
-      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job. The shot is the aggregate root; 36 core tables in total.",
-      "keywords": "objects data model shot asset render_job aggregate root 36 tables tenant project episode scene"
+      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job. The shot is the aggregate root; 36 core logical tables in total (all erik_-prefixed since v1.2.1, plus 2 audit partitions); RLS is enabled on every tenant table.",
+      "keywords": "objects data model shot asset render_job aggregate root 36 tables erik_ prefix tenant project episode scene"
     },
     {
       "title": "Compare the three modes",
@@ -352,7 +352,7 @@ window.SITE_SEARCH = {
       "title": "System architecture",
       "url": "en/about.html#architecture",
       "section": "About",
-      "text": "Modular monolith FastAPI /api/v1, Celery Workers + RabbitMQ two-phase tasks, model gateway ProviderAdapter (openai_compatible / anthropic / gemini), nginx as the only entry, media gateway /media/{key} and :8090 S3 upload proxy, PostgreSQL 18 + Redis + MinIO (v1.2.0 optionally erikwang2013/oss).",
+      "text": "Modular monolith FastAPI /api/v1, Celery Workers + RabbitMQ two-phase tasks, model gateway ProviderAdapter (openai_compatible / anthropic / gemini), nginx as the only entry, media gateway /media/{key} and :8090 S3 upload proxy, PostgreSQL 18 + Redis + MinIO (v1.2.0 optionally erikwang2013/oss); since v1.2.1 every database table uses the erik_ prefix.",
       "keywords": "architecture modular monolith celery rabbitmq nginx fastapi media gateway postgresql redis minio oss two-phase"
     },
     {
@@ -366,8 +366,8 @@ window.SITE_SEARCH = {
       "title": "Model gateway & routing",
       "url": "en/about.html#gateway",
       "section": "About",
-      "text": "provider, provider_model, model_route, model_price and provider_credential. Server-side resolve_candidates picks models; clients never specify provider / model. Only transient errors fall back (≤ 2); content, moderation_blocked and invalid never fall back. v1.2.0 supports openai_compatible / anthropic / gemini adapters, 10 provider presets, admin platform keys and connectivity probes, while tenant BYOK keeps working.",
-      "keywords": "model gateway provider model_route model_price fallback routing circuit breaker BYOK snapshot credential openai anthropic gemini presets"
+      "text": "erik_provider, erik_provider_model, erik_model_route, erik_model_price and erik_provider_credential. Server-side resolve_candidates picks models; clients never specify provider / model. Only transient errors fall back (≤ 2); content, moderation_blocked and invalid never fall back. v1.2.0 supports openai_compatible / anthropic / gemini adapters, 10 provider presets, admin platform keys and connectivity probes, while tenant BYOK keeps working; v1.2.1 fixes NO_PRICE skipping, merged param validation, unit estimates, structured_output capability, base_url allowlist, registry-based probes, consume idempotency and attempt CAS.",
+      "keywords": "model gateway erik_provider erik_model_route erik_model_price fallback routing circuit breaker BYOK snapshot credential openai anthropic gemini presets"
     },
     {
       "title": "Security & compliance baseline",
@@ -377,18 +377,11 @@ window.SITE_SEARCH = {
       "keywords": "security compliance rls moderation watermark consent jwt argon2id cross-tenant upload ssrf"
     },
     {
-      "title": "Tech stack",
+      "title": "Tech stack & license Apache-2.0",
       "url": "en/about.html#stack",
       "section": "About",
-      "text": "Backend: Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO or erikwang2013/oss + Celery. Frontend: Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia. Deploy: Docker Compose + nginx.",
-      "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx"
-    },
-    {
-      "title": "License Apache-2.0",
-      "url": "en/about.html#stack",
-      "section": "About",
-      "text": "Open source under the Apache License 2.0, Copyright 2026 erikwang2013; the full text is in the repository LICENSE file (https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE), and the usage FAQ covers it too.",
-      "keywords": "license apache apache-2.0 open source copyright erikwang2013 commercial use"
+      "text": "Backend: Python 3.12 + FastAPI + SQLAlchemy 2 + PostgreSQL 18 + PgBouncer + Redis + RabbitMQ + MinIO or erikwang2013/oss + Celery. Frontend: Vue 3 + TypeScript + Naive UI + TanStack Query + Pinia. Deploy: Docker Compose + nginx. Open source under the Apache License 2.0, Copyright 2026 erikwang2013; the full text is in the repository LICENSE file (https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE), and the usage FAQ covers it too.",
+      "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx license apache apache-2.0 open source copyright erikwang2013 commercial use"
     },
     {
       "title": "Launch Film",
@@ -398,11 +391,11 @@ window.SITE_SEARCH = {
       "keywords": "launch film video mp4 cinetic trailer short film score sh07"
     },
     {
-      "title": "v1.2.0 delivery status",
+      "title": "v1.2.1 delivery status",
       "url": "en/roadmap.html#status",
       "section": "Roadmap",
-      "text": "Delivered (v1.1.0 production core + v1.2.0): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, plus global API rate limiting and cache hardening, MinIO / oss dual object storage, three LLM adapter families with admin configuration, and architecture/flow diagrams and docs. In progress / planned: asset library A3–A8, billing and media generation G1–G10, review and render R1–R7, admin/ops O1–O7, frontend workbench FE1–FE10.",
-      "keywords": "delivery status v1.2.0 v1.1.0 delivered in progress planned A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+      "text": "Delivered (v1.1.0 production core + v1.2.0 + v1.2.1): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, rate limiting and security hardening, MinIO / oss dual object storage, three LLM adapter families with admin configuration, all P1 legacy defect fixes, the erik_ table prefix (36 logical tables plus 2 audit partitions), and the G1 billing core (holds/settle/release, three-level budgets, daily cap, alerts, unit-aware estimates and five endpoints). In progress / planned: asset library A3–A8, generation pipeline G2–G10, review and render R1–R7, admin/ops O1–O7, frontend workbench FE1–FE10.",
+      "keywords": "delivery status v1.2.1 v1.2.0 v1.1.0 delivered in progress planned erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10"
     },
     {
       "title": "Phase 1 MVP: the 10-week plan",
@@ -440,6 +433,13 @@ window.SITE_SEARCH = {
       "keywords": "priorities P0 P1 P2 scope schedule backlog scope freeze change control fifth review 2026-12-25 W6 W7 pilot"
     },
     {
+      "title": "v1.2.1 release",
+      "url": "en/changelog.html#v121",
+      "section": "Changelog",
+      "text": "2026-12-26 v1.2.1: all identified P1 legacy defects fixed (refresh CAS, cross-tenant logout, password reset invalidating email-change tokens, mail body redaction, settings field merge, invite cleanup/compensation, project soft-delete cascade, trash pagination, structured idempotency/failure cleanup, locked shot reorder guard, dialogue rev bump, order_no uniqueness, replace concurrency, direct quota lock, If-Match 400, upload quota recheck/reclaim/enqueue compensation/extension fix, NO_PRICE skip, merged param validation, unit estimates, structured_output capability, base_url allowlist, registry-based probe, consume idempotency, attempt CAS, catalog N+1, audit UPDATE/DELETE grants revoked, production MEDIA_SIGN_SECRET/ClamAV validation); migrations 0003_fix_hardening + 0004_prefix_erik prefix all 36 logical tables and 2 audit partitions with erik_ (lookup_invite_by_hash updated); G1 billing core delivered (create_hold / settle_hold / release_hold, project / episode / shot three-level budgets, daily cap, 80% / 100% alerts, unit-aware estimates, billing/summary, billing/ledger, pricing/estimate, projects/{id}/costs and usage endpoints); docs, backup PITR and data-growth guidance synced.",
+      "keywords": "release changelog v1.2.1 2026-12-26 P1 fixes erik_ prefix 0004_prefix_erik G1 billing credit_hold settle release three-level budgets daily cap alerts estimates billing ledger pricing estimate costs usage"
+    },
+    {
       "title": "v1.2.0 release",
       "url": "en/changelog.html#v120",
       "section": "Changelog",
@@ -471,8 +471,8 @@ window.SITE_SEARCH = {
       "title": "Quick start steps",
       "url": "en/install.html#quickstart",
       "section": "Install",
-      "text": "Get the repo at https://github.com/erikwang2013/ai-short-drama → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production; optional S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT) → docker compose up -d --build to start the 12-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (0001_baseline + 0002_invite_lookup_fn) → uv run python scripts/init_storage.py and scripts/seed_models.py. The frontend workbench is still planned.",
-      "keywords": "quick start quickstart git clone github compose alembic init_storage seed launch api worker frontend"
+      "text": "Get the repo at https://github.com/erikwang2013/ai-short-drama → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production; optional S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT; .env.example may miss v1.2+ keys such as PROVIDER_BASE_URL_ALLOWLIST, add them per docs/deploy/docker.md) → docker compose up -d --build to start the 12-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (single-head chain 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik, all tables erik_-prefixed) → uv run python scripts/init_storage.py and scripts/seed_models.py. The frontend workbench is still planned.",
+      "keywords": "quick start quickstart git clone github compose alembic 0004_prefix_erik erik_ init_storage seed launch api worker frontend"
     },
     {
       "title": "Object storage: MinIO or erikwang2013/oss",
@@ -485,36 +485,36 @@ window.SITE_SEARCH = {
       "title": "LLM provider configuration and connectivity probe",
       "url": "en/install.html#providers",
       "section": "Install",
-      "text": "Three adapter families: OpenAI-compatible (OpenAI / DeepSeek / Qwen / Zhipu GLM / Moonshot Kimi / Doubao / MiniMax / Baidu ERNIE), Anthropic Claude and Google Gemini. GET /api/v1/admin/provider-presets returns 10 presets; POST/PATCH /api/v1/admin/providers configures base_url / adapter / credential_ref / config; /admin/credentials stores platform keys; POST /admin/providers/{id}/test probes connectivity.",
-      "keywords": "LLM provider presets adapter openai anthropic gemini credentials key probe test config"
+      "text": "Three adapter families: OpenAI-compatible (OpenAI / DeepSeek / Qwen / Zhipu GLM / Moonshot Kimi / Doubao / MiniMax / Baidu ERNIE), Anthropic Claude and Google Gemini. GET /api/v1/admin/provider-presets returns 10 presets; POST/PATCH /api/v1/admin/providers configures base_url / adapter / credential_ref / config; /admin/credentials stores platform keys; POST /admin/providers/{id}/test probes connectivity (since v1.2.1 external base_url hosts can be constrained by PROVIDER_BASE_URL_ALLOWLIST and probes resolve through the adapter registry).",
+      "keywords": "LLM provider presets adapter openai anthropic gemini credentials key probe test config PROVIDER_BASE_URL_ALLOWLIST"
     },
     {
       "title": "Environment variables",
       "url": "en/install.html#env",
       "section": "Install",
-      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN (:8090) / S3_PRESIGN_MODE (post|put) / S3_UPSTREAM / S3_PORT, MEDIA_SIGN_SECRET, JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE (3000) / RATE_LIMIT_FAIL_CLOSED, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED, MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES; production validates JWT_SECRET length and CREDENTIAL_ENC_KEY format.",
-      "keywords": "environment variables env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3_PRESIGN_MODE S3_UPSTREAM S3_PORT MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED"
+      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN (:8090) / S3_PRESIGN_MODE (post|put) / S3_UPSTREAM / S3_PORT, MEDIA_SIGN_SECRET (≥32 chars, only [A-Za-z0-9._~-]), JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, PROVIDER_BASE_URL_ALLOWLIST (allowed external base_url hosts, comma-separated exact hosts or .suffix, empty = unrestricted), API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE (3000) / RATE_LIMIT_FAIL_CLOSED, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED (must be true in production outside dev/test), MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES; production validates JWT_SECRET length, CREDENTIAL_ENC_KEY format, MEDIA_SIGN_SECRET and CLAMAV_ENABLED.",
+      "keywords": "environment variables env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES S3_PRESIGN_MODE S3_UPSTREAM S3_PORT API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED"
     },
     {
       "title": "Repository layout",
       "url": "en/install.html#structure",
       "section": "Install",
-      "text": "Actual v1.2.0 layout: backend/ (app, alembic, scripts including init_storage.py, tests), deploy/compose/ (12 services plus the nginx media gateway :8080 and S3 upload proxy :8090), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
+      "text": "Actual v1.2.1 layout: backend/ (app, alembic, scripts including init_storage.py, tests), deploy/compose/ (12 services plus the nginx media gateway :8080 and S3 upload proxy :8090), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
       "keywords": "directory structure repo backend frontend deploy compose docs api worker ports 8080 8090"
     },
     {
       "title": "Troubleshooting",
       "url": "en/install.html#troubleshooting",
       "section": "Install",
-      "text": "Fixes for port conflicts (nginx publishes 8080 / 8090), failed Alembic migrations (psycopg3 chain 0001 → 0002), worker queue and planned media queue mismatches, 403 secure_link media responses, init_storage bucket and anonymous-read policy, browser upload 403 SignatureDoesNotMatch or size mismatch, 429 RATE_LIMITED, failed provider connectivity probes and 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing.",
-      "keywords": "troubleshooting common issues ports migrations worker queue media 403 minio init_storage upload 429 provider"
+      "text": "Fixes for port conflicts (nginx publishes 8080 / 8090), failed Alembic migrations (psycopg3 single-head chain 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik, all tables erik_-prefixed), worker queue and planned media queue mismatches, 403 secure_link media responses, init_storage bucket and anonymous-read policy, browser upload 403 SignatureDoesNotMatch or size mismatch, 429 RATE_LIMITED, failed provider connectivity probes, 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing, and production MEDIA_SIGN_SECRET / CLAMAV_ENABLED validation failures.",
+      "keywords": "troubleshooting common issues ports migrations 0004_prefix_erik erik_ worker queue media 403 minio init_storage upload 429 provider"
     },
     {
       "title": "Production workflow",
       "url": "en/usage.html#workflow",
       "section": "Usage",
-      "text": "The seven-step production loop with delivery status marked: create project and import script, structure confirmation (delivered); asset binding (planned A3–A8); model routing and preview (delivered), keyframes/video/voice (planned G4–G10); Preflight (delivered), continuity and review (planned), render and export (planned).",
-      "keywords": "usage workflow create project script storyboard assets keyframe video voice review render export"
+      "text": "The seven-step production loop with delivery status marked: create project and import script, structure confirmation (delivered); asset binding (planned A3–A8); model routing and preview (delivered), keyframes/video/voice (planned G4–G10); Preflight (delivered), continuity and review (planned), render and export (planned); v1.2.1 ships the G1 billing core (holds/settle/release, three-level budgets, daily cap and alerts).",
+      "keywords": "usage workflow create project script storyboard assets keyframe video voice review render export G1 billing"
     },
     {
       "title": "How modes differ in practice",
@@ -527,42 +527,42 @@ window.SITE_SEARCH = {
       "title": "Roles & permissions",
       "url": "en/usage.html#roles",
       "section": "Usage",
-      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer; RBAC and entitlements are delivered in v1.1.0 (plan plus tenant.settings whitelist override). Object-level authorization plus tenant RLS (app_rls with FORCE RLS); cross-tenant and soft-deleted resources always 404; audit in the same transaction. Since v1.2.0, /api/v1/* runs a global API rate limit (default 3000 requests/min per IP, stackable with tenant api_rpm) returning 429 RATE_LIMITED + Retry-After.",
+      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer; RBAC and entitlements are delivered in v1.1.0 (plan plus tenant.settings whitelist override). Object-level authorization plus tenant RLS (app_rls with FORCE RLS); cross-tenant and soft-deleted resources always 404; audit in the same transaction. Since v1.2.0, /api/v1/* runs a global API rate limit (default 3000 requests/min per IP, stackable with tenant api_rpm) returning 429 RATE_LIMITED + Retry-After; v1.2.1 fixes refresh concurrency CAS, cross-tenant logout and password reset invalidating email-change tokens.",
       "keywords": "roles permissions owner admin producer editor reviewer viewer rbac object-level authz"
     },
     {
       "title": "Billing & budgets",
       "url": "en/usage.html#billing",
       "section": "Usage",
-      "text": "v1.1.0 delivers direct credit billing via consume_direct (recorded on generation_attempt); enqueue credit_hold, idempotent settlement, failure release, tenant/project/task three-level budgets and DB-backed concurrency quotas are planned (G1).",
-      "keywords": "billing credits budget hold settlement concurrency quota balance idempotency"
+      "text": "v1.2.1 ships the G1 billing core: create_hold / settle_hold / release_hold (erik_credit_hold + erik_credit_ledger), project / episode / shot three-level budgets (over budget → 409 BUDGET_EXCEEDED; force=true needs producer+ and writes audit), daily cap and tenant freeze (TENANT_FROZEN), 80% / 100% alerts, unit-aware estimates and five endpoints (billing/summary, billing/ledger, pricing/estimate, projects/{id}/costs, usage); v1.1.0 consume_direct direct billing remains, with consume idempotency, attempt CAS and NO_PRICE skipping added.",
+      "keywords": "billing credits budget hold credit_hold settlement settle release three-level budgets daily cap alerts estimate concurrency quota balance idempotency erik_ G1"
     },
     {
-      "title": "Backend APIs delivered in v1.2.0",
+      "title": "Backend APIs delivered in v1.2.1",
       "url": "en/usage.html#endpoints",
       "section": "Usage",
-      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign (S3_PRESIGN_MODE=post|put through nginx :8090) and scanning; model catalog and Provider admin. v1.2.0 adds /api/v1/admin/provider-presets, POST/PATCH /admin/providers, /admin/credentials, POST /admin/providers/{id}/test, tenant BYOK /tenants/current/provider-credentials, and global rate limiting with 429 RATE_LIMITED + Retry-After; full contract in docs/openapi.json.",
-      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog provider-presets credentials test 429 RATE_LIMITED openapi v1.2.0"
+      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign (S3_PRESIGN_MODE=post|put through nginx :8090) and scanning; model catalog and Provider admin (v1.2.0 adds provider-presets, providers, credentials, test and tenant BYOK, plus global rate limiting 429 RATE_LIMITED + Retry-After); v1.2.1 adds G1 billing and usage: GET /api/v1/billing/summary, GET /api/v1/billing/ledger, GET /api/v1/pricing/estimate?shot_id=&kind=, GET /api/v1/projects/{id}/costs?group_by=episode|shot|day, GET /api/v1/usage, with core tables erik_billing_account / erik_credit_ledger / erik_credit_hold; every database table is erik_-prefixed; full contract in docs/openapi.json.",
+      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage erik_ openapi v1.2.1"
     },
     {
       "title": "API versioning",
       "url": "en/usage.html#api",
       "section": "Usage",
-      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Since v1.2.0, /api/v1/* has a global per-IP sliding-window limit (3000 requests/min, stackable with tenant api_rpm) returning 429 + Retry-After + RATE_LIMITED; Idempotency-Key idempotency is planned (G1); Bearer 15 min.",
-      "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency cursor pagination SSE rate limit 429 Retry-After RATE_LIMITED"
+      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Since v1.2.0, /api/v1/* has a global per-IP sliding-window limit (3000 requests/min, stackable with tenant api_rpm) returning 429 + Retry-After + RATE_LIMITED; v1.2.1 ships structured idempotency (script structuring and similar endpoints accept Idempotency-Key replay; same key with different payload returns 409 IDEMPOTENCY_CONFLICT), with a unified idempotency middleware for other writes landing with G2–G10; Bearer 15 min.",
+      "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency IDEMPOTENCY_CONFLICT cursor pagination SSE rate limit 429 Retry-After RATE_LIMITED"
     },
     {
       "title": "FAQ",
       "url": "en/usage.html#faq",
       "section": "Usage",
-      "text": "Can I run this project right now (v1.2.0 backend runs; frontend planned)? Which model providers are supported? Why can't clients pick a model? Why does the API return 429 RATE_LIMITED? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
-      "keywords": "FAQ questions download models providers 429 RATE_LIMITED rate limit consistency moderation modes migration v1.2.0"
+      "text": "Can I run this project right now (v1.2.1 backend runs with P1 fixes, erik_ table prefix and G1 billing core; frontend planned)? Which model providers are supported? Why can't clients pick a model? Why does the API return 429 RATE_LIMITED? How can my balance go negative (credit_hold hold/settle/release)? Can a locked shot still be changed? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
+      "keywords": "FAQ questions download models providers 429 RATE_LIMITED rate limit consistency moderation modes migration credit_hold v1.2.1"
     },
     {
       "title": "Project README",
       "url": "en/usage.html#readme",
       "section": "Usage",
-      "text": "An in-site copy of the v1.2.0 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
+      "text": "An in-site copy of the v1.2.1 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
       "keywords": "README docs index reference assumptions project readme"
     }
   ]

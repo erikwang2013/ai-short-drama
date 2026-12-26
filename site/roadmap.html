@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>功能迭代 · AI 短剧生产系统</title>
-<meta name="description" content="三阶段路线图：v1.2.0（2026-12-26）在 v1.1.0 后端生产内核（F1–F12 / M1–M6 / P1–P7 / A1–A2）之上交付全局限流与缓存加固、MinIO / oss 双存储、主流大模型适配与管理端配置；A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
-<meta name="keywords" content="功能迭代,路线图,roadmap,v1.2.0,Phase 1,MVP,W1-W10,PoC,里程碑,范围冻结,API 限流,MinIO,大模型">
+<meta name="description" content="三阶段路线图：v1.2.1（2026-12-26）在 v1.2.0 加固成果之上修复全部已识别 P1 缺陷、将全部数据库表统一为 erik_ 前缀并交付 G1 计费核心；A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
+<meta name="keywords" content="功能迭代,路线图,roadmap,v1.2.1,Phase 1,MVP,W1-W10,PoC,里程碑,范围冻结,erik_ 前缀,计费核心,G1,API 限流,MinIO,大模型">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/roadmap.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="功能迭代 · AI 短剧生产系统">
-<meta property="og:description" content="三阶段路线图：v1.2.0（2026-12-26）在 v1.1.0 后端生产内核（F1–F12 / M1–M6 / P1–P7 / A1–A2）之上交付全局限流与缓存加固、MinIO / oss 双存储、主流大模型适配与管理端配置；A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
+<meta property="og:description" content="三阶段路线图：v1.2.1（2026-12-26）在 v1.2.0 加固成果之上修复全部已识别 P1 缺陷、将全部数据库表统一为 erik_ 前缀并交付 G1 计费核心；A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/roadmap.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="功能迭代 · AI 短剧生产系统">
-<meta name="twitter:description" content="三阶段路线图：v1.2.0（2026-12-26）在 v1.1.0 后端生产内核（F1–F12 / M1–M6 / P1–P7 / A1–A2）之上交付全局限流与缓存加固、MinIO / oss 双存储、主流大模型适配与管理端配置；A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
+<meta name="twitter:description" content="三阶段路线图：v1.2.1（2026-12-26）在 v1.2.0 加固成果之上修复全部已识别 P1 缺陷、将全部数据库表统一为 erik_ 前缀并交付 G1 计费核心；A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10 继续实施；Phase 1 目标 10 周 30 镜头单集闭环；Phase 2 快速创作与运营；Phase 3 企业项目、私有化与平台化。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,8 +65,8 @@
     <div>
       <p class="kicker">功能迭代 · ROADMAP</p>
       <h1>从 MVP 到企业级：三阶段路线图</h1>
-      <p class="lede">Phase 1 用 10 周（9 周开发 + 1 周缓冲）交付工作室生产模式的 30 镜头单集闭环；Phase 2 补齐快速创作与运营能力；Phase 3 面向企业项目、私有化与平台化。当前 v1.2.0（2026-12-26）在 v1.1.0 后端生产内核（F1–F12 / M1–M6 / P1–P7 / A1–A2）之上交付全局限流与缓存加固、MinIO / oss 双存储、主流大模型适配与管理端配置。</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.2.0 · 2026-12-26</span><span class="pill">Phase 1 · W1–W10</span><span class="pill">3 项 PoC</span><span class="pill">67 项任务</span><span class="pill">5 份 ADR</span></div>
+      <p class="lede">Phase 1 用 10 周（9 周开发 + 1 周缓冲）交付工作室生产模式的 30 镜头单集闭环；Phase 2 补齐快速创作与运营能力；Phase 3 面向企业项目、私有化与平台化。当前 v1.2.1（2026-12-26）在 v1.2.0 加固成果之上修复全部已识别 P1 遗留缺陷、将全部数据库表统一为 <code>erik_</code> 前缀，并交付 G1 计费核心。</p>
+      <div class="page-meta"><span class="pill pill--amber">v1.2.1 · 2026-12-26</span><span class="pill">Phase 1 · W1–W10</span><span class="pill">3 项 PoC</span><span class="pill">67 项任务</span><span class="pill">5 份 ADR</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-run.svg" alt="小剧灵在奔跑" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -89,11 +89,11 @@
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">当前状态 · STATUS</p>
-    <h2 id="status-title">v1.2.0 交付状态：安全、存储与模型接入加固已落地</h2>
-    <p class="lede">截至 2026-12-26（v1.2.0），在 v1.1.0 后端生产内核 F1–F12 / M1–M6 / P1–P7 / A1–A2 之上，已交付全局 API 限流与缓存加固、MinIO / oss 双对象存储、主流大模型适配与管理端配置；其余任务仍按 67 项计划继续实施。</p>
+    <h2 id="status-title">v1.2.1 交付状态：P1 缺陷修复、erik_ 表前缀与 G1 计费核心已落地</h2>
+    <p class="lede">截至 2026-12-26（v1.2.1），在 v1.1.0 后端生产内核与 v1.2.0 加固成果之上，已修复全部已识别 P1 遗留缺陷、将全部数据库表统一为 <code>erik_</code> 前缀，并交付 G1 计费核心（预扣 / 结算 / 释放、三级预算、每日上限、告警与估费）；其余任务仍按 67 项计划继续实施。</p>
   </div>
     <div class="grid grid-2">
-      <article class="card card--mint" data-reveal><h3>已交付（v1.1.0 生产内核 + v1.2.0 · 2026-12-26）</h3><ul class="ticks ticks--mint">
+      <article class="card card--mint" data-reveal><h3>已交付（v1.1.0 生产内核 + v1.2.0 加固 + v1.2.1 · 2026-12-26）</h3><ul class="ticks ticks--mint">
         <li><strong>基础底座 F1–F12</strong>：PG18 基线（Alembic 0001/0002、36 表、28 条 RLS 策略与 <code>app_rls</code>）、认证/会话/JWT/限流、租户/成员/邀请/RBAC/Entitlements、API 约定与安全头、审计只追加与软删、CI 与 import-linter 护栏。</li>
         <li><strong>模型网关 M1–M6</strong>：ProviderAdapter 与 SSRF 安全 HTTP、Provider/Model/Price 后台、AES-256-GCM 凭据与 BYOK、路由解析与参数合并、任务/attempt 与 <code>call_text</code> fallback、直接扣费、模型目录 API 与默认 seed。</li>
         <li><strong>项目与分镜 P1–P7</strong>：项目/成员/回收站、剧集与剧本导入、场景/分镜/镜头/对白行 CRUD 与乐观锁、剧本结构化与确认、分镜生成与整集 fan-out、Preflight 校验框架。</li>
@@ -102,10 +102,12 @@
         <li><strong>对象存储 MinIO / erikwang2013/oss（v1.2.0）</strong>：S3 path-style SigV4 双存储与 <code>S3_PRESIGN_MODE=post|put</code>、完成确认校验实际大小、nginx <code>:8090</code> S3 上传代理、<code>backend/scripts/init_storage.py</code> 幂等建桶与匿名 <code>GetObject</code> 策略。</li>
         <li><strong>主流大模型适配与管理端配置（v1.2.0）</strong>：<code>openai_compatible</code> / <code>anthropic</code> / <code>gemini</code> 三类适配器、10 个 provider 预设、管理端配置 <code>base_url</code>/<code>adapter</code>/<code>credential_ref</code>/<code>config</code> 与加密密钥、<code>POST /api/v1/admin/providers/{id}/test</code> 连通性探测、租户 BYOK。</li>
         <li><strong>图表与文档（v1.2.0）</strong>：架构设计/功能设计/请求周期/生命周期中英 SVG 图，README 项目功能与项目目录更新，<code>docs/openapi.json</code> 与部署/安装文档同步。</li>
+        <li><strong>P1 遗留缺陷修复（v1.2.1）</strong>：认证 / 租户 / 项目 / 剧本 / 分镜 / 上传 / 模型网关 / 配置正确性与安全收口——refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、邮件正文脱敏、settings 字段合并、邀请清理与补偿、项目软删级联、回收站分页、结构化幂等与失败清理、锁定镜头不可重排、对白 rev 递增、<code>order_no</code> 唯一、<code>replace</code> 并发、直连配额锁、<code>If-Match</code> 校验、上传配额复核 / 回收 / 入队补偿、<code>NO_PRICE</code> 跳过、参数合并校验、unit 估费、<code>structured_output</code> 能力、<code>base_url</code> 白名单、注册表探测、消费幂等、attempt CAS、目录 N+1、审计 UPDATE/DELETE 权限收口、生产媒体签名密钥与 ClamAV 校验。</li>
+        <li><strong>数据库表统一 <code>erik_</code> 前缀与 G1 计费核心（v1.2.1）</strong>：迁移 <code>0003_fix_hardening</code> + <code>0004_prefix_erik</code> 将 36 张逻辑表与 2 个审计分区统一前缀（<code>lookup_invite_by_hash</code> 同步更新）；G1 交付 <code>create_hold/settle_hold/release_hold</code>、项目 / 剧集 / 镜头三级预算、每日上限、80%/100% 告警、单位估费，以及 <code>/billing/summary</code>、<code>/billing/ledger</code>、<code>/pricing/estimate</code>、<code>/projects/{id}/costs</code>、<code>/usage</code> 端点。</li>
       </ul></article>
       <article class="card card--amber" data-reveal data-delay="1"><h3>继续实施 / 规划中</h3><ul class="ticks ticks--amber">
         <li><strong>A3–A8 资产库其余部分</strong>：资产/版本、授权留痕、资产绑定、派生媒体与搜索。</li>
-        <li><strong>G1–G10 生成与计费</strong>：<code>credit_hold</code> 预扣与三级预算（G1）、关键帧/视频（两段式）/配音/字幕/连续性与生成（G4–G10）。</li>
+        <li><strong>G2–G10 生成流水线</strong>：关键帧 / 视频（两段式）/ 配音 / 字幕 / 连续性与生成（G1 计费核心已交付）。</li>
         <li><strong>R1–R7 审片与渲染</strong>：审片队列与版本、评论、连续性规则校验、成片渲染与导出、通知中心。</li>
         <li><strong>O1–O7 运营后台与运维</strong>：租户/用量、任务重投、审核队列、熔断、break-glass、审计导出、<code>seed_demo.py</code> 与运维安全套件。</li>
         <li><strong>FE1–FE10 前端工作台</strong>：Quick Creation / Studio Production / Enterprise Projects 三种工作台皮肤。</li>
@@ -165,7 +167,7 @@
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>准备好动手了吗？</h2>
-    <p>安装文档给出本地启动的完整步骤与排障清单；版本日志记录了 v1.0.0 规划基线、v1.1.0 后端生产内核与 v1.2.0 加固内容。</p>
+    <p>安装文档给出本地启动的完整步骤与排障清单；版本日志记录了 v1.0.0 规划基线、v1.1.0 后端生产内核、v1.2.0 加固内容与 v1.2.1 修复及计费交付。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">开始安装 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="changelog.html">查看版本日志</a></div>
   <img class="cta-pet" src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="108" height="108" loading="lazy" decoding="async">
@@ -195,7 +197,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.2.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

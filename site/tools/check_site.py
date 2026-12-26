@@ -465,7 +465,7 @@ def check_home_extra(rel, pg, res):
             res.err(rel, f"JSON-LD @graph must include WebSite and SoftwareApplication, got {types}")
         graph = {x.get("@type"): x for x in data.get("@graph", [])}
         soft = graph.get("SoftwareApplication", {})
-        if soft.get("softwareVersion") != "1.2.0" or soft.get("author", {}).get("url") != ERIK_URL:
+        if soft.get("softwareVersion") != "1.2.1" or soft.get("author", {}).get("url") != ERIK_URL:
             res.err(rel, "JSON-LD SoftwareApplication metadata mismatch")
     res.ok(f"{rel}: hero markup + JSON-LD (WebSite, SoftwareApplication)")
 

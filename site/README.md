@@ -119,7 +119,7 @@ server {
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
   - 功能迭代：`#status #phase1 #poc #phase2 #phase3 #priorities #freeze`
-  - 版本日志：`#v120 #v110 #v100 #milestones`
+  - 版本日志：`#v121 #v120 #v110 #v100 #milestones`
   - 安装文档：`#prerequisites #quickstart #env #storage #providers #structure #troubleshooting`
   - 使用说明：`#workflow #modes #roles #billing #endpoints #api #faq #readme`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
@@ -141,7 +141,7 @@ server {
   - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
   - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security、roadmap）均为基于规划文档绘制的信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.2.0（2026-12-26）**：在 v1.1.0 后端生产内核（认证/多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight、CI 护栏与 OpenAPI 快照）之上，交付全局 API 限流与安全加固、MinIO / erikwang2013/oss 双对象存储与 `post|put` 预签名上传、OpenAI 兼容 / Anthropic / Gemini 模型适配与管理端配置接口，以及架构与流程图文档（详见首页与版本日志）；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.2.1（2026-12-26）**：在 v1.2.0（全局 API 限流与安全加固、MinIO / erikwang2013/oss 双对象存储、OpenAI 兼容 / Anthropic / Gemini 模型适配与管理端配置）及 v1.1.0 后端生产内核之上，修复全部已识别 P1 遗留缺陷、将全部数据库表统一为 `erik_` 前缀（36 张逻辑表 + 2 个审计分区），并交付 G1 计费核心（预扣 / 结算 / 释放、项目/剧集/镜头三级预算、每日上限、80%/100% 告警、单位估费与计费 / 用量端点），同步更新备份 PITR 与数据增长文档（详见首页与版本日志）；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 
