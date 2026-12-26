@@ -136,10 +136,12 @@ class EpisodeScriptOut(BaseModel):
 
 
 class TrashItemOut(BaseModel):
-    type: Literal["project", "episode"]
+    type: Literal["project", "episode", "scene", "shot"]
     id: uuid.UUID
     name: str | None = None
     project_id: uuid.UUID | None = None
+    episode_id: uuid.UUID | None = None
+    scene_id: uuid.UUID | None = None
     title: str | None = None
     order_no: int | None = None
     deleted_at: datetime

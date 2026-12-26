@@ -217,7 +217,7 @@ def restore_project(
 def list_trash(
     session: Session, tenant_id: uuid.UUID, *, project_id: uuid.UUID | None = None
 ) -> list[TrashItemOut]:
-    # Scenes/shots/assets join here in later tasks.
+    # Scenes/shots are read via raw SQL (no sibling model imports); assets join later.
     items: list[TrashItemOut] = []
     p_stmt = select(Project).where(
         Project.tenant_id == tenant_id, Project.deleted_at.is_not(None)
@@ -251,6 +251,45 @@ def list_trash(
                     deleted_at=episode.deleted_at,
                 )
             )
+    scene_sql = (
+        "SELECT s.id, s.episode_id, e.project_id, s.title, s.order_no, s.deleted_at "
+        "FROM scene s JOIN episode e ON e.id = s.episode_id "
+        "WHERE s.tenant_id = :tenant_id AND s.deleted_at IS NOT NULL"
+    )
+    shot_sql = (
+        "SELECT sh.id, sh.project_id, sh.episode_id, sh.scene_id, sh.order_no, "
+        "sh.deleted_at FROM shot sh "
+        "WHERE sh.tenant_id = :tenant_id AND sh.deleted_at IS NOT NULL"
+    )
+    params: dict[str, Any] = {"tenant_id": tenant_id}
+    if project_id is not None:
+        scene_sql += " AND e.project_id = :project_id"
+        shot_sql += " AND sh.project_id = :project_id"
+        params["project_id"] = project_id
+    for row in session.execute(text(scene_sql), params).all():
+        items.append(
+            TrashItemOut(
+                type="scene",
+                id=row.id,
+                project_id=row.project_id,
+                episode_id=row.episode_id,
+                title=row.title,
+                order_no=row.order_no,
+                deleted_at=row.deleted_at,
+            )
+        )
+    for row in session.execute(text(shot_sql), params).all():
+        items.append(
+            TrashItemOut(
+                type="shot",
+                id=row.id,
+                project_id=row.project_id,
+                episode_id=row.episode_id,
+                scene_id=row.scene_id,
+                order_no=row.order_no,
+                deleted_at=row.deleted_at,
+            )
+        )
     items.sort(key=lambda item: (item.deleted_at, item.id), reverse=True)
     return items
 

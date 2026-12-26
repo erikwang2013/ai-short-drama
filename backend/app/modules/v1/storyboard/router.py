@@ -1,0 +1,284 @@
+"""Scene/shot endpoints: CRUD, lock, reorder, duplicate, batch update (/api/v1)."""
+
+import uuid
+from collections.abc import Callable
+
+from fastapi import APIRouter, Depends, Header, Response
+
+from app.core.errors import AppError
+from app.core.permissions import (
+    TenantContext,
+    get_tenant_context,
+    get_tenant_id,
+    has_permission,
+)
+from app.modules.v1.project.episode_router import require_episode_permission
+from app.modules.v1.storyboard import schemas
+
+router = APIRouter(tags=["storyboard"])
+
+
+def require_resource_permission(
+    kind: str, action: str, *, deleted: bool = False
+) -> Callable[..., TenantContext]:
+    """Permission dependency for `/scenes/{id}` and `/shots/{id}` (no project in path)."""
+    label = "Scene" if kind == "scene" else "Shot"
+
+    def dependency(
+        id: uuid.UUID, ctx: TenantContext = Depends(get_tenant_context)
+    ) -> TenantContext:
+        if has_permission(action, tenant_role=ctx.role):
+            return ctx
+        from app.core.db import with_tenant
+        from app.modules.v1.storyboard import service
+
+        with with_tenant(ctx.tenant_id) as session:
+            project_id = service.project_id_for_resource(
+                session, ctx.tenant_id, kind, id, deleted=deleted
+            )
+            if project_id is None:
+                raise AppError("NOT_FOUND", f"{label} not found", 404)
+            roles = service.project_roles(session, project_id, ctx.user_id)
+        if not has_permission(action, tenant_role=ctx.role, project_roles=roles):
+            raise AppError("FORBIDDEN", "Forbidden", 403)
+        return ctx
+
+    return dependency
+
+
+def _parse_if_match(value: str | None) -> int:
+    if value is None:
+        raise AppError("PRECONDITION_REQUIRED", "If-Match header is required", 428)
+    raw = value.strip()
+    if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
+        raw = raw[1:-1].strip()
+    if not raw.isdigit() or int(raw) < 1:
+        raise AppError("VALIDATION_ERROR", "If-Match must be a positive integer rev", 422)
+    return int(raw)
+
+
+@router.get("/episodes/{id}/scenes", response_model=list[schemas.SceneOut])
+def list_scenes(
+    id: uuid.UUID, tenant_id: uuid.UUID = Depends(get_tenant_id)
+) -> list[schemas.SceneOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(tenant_id) as session:
+        items = service.list_scenes(session, tenant_id, id)
+        return [schemas.SceneOut.model_validate(item) for item in items]
+
+
+@router.patch("/scenes/{id}", response_model=schemas.SceneOut)
+def update_scene(
+    id: uuid.UUID,
+    payload: schemas.SceneUpdateRequest,
+    ctx: TenantContext = Depends(require_resource_permission("scene", "project:write")),
+) -> schemas.SceneOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    fields = payload.model_dump(exclude_unset=True)
+    with with_tenant(ctx.tenant_id) as session:
+        scene = service.update_scene(session, ctx.tenant_id, id, fields, ctx.user_id)
+        return schemas.SceneOut.model_validate(scene)
+
+
+@router.delete("/scenes/{id}", status_code=204)
+def delete_scene(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(require_resource_permission("scene", "project:write")),
+) -> Response:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        service.soft_delete_scene(session, ctx.tenant_id, id, ctx.user_id)
+    return Response(status_code=204)
+
+
+@router.post("/scenes/{id}/restore", response_model=schemas.SceneOut)
+def restore_scene(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(
+        require_resource_permission("scene", "project:write", deleted=True)
+    ),
+) -> schemas.SceneOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        scene = service.restore_scene(session, ctx.tenant_id, id, ctx.user_id)
+        return schemas.SceneOut.model_validate(scene)
+
+
+@router.get("/scenes/{id}/shots", response_model=list[schemas.ShotOut])
+def list_shots(
+    id: uuid.UUID, tenant_id: uuid.UUID = Depends(get_tenant_id)
+) -> list[schemas.ShotOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(tenant_id) as session:
+        items = service.list_shots(session, tenant_id, id)
+        return [schemas.ShotOut.model_validate(item) for item in items]
+
+
+@router.post("/scenes/{id}/shots", response_model=schemas.ShotOut, status_code=201)
+def create_shot(
+    id: uuid.UUID,
+    payload: schemas.ShotCreateRequest,
+    ctx: TenantContext = Depends(require_resource_permission("scene", "project:write")),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    fields = payload.model_dump(exclude_unset=True)
+    order_no = fields.pop("order_no", None)
+    with with_tenant(ctx.tenant_id) as session:
+        scene = service.get_scene(session, ctx.tenant_id, id)
+        shot = service.create_shot(
+            session,
+            ctx.tenant_id,
+            scene.episode_id,
+            id,
+            order_no=order_no,
+            actor_id=ctx.user_id,
+            **fields,
+        )
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.post("/scenes/{id}/shots/reorder", response_model=list[schemas.ShotOut])
+def reorder_shots(
+    id: uuid.UUID,
+    payload: schemas.ReorderRequest,
+    ctx: TenantContext = Depends(require_resource_permission("scene", "project:write")),
+) -> list[schemas.ShotOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        shots = service.reorder_shots(
+            session, ctx.tenant_id, id, payload.shot_ids, ctx.user_id
+        )
+        return [schemas.ShotOut.model_validate(item) for item in shots]
+
+
+@router.get("/shots/{id}", response_model=schemas.ShotOut)
+def get_shot(
+    id: uuid.UUID, tenant_id: uuid.UUID = Depends(get_tenant_id)
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(tenant_id) as session:
+        return schemas.ShotOut.model_validate(service.get_shot(session, tenant_id, id))
+
+
+@router.patch("/shots/{id}", response_model=schemas.ShotOut)
+def update_shot(
+    id: uuid.UUID,
+    payload: schemas.ShotUpdateRequest,
+    if_match: str | None = Header(default=None, alias="If-Match"),
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    rev = _parse_if_match(if_match)
+    fields = payload.model_dump(exclude_unset=True)
+    with with_tenant(ctx.tenant_id) as session:
+        shot = service.update_shot(
+            session, ctx.tenant_id, id, rev, fields, ctx.user_id
+        )
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.delete("/shots/{id}", status_code=204)
+def delete_shot(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> Response:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        service.soft_delete_shot(session, ctx.tenant_id, id, ctx.user_id)
+    return Response(status_code=204)
+
+
+@router.post("/shots/{id}/restore", response_model=schemas.ShotOut)
+def restore_shot(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(
+        require_resource_permission("shot", "project:write", deleted=True)
+    ),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        shot = service.restore_shot(session, ctx.tenant_id, id, ctx.user_id)
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.post("/shots/{id}/duplicate", response_model=schemas.ShotOut, status_code=201)
+def duplicate_shot(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        shot = service.duplicate_shot(session, ctx.tenant_id, id, ctx.user_id)
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.post("/shots/{id}/lock", response_model=schemas.ShotOut)
+def lock_shot(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        shot = service.set_shot_locked(session, ctx.tenant_id, id, True, ctx.user_id)
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.post("/shots/{id}/unlock", response_model=schemas.ShotOut)
+def unlock_shot(
+    id: uuid.UUID,
+    ctx: TenantContext = Depends(require_resource_permission("shot", "project:write")),
+) -> schemas.ShotOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    with with_tenant(ctx.tenant_id) as session:
+        shot = service.set_shot_locked(session, ctx.tenant_id, id, False, ctx.user_id)
+        return schemas.ShotOut.model_validate(shot)
+
+
+@router.post("/episodes/{id}/shots/batch-update", response_model=list[schemas.ShotOut])
+def batch_update_shots(
+    id: uuid.UUID,
+    payload: schemas.BatchUpdateRequest,
+    ctx: TenantContext = Depends(require_episode_permission("project:write")),
+) -> list[schemas.ShotOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import service
+
+    items = [
+        {
+            "shot_id": item.shot_id,
+            "rev": item.rev,
+            "fields": item.fields.model_dump(exclude_unset=True),
+        }
+        for item in payload.items
+    ]
+    with with_tenant(ctx.tenant_id) as session:
+        shots = service.batch_update_shots(session, ctx.tenant_id, id, items, ctx.user_id)
+        return [schemas.ShotOut.model_validate(item) for item in shots]
