@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-26，v1.3.1）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（124 项任务）推进。
+> **当前状态（2026-12-26，v1.3.1）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 

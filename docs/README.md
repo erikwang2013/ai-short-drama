@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-26，v1.3.1）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕/文字叠加（ASR 适配器与转写任务、`erik_video_text_overlay` 拖拽/编辑）；v1.3.1 新增 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS），管理端可运行时关闭/恢复；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余任务（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X2）按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（124 项任务，约 293.0 人日；主线 101 项/约 236.5 人日 + 23 项 P2 backlog）实施。
+> 当前状态（2026-12-26，v1.3.1）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕/文字叠加（ASR 适配器与转写任务、`erik_video_text_overlay` 拖拽/编辑）；v1.3.1 新增 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS），管理端可运行时关闭/恢复；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余任务（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（125 项任务，约 295.0 人日；主线 102 项/约 238.5 人日 + 23 项 P2 backlog；候选池冻结）实施。
 
 ## 怎么读
 
@@ -9,7 +9,7 @@
 2. [features.md](features.md) — 功能文档：功能地图、三种模式、角色权限、端到端流程、状态机、计费与合规、验收指标
 3. [architecture.md](architecture.md) — 架构与技术文档：系统架构、模块、领域模型、异步任务、模型网关、媒体链路、数据/安全、部署、技术选型、扩容阈值
 4. [deploy/docker.md](deploy/docker.md) — Docker 部署与使用说明（含 MinIO / `erikwang2013/oss` 切换、大模型管理端配置、备份、排障）
-5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.1 现状）与 v1.4–v1.6 详细开发任务规划（124 项）
+5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.1 现状）与 v1.4–v1.6 详细开发任务规划（125 项）
 6. [media/cinetic/README.md](media/cinetic/README.md) — 发布影片：21.5s 发布片、分镜、源码、原创配乐与重建说明
 7. [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs) — 总体规划、DDL、API、Celery 任务、模型网关、模式配置、架构评审、ADR 与任务计划
 
@@ -22,7 +22,7 @@
 | 架构 / 技术 | [architecture.md](architecture.md) | 架构总览、模块化单体、数据架构、异步任务、模型网关、媒体/渲染链路、安全、部署、技术选型、演进阈值 |
 | 接口契约 | [openapi.json](openapi.json) | OpenAPI 快照（由 `backend/scripts/export_openapi.py` 确定性生成；CI 校验与提交一致） |
 | 功能深拆 | [feature-breakdown.md](feature-breakdown.md) | 当前项目功能全景深拆：领域能力/API/数据模型/状态机/缺口与质量现状 |
-| 开发任务规划 | [development-plan.md](development-plan.md) | v1.4–v1.6 详细开发任务规划：124 项可执行任务、依赖/并行/里程碑/分工/验收门禁与近期启动清单 |
+| 开发任务规划 | [development-plan.md](development-plan.md) | v1.4–v1.6 详细开发任务规划：125 项可执行任务、依赖/并行/里程碑/分工/验收门禁与近期启动清单 |
 | 部署运维 | [deploy/docker.md](deploy/docker.md) | Docker Compose、环境变量、MinIO/oss、备份恢复、排障 |
 | 发布影片 | [media/cinetic/README.md](media/cinetic/README.md) | Cinetic 发布影片（21.5s · 1920×1080 · 30fps）：分镜、源码、原创配乐、重建说明 |
 | 产品规划（dev） | [plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)、[mode-config.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/mode-config.md)、[scope-freeze.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/scope-freeze.md)、[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md) 等 | 定位、关键取舍、10 周排期、三模式配置、范围冻结、PM 评审补充（r1–r4） |
@@ -52,7 +52,7 @@
 | **视频导出增量**（2026-12-26：迁移 `0005_video_export_captions` 新增 `erik_video_text_overlay` 与 `asr` kind；`purpose="video"` 上传；20 个国内外平台预设；分辨率 1080p/2k/4k/5k/8k；比例 9:16/16:9/1:1/4:5/4:3/21:9/16:10；fps 与源帧区间调整；`cover/contain`；文字叠加烧录与 AI 标识/元数据；`POST /episodes/{id}/exports`、查询/下载、`worker-render` FFmpeg 流水线） | ✅ 已交付 |
 | **语音字幕与文字叠加增量**（2026-12-26：`/episodes/{id}/text-overlays` CRUD、`PATCH /text-overlays/{id}` 编辑与拖动位置；`POST /episodes/{id}/captions/transcribe` 异步 ASR；`asr_mock`/`asr_openai` 适配器与默认 seed；`worker-audio` ffmpeg 抽音频 + 任务/attempt；字幕任务查询） | ✅ 已交付 |
 | **v1.3.1 业务关停开关**（迁移 `0006_feature_switches` 新增 `erik_feature_switch`（全局配置，无 RLS，`app_rls` 仅 SELECT）；8 项开关：`registration`/`tenant_creation`/`member_invite`/`file_upload`/`llm_generation`/`asr_captions`/`video_export`/`billing_hold`；`GET/PATCH /admin/switches`、`GET /system/switches`；关闭返回 503 `FEATURE_DISABLED`；覆盖 API 与目录/worker 路径并写审计） | ✅ 已交付 |
-| 剩余任务（A3–A12 资产/大文件/批量/搜索/导入迁移；G2–G12 生成/计费/回调；R1–R15 审片/多镜头渲染/通知/视觉一致性/多候选/时间线/协作/通知渠道/实时协作；O1–O15 运营/运维/数据治理/告警/模板/客户成功/试点运营/审批流；FE1–FE11 前端；S1–S11 安全/服务账号/AI 合规/SSO与数据驻留；L1–L8 适配器/真实审核/模型评估/生命周期；T1–T9 基础设施/HA/媒体分发/公平调度/BI；Px1–Px13 文档/前端基座/分析/设计系统/法务/多语言/白标/开发者门户；D1–D9 债务/幂等 outbox/渐进发布/质量与发布工程；B1–B5 商业化/商业运营/财务自动化；X1–X2 Walking Skeleton/Iter0 治理） | ⏳ 按 [development-plan.md](development-plan.md)（v1.4–v1.6，124 项任务）实施 |
+| 剩余任务（A3–A12 资产/大文件/批量/搜索/导入迁移；G2–G12 生成/计费/回调；R1–R15 审片/多镜头渲染/通知/视觉一致性/多候选/时间线/协作/通知渠道/实时协作；O1–O15 运营/运维/数据治理/告警/模板/客户成功/试点运营/审批流；FE1–FE11 前端；S1–S11 安全/服务账号/AI 合规/SSO与数据驻留；L1–L8 适配器/真实审核/模型评估/生命周期；T1–T9 基础设施/HA/媒体分发/公平调度/BI；Px1–Px13 文档/前端基座/分析/设计系统/法务/多语言/白标/开发者门户；D1–D9 债务/幂等 outbox/渐进发布/质量与发布工程；B1–B5 商业化/商业运营/财务自动化；X1–X3 Walking Skeleton/Iter0 治理/客户验证与成本定价） | ⏳ 按 [development-plan.md](development-plan.md)（v1.4–v1.6，125 项任务）实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
 | 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.3.1） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
