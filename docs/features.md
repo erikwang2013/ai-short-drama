@@ -1,6 +1,6 @@
 # 功能文档
 
-> 状态：v1.2.1（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
+> 状态：v1.2.1（2026-12-26）+ 视频导出与语音字幕增量（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
 
 ## 1. 一句话定位
 
@@ -42,7 +42,8 @@
 | 生成流水线 | 估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）→ 字幕 SRT；失败可重跑；批量重跑；整集 fan-out | 🟡 部分交付（M5/P5/P6 文本任务引擎、结构化与分镜生成、直接扣费；v1.2.1：G1 预扣/结算/释放/预算/每日上限/告警/估费已就绪；关键帧/视频/配音/字幕/渲染 G2–G10 规划中） |
 | 一致性 | 资产 ID 绑定 → 参考图注入 → 轴线/站位/服装连续规则 → 生成后校验 + 人工审片；陈旧结果不覆盖当前版本 | 🟡 部分交付（P7：Preflight 校验框架；A6 资产绑定与 R4 规则校验规划中） |
 | 审片 | 审片队列、通过/驳回/需修改（驳回需 reason_code + back_to）、批注、版本列表/详情/恢复 | 🟡 部分交付（P5：审核人工复核队列；审片/版本 R1–R3 规划中） |
-| 渲染导出 | 导出预设（竖屏 9:16 1080×1920 默认、预览 720）、分阶段 FFmpeg 合成（9:16/字幕/响度归一/显式水印+隐式元数据）、成片审核、下载 | 规划（R6） |
+| 渲染导出 | 导出预设（竖屏 9:16 1080×1920 默认、预览 720）、分阶段 FFmpeg 合成（9:16/字幕/响度归一/显式水印+隐式元数据）、成片审核、下载 | 🟡 部分交付（2026-12-26 增量：源视频上传导出任务、20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字叠加烧录、AI 标识与元数据、下载；基于镜头流水线的 R6 分阶段合成仍规划） |
+| 字幕与文字叠加 | 根据视频语音自动生成字幕（ASR）、手动新增/修改文字、拖拽文字位置、时间轴与样式、导出烧录 | ✅ 已交付（2026-12-26：`erik_video_text_overlay` + CRUD/PATCH 拖动接口；ASR `captions.transcribe` 任务与 `asr_mock`/`asr_openai` 适配器；导出快照烧录） |
 | 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 路由、能力校验、参数白名单、transient fallback（≤2）、熔断、版本化计价、租户 BYOK | ✅ 已交付（M1–M6 + v1.2.0：OpenAI 兼容 / Anthropic Claude / Google Gemini 适配器与国内外主流供应商预设；管理端可配置接口地址与加密密钥并探测连通性；v1.2.1：`NO_PRICE` 跳过候选、合并参数校验、`unit` 估费、`structured_output` 能力校验、`base_url` 白名单、目录 N+1、消费幂等、attempt CAS；熔断 O1 规划） |
 | 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5 + v1.2.1 G1：直接扣费与可用额度、`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费、成本与用量端点；与关键帧/视频/配音流水线集成及成本看板 UI 随 G4–G10/FE 落地） |
 | 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；基础邮件发送 F8 已交付） |
@@ -134,3 +135,23 @@ draft → storyboard_ready → assets_bound
 - **Phase 2**：多候选抽卡、外部审片链接、对口型 Lip-sync、音乐/音效库、帧级批注、租户 BYOK/自定义路由 UI、模板化 motion 渲染（片头/片尾/章节卡）、支付/订阅、C 端向导（P1）。
 - **Phase 3**：SSO/SCIM、多级审批、开放 API/Webhook、私有化部署包、SLA、Cinetic Agent Studio（沙箱 coding agent 生成宣传片/片头包装）。
 - **范围控制**：见 dev 分支 [scope-freeze.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/scope-freeze.md)（冻结后只接受线上缺陷/P0 安全/合规硬要求/试点阻塞项；新需求须替换已排期项）。
+
+## 13. 视频导出与语音字幕（2026-12-26 增量）
+
+### 13.1 视频导出
+
+- **流程**：先通过上传流程上传源视频（`purpose="video"`，支持 `video/mp4`、`video/quicktime`、`video/webm`）→ `POST /api/v1/episodes/{id}/exports` 创建导出任务（202）→ `worker-render` 执行 FFmpeg 流水线 → `GET /api/v1/render-jobs/{id}` 查看结果 → `GET /api/v1/render-jobs/{id}/download`（302 到有效期 600s 的预签名对象 URL）。
+- **平台预设（20）**：`GET /api/v1/render/platforms` 返回国内外主流平台的推荐配置与说明；可选参数 `platform` 自动补齐未显式指定的分辨率/比例/帧率/适配方式（显式字段覆盖预设）。
+  - 国内：`douyin`（抖音）、`kuaishou`（快手）、`weixin_channels`（微信视频号）、`xiaohongshu`（小红书）、`bilibili`（哔哩哔哩）、`xigua`（西瓜视频）、`youku`（优酷）、`tencent_video`（腾讯视频）、`iqiyi`（爱奇艺）、`mgtv`（芒果TV）。
+  - 国际：`youtube`、`youtube_shorts`、`tiktok`、`instagram_reels`、`instagram_feed`、`facebook`、`x_twitter`、`vimeo`、`linkedin`、`pinterest`。
+- **导出选项**：`GET /api/v1/render/presets` 返回分辨率、比例、帧率、适配模式、平台与文字默认样式。
+  - 分辨率：`1080p`、`2k`、`4k`、`5k`、`8k`（短边 1080 / 1440 / 2160 / 2880 / 4320，自动计算偶数宽高；支持 `1080`/`2K`/`4K` 等别名）。
+  - 比例：`9:16`、`16:9`、`1:1`、`4:5`、`4:3`、`21:9`、`16:10`（例：9:16 1080p→1080×1920；4:5→1080×1350；21:9→2520×1080；16:9 8k→7680×4320）。
+  - 帧调整：`fps` 1–120（常用 24/25/30/50/60）、可选 `start_frame`/`end_frame` 按源视频帧号裁剪并重置时间轴。
+  - 适配：`cover`（等比铺满并居中裁剪）或 `contain`（等比缩放并黑边填充）；可选 `video_bitrate_kbps`（否则 CRF 20）；`burn_overlays` 控制文字叠加烧录；`include_ai_label`/`ai_label_text` 控制显式 AI 标识（默认开启，隐式元数据始终写入）。
+- **文字与语音字幕**：
+  - `GET|POST /api/v1/episodes/{id}/text-overlays` 列出/新增文字叠加；`PATCH /api/v1/text-overlays/{id}` 支持修改文字、起止时间、样式与位置（归一化 `x/y` 0–1 + 9 种 `anchor`，用于前端拖拽文字位置，0.5/0.88 为底部居中默认）；`DELETE /api/v1/text-overlays/{id}` 删除。
+  - `POST /api/v1/episodes/{id}/captions/transcribe`（202，请求体 `{upload_id, language?, replace_existing?}`）对已就绪的视频上传创建异步 ASR 任务；`GET /api/v1/episodes/{id}/captions/jobs` 与 `GET /api/v1/captions/jobs/{task_id}` 查看任务状态；成功后生成 `source="asr"` 的文字叠加（`replace_existing=true` 时仅替换 AI 字幕、保留手动文字），生成后的文字可继续编辑/拖动。
+  - ASR 通过模型网关 `kind="asr"`、`purpose="captions"` 路由：`asr_mock`（默认 seed 免费 mock）与 `asr_openai`（OpenAI 兼容 `/audio/transcriptions`，如 Whisper；在管理端配置 Provider base_url、模型与密钥）。
+- **导出任务字段**：`erik_render_job.params` 冻结 `source`（上传 id/storage_key/content_type）、`settings`（平台、分辨率、比例、宽高、fps、帧区间、fit、码率、AI 标识、是否烧录）与 `overlays` 快照；`render_meta` 记录 `output_key`、字体、平台/分辨率等；输出 key `tenants/{tid}/projects/{pid}/episodes/{eid}/render/{job_id}/final.mp4`；成片元数据 `comment` 写入工具/render_job_id/平台信息；下载接口 302 到预签名 URL 并写审计。
+- **边界**：当前导出以单个已就绪源视频为输入（镜头合成流水线 R6 仍按计划推进）；平台预设提供规格建议与元数据标识，不包含各平台开放平台 OAuth 直传；前端可视化拖拽编辑器尚未交付，后端已提供归一化坐标 PATCH 接口。

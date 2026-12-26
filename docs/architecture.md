@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.2.1（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；其余模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
+> 状态：v1.2.1（2026-12-26）+ 视频导出与语音字幕增量（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑）；其余模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -52,7 +52,7 @@ backend/
 | generation | 模型网关、任务/调用记账、状态机、缓存复用 | erik_generation_task, erik_generation_attempt, erik_provider, erik_provider_model, erik_provider_credential, erik_model_route, erik_model_price |
 | continuity | 连续性与轴线校验 | erik_generation_task(kind=continuity_check) |
 | review | 审片队列、审批、镜头版本 | erik_review, erik_shot_version |
-| render | 字幕、FFmpeg 分阶段合成、AI 标识、导出 | erik_render_job |
+| render | 视频导出、平台预设、文字叠加/ASR 字幕、FFmpeg 分阶段合成、AI 标识 | erik_render_job, erik_video_text_overlay |
 | billing | credits 账本、预扣、预算、估费、配额 | erik_billing_account, erik_credit_ledger, erik_credit_hold |
 | notification | 站内通知、邮件偏好 | erik_notification |
 | audit | 审计日志（只追加、按月分区） | erik_audit_log |
@@ -62,13 +62,13 @@ backend/
 ## 3. 数据架构（PostgreSQL 18）
 
 - **基础设施**：PostgreSQL 18（`uuidv7()` 主键）、PgBouncer 事务级连接池（psycopg3 `prepare_threshold=None` 关闭服务端预处理语句）、Redis（缓存/限流/SSE pubsub/锁）、MinIO 或 S3 兼容对象存储、RabbitMQ。
-- **多租户**：所有业务表带 `tenant_id`；应用层统一过滤 + PostgreSQL RLS（28 条 policy，`SET LOCAL app.tenant_id`）；应用/worker 使用非 owner、`NOBYPASSRLS` 角色，平台管理员独立角色 + break-glass 审计。
+- **多租户**：所有业务表带 `tenant_id`；应用层统一过滤 + PostgreSQL RLS（29 条 policy，`SET LOCAL app.tenant_id`）；应用/worker 使用非 owner、`NOBYPASSRLS` 角色，平台管理员独立角色 + break-glass 审计。
 - **软删除**：project/episode/scene/shot/asset 使用 `deleted_at`；按 ID/引用一律视为不存在（404）；保留期（默认 30 天）后物理清理。
 - **审计**：`erik_audit_log` 只追加、按月 RANGE 分区（主键含 `created_at`）。
 - **领域对象层级**：Project → Episode → Scene → Shot（聚合根）→ ShotVersion；资产 `Asset → AssetVersion`（角色/场景/道具/服装/风格）；生成 `GenerationTask → GenerationAttempt`；计费 `CreditHold / CreditLedger`。
 - **一致性快照**：`erik_generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`erik_render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
 - **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`erik_credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
-- **表命名**：所有数据库表统一使用 `erik_` 前缀（36 张逻辑表 + 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`）；迁移 `0004_prefix_erik` 重命名存量表并同步 `lookup_invite_by_hash`，列名、索引名、RLS 策略与授权随表保留。
+- **表命名**：所有数据库表统一使用 `erik_` 前缀（37 张逻辑表 + 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`、`erik_video_text_overlay`）；迁移 `0004_prefix_erik` 重命名存量表并同步 `lookup_invite_by_hash`，迁移 `0005_video_export_captions` 新增 `erik_video_text_overlay`（RLS 租户隔离）并把 `asr` 加入 `erik_generation_task`/`erik_provider_model`/`erik_model_route` 的 kind 约束。
 - 完整 DDL、RLS 策略、seed 见 [dev 分支 schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)。
 
 ## 4. 异步任务架构
@@ -84,7 +84,7 @@ backend/
 
 ## 5. 模型网关（多供应商接入）
 
-- **配置模型**：`erik_provider`（adapter/base_url/credential_ref/config）→ `erik_provider_model`（kind/capabilities/defaults/params_schema）→ `erik_model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `erik_model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `erik_provider_credential`（密文、只写不读）。
+- **配置模型**：`erik_provider`（adapter/base_url/credential_ref/config）→ `erik_provider_model`（kind/capabilities/defaults/params_schema）→ `erik_model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `erik_model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `erik_provider_credential`（密文、只写不读）。`kind` 支持 `llm / keyframe / video / tts / moderation / asr`（`asr` 用于语音识别字幕，`purpose="captions"`）。
 - **路由解析**：服务端在任务创建时解析候选链；参数合并 `model.defaults ← route.params ← 请求参数`（JSON Schema 白名单）+ 能力校验；候选链/合并参数/取定单价写入任务快照；客户端不能指定 provider/model。
 - **ProviderAdapter 协议**：`generate_text / generate_image / generate_tts / submit_video / poll / fetch / cancel / moderate` + `capabilities`；同步类（图/文/TTS）直接返回，异步类（视频）两段式。
 - **已接入大模型适配器（v1.2.0）**：`openai_compatible`（OpenAI / DeepSeek / 通义千问 Qwen / 智谱 GLM / Moonshot Kimi / 字节豆包 / MiniMax / 百度文心等 OpenAI 兼容接口）、`anthropic`（Claude Messages API，`x-api-key` + `anthropic-version`）、`gemini`（Google Gemini `generateContent`，`x-goog-api-key`）；三者均支持 `generate_text` 与轻量 `ping()` 连通性探测。
@@ -101,7 +101,11 @@ backend/
 - **媒体网关**：对外统一 `/media/{key}?t=...`（nginx `secure_link` HMAC，绑定 key + 过期 + 方法，TTL ≤ 600s，支持 Range）；S3 上游仅内网；桶名通过 `S3_BUCKET` 注入 nginx 配置。
 - **上传管线**：presign（类型/大小/存储配额）→ complete → `upload.scan`（magic bytes、ClamAV、像素上限/拒 SVG/HTML、图片重编码去 EXIF、内容审核）→ `ready` 才可被引用。
 - **派生媒体**：`media.derive` 异步产出 `thumb` / `poster` / `preview`（H.264/AAC 可播预览）；单独产物写隐式 AI 元数据（XMP/EXIF/mp4 metadata）；不阻塞状态机。
-- **渲染导出**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`erik_render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
+- **渲染导出（R6 规划）**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`erik_render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
+- **视频导出与语音字幕（2026-12-26 增量）**：
+  - 上传：新增 `purpose="video"`（`video/mp4`、`video/quicktime`、`video/webm`），仍走 presign → complete → `upload.scan`（ClamAV、媒体审核）→ `ready`。
+  - 导出：`render/presets.py` 定义 20 个国内外平台预设、分辨率短边映射（1080p/2k/4k/5k/8k → 1080/1440/2160/2880/4320）、7 种比例与偶数宽高计算、fps 与源帧区间裁剪；`export_router.py`/`export_service.py` 创建 `erik_render_job`（冻结源上传、settings、当前文字叠加快照），入队 `render.export`（`worker-render`，queue `render`），`ffmpeg_pipeline.py` 执行 trim/fps/scale-crop|pad/drawtext（文字叠加 + AI 显式标识）/libx264+aac/元数据 `comment`，输出 `.../render/{job_id}/final.mp4`，下载接口 302 到 `Storage.presign_get` 预签名 URL；`storage.py` 新增 `presign_get`/`download_file`/`upload_file`。
+  - 文字叠加与 ASR：`erik_video_text_overlay` 保存手动/ASR 文字（`start_ms/end_ms`、归一化 `x/y`、`anchor`、字体/背景样式；PATCH 即拖拽位置与编辑）；`overlay_router.py`/`overlay_service.py` 提供 CRUD 与 `POST /episodes/{id}/captions/transcribe`（202，创建 `generation_task(kind=asr)` 并入队 `captions.transcribe` 到 `worker-audio`/queue `audio`）；`workers/tasks/captions.py` 用 ffmpeg 抽取 16k 单声道音频 → 模型网关 `kind=asr`（`asr_mock`/`asr_openai` 适配器）→ 写 `erik_video_text_overlay(source=asr)`（可选保留手动文字）；`seed_models.py` 增加 `asr_default` mock provider/model/route；`main.py` 注册 overlay/export 路由；Compose 新增 `worker-audio`、`worker-render`（共 14 个服务）。
 - **合规**：输入/输出双向内容审核写 `erik_moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列；AI 标识不可关闭。
 
 ## 7. 安全架构

@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-26，v1.2.1）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余业务模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）继续按 67 项任务计划实施。
+> 当前状态（2026-12-26，v1.2.1 + 视频导出/语音字幕增量）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕/文字叠加（ASR 适配器与转写任务、`erik_video_text_overlay` 拖拽/编辑）；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余业务模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）继续按 67 项任务计划实施。
 
 ## 怎么读
 
@@ -26,7 +26,7 @@
 | 部署运维 | [deploy/docker.md](deploy/docker.md) | Docker Compose、环境变量、MinIO/oss、备份恢复、排障 |
 | 发布影片 | [media/cinetic/README.md](media/cinetic/README.md) | Cinetic 发布影片（21.5s · 1920×1080 · 30fps）：分镜、源码、原创配乐、重建说明 |
 | 产品规划（dev） | [plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)、[mode-config.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/mode-config.md)、[scope-freeze.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/scope-freeze.md)、[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md) 等 | 定位、关键取舍、10 周排期、三模式配置、范围冻结、PM 评审补充（r1–r4） |
-| 数据 / 接口（dev） | [schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md) | PostgreSQL 18 核心表 DDL（36 表 + RLS + 分区 + seed）、`/api/v1` 接口清单与版本策略 |
+| 数据 / 接口（dev） | [schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md) | PostgreSQL 18 核心表 DDL（37 表 + RLS + 分区 + seed）、`/api/v1` 接口清单与版本策略 |
 | 异步任务（dev） | [celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md) | 队列划分、任务清单、镜头状态机、模型路由 fallback、幂等/重试/测试门禁 |
 | 模型网关（dev） | [model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
 | 架构评审 / 决策（dev） | [architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)、[adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr) | 两轮架构评审、就绪清单（PoC/阈值/CI 护栏）、ADR-0001..0006 |
@@ -49,6 +49,8 @@
 | **v1.2.1 P1 缺陷修复**（认证/租户/项目/剧本/分镜/上传/模型网关正确性与安全加固：refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、ConsoleMailer 脱敏、settings 字段合并、邀请清理与失败补偿、项目软删级联/回收站分页、结构化幂等/失败清理/审核记录独立事务、锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match`、上传配额复核与拒绝回收/入队补偿/类型纠正扩展名、NO_PRICE 跳过/参数校验/unit 估费/`structured_output`/白名单/探测/消费幂等/attempt CAS/目录 N+1、审计授权收口、生产密钥与 ClamAV 校验） | ✅ 已交付 |
 | **v1.2.1 数据库表前缀**（迁移 `0004_prefix_erik`：36 张逻辑表 + 2 个审计分区统一 `erik_` 前缀；ORM、原生 SQL、测试与文档同步；`lookup_invite_by_hash` 更新） | ✅ 已交付 |
 | **v1.2.1 计费核心 G1**（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费；`/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage`） | ✅ 已交付 |
+| **视频导出增量**（2026-12-26：迁移 `0005_video_export_captions` 新增 `erik_video_text_overlay` 与 `asr` kind；`purpose="video"` 上传；20 个国内外平台预设；分辨率 1080p/2k/4k/5k/8k；比例 9:16/16:9/1:1/4:5/4:3/21:9/16:10；fps 与源帧区间调整；`cover/contain`；文字叠加烧录与 AI 标识/元数据；`POST /episodes/{id}/exports`、查询/下载、`worker-render` FFmpeg 流水线） | ✅ 已交付 |
+| **语音字幕与文字叠加增量**（2026-12-26：`/episodes/{id}/text-overlays` CRUD、`PATCH /text-overlays/{id}` 编辑与拖动位置；`POST /episodes/{id}/captions/transcribe` 异步 ASR；`asr_mock`/`asr_openai` 适配器与默认 seed；`worker-audio` ffmpeg 抽音频 + 任务/attempt；字幕任务查询） | ✅ 已交付 |
 | 资产与上传 A3–A8（媒体网关落地、资产/版本/授权/绑定/派生/搜索）+ 生成流水线 G2–G10 + 审片/渲染 R1–R7 + 运营/安全 O1–O7 + 前端 FE1–FE10（G1 已交付） | ⏳ 按 67 项任务计划继续实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
 | 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.2.1） |
