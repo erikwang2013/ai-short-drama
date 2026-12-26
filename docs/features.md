@@ -1,6 +1,6 @@
 # 功能文档
 
-> 状态：v1.2.0（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
+> 状态：v1.2.1（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
 
 ## 1. 一句话定位
 
@@ -37,19 +37,19 @@
 |---|---|---|
 | 项目管理 | 项目/项目成员/预算/归档与回收站/恢复 | ✅ 已交付（P1–P2：项目/成员/回收站恢复、剧集与剧本导入） |
 | 剧本 | 剧本导入（字符上限/审核）、LLM 结构化（场景/角色/动作/对白）、人工编辑与确认生成场景 | ✅ 已交付（P2/P5：导入、结构化任务、编辑与确认；审核门禁已接入） |
-| 分镜 | 按场景生成分镜（不整集一次输出）、分镜表编辑（增删/复制/排序/锁定/批量改字段）、对白行（说话人/音色/情绪）、批注 | 🟡 部分交付（P3/P4/P6：生成/编辑/乐观锁/锁定/排序/复制/批量更新/对白行；批注由 R3 落地） |
-| 资产库 | 角色/场景/道具/服装/风格资产与版本、参考图、标签、授权记录（肖像/声音/版权）、引用保护（禁删被引用资产 / 换版返回受影响镜头）、派生媒体 | 🟡 部分交付（A1–A2：上传预签名/完成确认/存储配额、Magic bytes/ClamAV/去 EXIF/媒体审核；v1.2.0 支持 MinIO / erikwang2013/oss 双存储与 `S3_PRESIGN_MODE=post|put`；资产/版本/授权/绑定/派生 A3–A8 规划中） |
-| 生成流水线 | 估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）→ 字幕 SRT；失败可重跑；批量重跑；整集 fan-out | 🟡 部分交付（M5/P5/P6 文本任务引擎、结构化与分镜生成、直接扣费；关键帧/视频/配音/字幕/渲染 G4–G10 规划中） |
+| 分镜 | 按场景生成分镜（不整集一次输出）、分镜表编辑（增删/复制/排序/锁定/批量改字段）、对白行（说话人/音色/情绪）、批注 | 🟡 部分交付（P3/P4/P6：生成/编辑/乐观锁/锁定/排序/复制/批量更新/对白行；v1.2.1：`order_no` 唯一索引、锁定镜头禁重排、对白 bump rev、`replace` 并发保护、直连镜头配额锁、`If-Match` 400；批注由 R3 落地） |
+| 资产库 | 角色/场景/道具/服装/风格资产与版本、参考图、标签、授权记录（肖像/声音/版权）、引用保护（禁删被引用资产 / 换版返回受影响镜头）、派生媒体 | 🟡 部分交付（A1–A2：上传预签名/完成确认/存储配额、Magic bytes/ClamAV/去 EXIF/媒体审核；v1.2.0 支持 MinIO / erikwang2013/oss 双存储与 `S3_PRESIGN_MODE=post|put`；v1.2.1：complete 复核配额、拒绝回收用量、入队失败补偿、类型纠正重命名、媒体类型白名单统一；资产/版本/授权/绑定/派生 A3–A8 规划中） |
+| 生成流水线 | 估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）→ 字幕 SRT；失败可重跑；批量重跑；整集 fan-out | 🟡 部分交付（M5/P5/P6 文本任务引擎、结构化与分镜生成、直接扣费；v1.2.1：G1 预扣/结算/释放/预算/每日上限/告警/估费已就绪；关键帧/视频/配音/字幕/渲染 G2–G10 规划中） |
 | 一致性 | 资产 ID 绑定 → 参考图注入 → 轴线/站位/服装连续规则 → 生成后校验 + 人工审片；陈旧结果不覆盖当前版本 | 🟡 部分交付（P7：Preflight 校验框架；A6 资产绑定与 R4 规则校验规划中） |
 | 审片 | 审片队列、通过/驳回/需修改（驳回需 reason_code + back_to）、批注、版本列表/详情/恢复 | 🟡 部分交付（P5：审核人工复核队列；审片/版本 R1–R3 规划中） |
 | 渲染导出 | 导出预设（竖屏 9:16 1080×1920 默认、预览 720）、分阶段 FFmpeg 合成（9:16/字幕/响度归一/显式水印+隐式元数据）、成片审核、下载 | 规划（R6） |
-| 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 路由、能力校验、参数白名单、transient fallback（≤2）、熔断、版本化计价、租户 BYOK | ✅ 已交付（M1–M6 + v1.2.0：OpenAI 兼容 / Anthropic Claude / Google Gemini 适配器与国内外主流供应商预设；管理端可配置接口地址与加密密钥并探测连通性；熔断 O1 规划） |
-| 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5：直接扣费与可用额度；hold/预算/告警/成本看板 G1 规划中） |
+| 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 路由、能力校验、参数白名单、transient fallback（≤2）、熔断、版本化计价、租户 BYOK | ✅ 已交付（M1–M6 + v1.2.0：OpenAI 兼容 / Anthropic Claude / Google Gemini 适配器与国内外主流供应商预设；管理端可配置接口地址与加密密钥并探测连通性；v1.2.1：`NO_PRICE` 跳过候选、合并参数校验、`unit` 估费、`structured_output` 能力校验、`base_url` 白名单、目录 N+1、消费幂等、attempt CAS；熔断 O1 规划） |
+| 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5 + v1.2.1 G1：直接扣费与可用额度、`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费、成本与用量端点；与关键帧/视频/配音流水线集成及成本看板 UI 随 G4–G10/FE 落地） |
 | 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；基础邮件发送 F8 已交付） |
 | 审核与合规 | 输入/输出双向内容审核门禁、人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 | 🟡 部分交付（P5/A2：文本与媒体审核门禁、人工复核队列、审核留痕；完整 AI 标识/授权校验随 R6/A5 落地） |
-| 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
+| 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0/v1.2.1：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录/找回时序对齐、refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、邮件日志脱敏、生产密钥强度/媒体签名密钥/ClamAV 校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加且 `app_rls` 仅 SELECT/INSERT；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
 | 运营后台 | 租户/用量、任务失败重投、审核队列、模型路由与单价、熔断开关、break-glass、审计日志、毛利 | 规划（O1） |
-| 静态官网 | 中英文 14 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.2.0） |
+| 静态官网 | 中英文 14 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.2.1） |
 | 发布影片 | Cinetic Studio 代码渲染 21.5s 发布片（原创配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 
 ## 5. 端到端生产流程
@@ -96,6 +96,7 @@ draft → storyboard_ready → assets_bound
 - **三级预算**：project / episode / shot 的 `budget_credits`；超预算 409 `BUDGET_EXCEEDED`（`force=true` 需 producer+ 权限并写审计）；80%/100% 告警。
 - **每日上限**：`limits.daily_credit_cap`；租户冻结（`TENANT_FROZEN`）；并发配额以 DB 计数为准。
 - **成本对账**：无论成功/失败/取消都记录 provider 实际成本（`cost_amount`），admin 看成本-收入毛利；缓存命中（同 `input_hash` 且审核 passed/策略版本一致）不扣费。
+- **G1 计费端点（v1.2.1）**：`GET /api/v1/billing/summary`（balance/held/available/每日消耗与上限/活跃预扣/流水数）、`GET /api/v1/billing/ledger`（游标分页）、`GET /api/v1/pricing/estimate?shot_id=&kind=`（按单位估费）、`GET /api/v1/projects/{id}/costs?group_by=episode|shot|day`（credits/provider_cost/margin）、`GET /api/v1/usage`（配额使用与 limits）；服务层提供 `create_hold/settle_hold/release_hold/estimate_credits/budget_remaining`。
 
 ## 9. 审核、合规与 AI 标识
 

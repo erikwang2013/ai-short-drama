@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-26，v1.2.0）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 加固已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0004 `erik_` 表前缀）、默认模型 seed（`backend/scripts/seed_models.py`）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation` 等 12 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
+> **当前状态（2026-12-26，v1.2.1）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0004 `erik_` 表前缀）、默认模型 seed（`backend/scripts/seed_models.py`）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation` 等 12 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
 
 ---
 
@@ -376,7 +376,7 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0 hardening). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials); Alembic migrations, `scripts/seed_models.py` and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put`; `clamav`, `worker-llm` and `worker-moderation` services are included. Frontend, media generation, review/render and admin UI continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs); Alembic migrations (through `0004_prefix_erik`, all tables `erik_*`), `scripts/seed_models.py` and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put`; `clamav`, `worker-llm` and `worker-moderation` services are included. Frontend, media generation, review/render and admin UI continue with the remaining tasks.
 
 **Quick start.**
 

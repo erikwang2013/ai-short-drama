@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.2.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新；其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
+> 状态：v1.2.1（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；其余模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -79,7 +79,7 @@ backend/
 - **调用记账**：每次重试/fallback 落 `erik_generation_attempt`（provider_model、provider_job_id、成本、耗时、错误、raw_key）；`erik_generation_task` 只留逻辑作业与汇总。
 - **幂等与重试**：任务入口 `with_tenant` + `claim_task` CAS；`Idempotency-Key` + 请求体 hash（同 key 异 payload → 409）；失败分类 `transient`（重试）/`content`/`moderation_blocked`/`invalid`（不重试）。
 - **状态机**：`transition_shot(shot_id, expect, to, **fields)` CAS 更新；失败回退对应阶段（`failed_stage`/`last_error`）；陈旧结果 `stale=true` 不覆盖 current_version；fallback 仅 transient ≤2 次。
-- **计费**：入队前 `erik_credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`erik_credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。
+- **计费**：入队前 `erik_credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`erik_credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。G1 已落地服务原语（`create_hold/settle_hold/release_hold/estimate_credits/budget_remaining`）与端点 `/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage`。
 - 任务细节、状态机转换表与测试门禁见 [dev 分支 celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)。
 
 ## 5. 模型网关（多供应商接入）
@@ -118,6 +118,7 @@ backend/
   - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读，列表仅 `last4` 掩码）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额、POST 或 PUT）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）；审计 meta 卫生校验（拒绝 token/密码/邮箱/带 query URL/敏感键名与 camelCase 变体）。
   - 租户隔离与审计：RLS + `with_tenant` 事务内 `SET LOCAL ROLE app_rls` + `app.tenant_id`；审计与业务同事务、meta 只放 id/状态/字段名；软删统一 404 作用域。
   - 缓存/限流韧性（v1.2.0）：权益与路由缓存统一走 `core/cache.py` cache-aside：TTL 向下抖动（`0.8–1.0 × 60s`，防雪崩）、进程内 + Redis `SET NX` singleflight（防击穿）、缺省/空结果短负缓存（防穿透）、版本键失效；Redis 异常回退 DB（fail-open）；限流使用 Redis Lua 原子滑动窗口。
+  - v1.2.1 修复与计费（2026-12-26）：修复认证/租户/项目/剧本/分镜/上传/模型网关全部 P1 遗留缺陷（见 [README.md](README.md)「当前交付状态」与 v1.2.1 发布记录）；迁移 `0003_fix_hardening`（镜头排序唯一、配额精度、审计授权收口）与 `0004_prefix_erik`（全部表 `erik_` 前缀）；G1 计费核心（`billing/service.py` + `budget.py` + `estimate.py` + `router.py`，`core/notify.py` 通知写入）落地，`main.py` 注册 billing 路由；`README`/`docs` 与 `docs/openapi.json` 同步。
 - **尚待补齐（安全专项 O5 / 后续任务）**：
   - 应用层接口字段级加解密尚未实现；当前依赖 HTTPS 传输（compose/nginx 仅 HTTP，生产必须在边缘做 TLS 终止）。
   - 验证码/人机校验、IP 黑名单、WAF、管理员 2FA、密钥轮换/外部 KMS/Vault、备份加密与恢复演练、依赖/密钥扫描等按计划实施。

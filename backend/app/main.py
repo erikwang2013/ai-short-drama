@@ -34,7 +34,7 @@ from app.modules.v1.tenant.router import router as tenant_router
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Short Drama API", version="1.2.0")
+    app = FastAPI(title="AI Short Drama API", version="1.2.1")
     app.state.integrity = _integrity_marker()
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
