@@ -160,13 +160,17 @@ def remove_project_member(
 @router.get("/trash", response_model=list[schemas.TrashItemOut])
 def list_trash(
     project_id: uuid.UUID | None = None,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ) -> list[schemas.TrashItemOut]:
     from app.core.db import with_tenant
     from app.modules.v1.project import _service
 
     with with_tenant(tenant_id) as session:
-        return _service.list_trash(session, tenant_id, project_id=project_id)
+        return _service.list_trash(
+            session, tenant_id, project_id=project_id, limit=limit, offset=offset
+        )
 
 
 @router.post("/projects/{id}/restore", response_model=schemas.ProjectOut)

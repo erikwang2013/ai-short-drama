@@ -38,8 +38,8 @@ class PreflightResult(BaseModel):
 CheckFn = Callable[[Session, uuid.UUID, Any], list[Blocker]]
 EstimateFn = Callable[[Session, uuid.UUID, Any], Decimal]
 
-_CHECKS: dict[str, list[CheckFn]] = {"generate": [], "render": []}
-_ESTIMATES: dict[str, list[EstimateFn]] = {"generate": [], "render": []}
+_CHECKS: dict[Action, list[CheckFn]] = {"generate": [], "render": []}
+_ESTIMATES: dict[Action, list[EstimateFn]] = {"generate": [], "render": []}
 
 
 def register_check(action: Action, fn: CheckFn) -> None:
@@ -127,7 +127,7 @@ def validate_episode(
     session: Session,
     tenant_id: uuid.UUID,
     episode_id: uuid.UUID,
-    action: str,
+    action: Action,
 ) -> PreflightResult:
     """Validate an alive episode for ``action``; pure read, raises 404/422."""
     # Lazy imports keep app.main importable without runtime settings/env.

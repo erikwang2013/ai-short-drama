@@ -65,6 +65,70 @@ def _episode_status(session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUI
     return status or "empty"
 
 
+def _persist_blocked_record(tenant_id: uuid.UUID, record: Any) -> None:
+    """Write a blocked moderation record in its own transaction (request rolls back)."""
+    from app.core.db import with_tenant
+
+    with with_tenant(tenant_id) as session:
+        session.execute(
+            text(
+                "INSERT INTO moderation_record (tenant_id, project_id, target_type, "
+                "target_id, direction, provider, policy_version, status, categories, raw) "
+                "VALUES (:tenant_id, :project_id, :target_type, :target_id, :direction, "
+                ":provider, :policy_version, :status, CAST(:categories AS jsonb), "
+                "CAST(:raw AS jsonb))"
+            ),
+            {
+                "tenant_id": record.tenant_id,
+                "project_id": record.project_id,
+                "target_type": record.target_type,
+                "target_id": record.target_id,
+                "direction": record.direction,
+                "provider": record.provider,
+                "policy_version": record.policy_version,
+                "status": record.status,
+                "categories": json.dumps(record.categories, ensure_ascii=False, default=str),
+                "raw": json.dumps(record.raw, ensure_ascii=False, default=str),
+            },
+        )
+
+
+def _find_idempotent_replay(
+    session: Session,
+    tenant_id: uuid.UUID,
+    idempotency_key: str,
+    *,
+    project_id: uuid.UUID,
+    episode_id: uuid.UUID,
+    script_raw: Any,
+    script_hash: str,
+) -> Any | None:
+    existing = task_service._find_by_idempotency_key(session, tenant_id, idempotency_key)
+    if existing is None:
+        return None
+    snapshot = existing.input_snapshot if isinstance(existing.input_snapshot, dict) else {}
+    same = (
+        isinstance(script_raw, str)
+        and existing.project_id == project_id
+        and existing.episode_id == episode_id
+        and existing.shot_id is None
+        and existing.kind == "script_structure"
+        and existing.purpose == STRUCTURE_PURPOSE
+        and existing.prompt == build_structure_prompt(script_raw)
+        and existing.negative_prompt is None
+        and (existing.params or {}) == {}
+        and snapshot.get("script_hash") == script_hash
+        and snapshot.get("episode_id") == str(episode_id)
+    )
+    if not same:
+        raise AppError(
+            "IDEMPOTENCY_CONFLICT",
+            "Idempotency key reused with a different payload",
+            409,
+        )
+    return existing
+
+
 def request_structure(
     session: Session,
     *,
@@ -72,11 +136,28 @@ def request_structure(
     episode_id: uuid.UUID,
     actor_id: uuid.UUID,
     idempotency_key: str | None = None,
-) -> uuid.UUID:
+) -> tuple[uuid.UUID, bool]:
     row = _alive_episode(session, tenant_id, episode_id)
+    script_raw = row["script_raw"]
+    script_hash = (
+        hashlib.sha256(script_raw.encode("utf-8")).hexdigest()
+        if isinstance(script_raw, str)
+        else ""
+    )
+    if idempotency_key is not None:
+        existing = _find_idempotent_replay(
+            session,
+            tenant_id,
+            idempotency_key,
+            project_id=row["project_id"],
+            episode_id=episode_id,
+            script_raw=script_raw,
+            script_hash=script_hash,
+        )
+        if existing is not None:
+            return existing.id, False
     if row["script_status"] not in ("imported", "structured"):
         raise AppError("STATE_CONFLICT", "Episode script is not ready for structuring", 409)
-    script_raw = row["script_raw"]
     if not isinstance(script_raw, str) or not script_raw.strip():
         raise AppError("STATE_CONFLICT", "Episode has no script text", 409)
     record = moderation_service.guard_text(
@@ -91,11 +172,10 @@ def request_structure(
     try:
         moderation_service.assert_passed(record)
     except AppError:
-        # Persist the blocked moderation record even though the 422 rolls the request back.
-        session.commit()
+        # Roll back the request transaction; only the blocked moderation record persists.
+        _persist_blocked_record(tenant_id, record)
         raise
     candidates = resolve_candidates(session, tenant_id, "llm", STRUCTURE_PURPOSE, {})
-    script_hash = hashlib.sha256(script_raw.encode("utf-8")).hexdigest()
     task, created = task_service.create_task(
         session,
         tenant_id=tenant_id,
@@ -111,14 +191,15 @@ def request_structure(
         idempotency_key=idempotency_key,
         created_by=actor_id,
     )
-    if created:
-        session.execute(
-            text(
-                "UPDATE episode SET script_status = 'structuring', updated_at = now() "
-                "WHERE id = :id AND tenant_id = :tid"
-            ),
-            {"id": episode_id, "tid": tenant_id},
-        )
+    if not created:
+        return task.id, False
+    session.execute(
+        text(
+            "UPDATE episode SET script_status = 'structuring', updated_at = now() "
+            "WHERE id = :id AND tenant_id = :tid"
+        ),
+        {"id": episode_id, "tid": tenant_id},
+    )
     audit(
         session,
         tenant_id=tenant_id,
@@ -132,7 +213,7 @@ def request_structure(
             "status": _episode_status(session, tenant_id, episode_id),
         },
     )
-    return task.id
+    return task.id, True
 
 
 def update_structured_script(

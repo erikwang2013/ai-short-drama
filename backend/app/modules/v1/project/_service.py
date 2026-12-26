@@ -137,6 +137,31 @@ def soft_delete_project(
     now = _now()
     project.deleted_at = now
     project.updated_at = now
+    # Cascade the same timestamp to alive descendants so restore can tell them apart
+    # from rows deleted individually earlier. scene/shot are raw SQL (model boundary).
+    params = {"now": now, "pid": project_id, "tid": tenant_id}
+    session.execute(
+        text(
+            "UPDATE episode SET deleted_at = :now, updated_at = :now "
+            "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at IS NULL"
+        ),
+        params,
+    )
+    session.execute(
+        text(
+            "UPDATE scene SET deleted_at = :now, updated_at = :now "
+            "WHERE tenant_id = :tid AND deleted_at IS NULL AND episode_id IN ("
+            "SELECT id FROM episode WHERE project_id = :pid AND tenant_id = :tid)"
+        ),
+        params,
+    )
+    session.execute(
+        text(
+            "UPDATE shot SET deleted_at = :now, updated_at = :now "
+            "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at IS NULL"
+        ),
+        params,
+    )
     audit(
         session,
         tenant_id=tenant_id,
@@ -200,8 +225,34 @@ def restore_project(
     )
     if project is None:
         raise AppError("NOT_FOUND", "Project not found", 404)
+    cascade_ts = project.deleted_at
+    now = _now()
     project.deleted_at = None
-    project.updated_at = _now()
+    project.updated_at = now
+    # Restore only children deleted by the project cascade (same timestamp).
+    params = {"ts": cascade_ts, "now": now, "pid": project_id, "tid": tenant_id}
+    session.execute(
+        text(
+            "UPDATE episode SET deleted_at = NULL, updated_at = :now "
+            "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at = :ts"
+        ),
+        params,
+    )
+    session.execute(
+        text(
+            "UPDATE scene SET deleted_at = NULL, updated_at = :now "
+            "WHERE tenant_id = :tid AND deleted_at = :ts AND episode_id IN ("
+            "SELECT id FROM episode WHERE project_id = :pid AND tenant_id = :tid)"
+        ),
+        params,
+    )
+    session.execute(
+        text(
+            "UPDATE shot SET deleted_at = NULL, updated_at = :now "
+            "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at = :ts"
+        ),
+        params,
+    )
     audit(
         session,
         tenant_id=tenant_id,
@@ -216,7 +267,12 @@ def restore_project(
 
 
 def list_trash(
-    session: Session, tenant_id: uuid.UUID, *, project_id: uuid.UUID | None = None
+    session: Session,
+    tenant_id: uuid.UUID,
+    *,
+    project_id: uuid.UUID | None = None,
+    limit: int = 50,
+    offset: int = 0,
 ) -> list[TrashItemOut]:
     # Scenes/shots are read via raw SQL (no sibling model imports); assets join later.
     items: list[TrashItemOut] = []
@@ -292,7 +348,8 @@ def list_trash(
             )
         )
     items.sort(key=lambda item: (item.deleted_at, item.id), reverse=True)
-    return items
+    limit = max(1, min(limit, MAX_PAGE_SIZE))
+    return items[max(0, offset) : max(0, offset) + limit]
 
 
 def list_members(
