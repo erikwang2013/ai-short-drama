@@ -184,6 +184,58 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-llm:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q llm -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-moderation:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q moderation -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
       clamav:
         condition: service_healthy
     healthcheck:
