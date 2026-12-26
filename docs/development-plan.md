@@ -3,7 +3,7 @@
 > 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`22526fd`，v1.2.0 已发布 tag；初稿基于 `feat/v1.2` `28b10dc`）
 > 编制日期：2026-12-26 ｜ 性质：只读分析产出（未改动仓库代码、文档与 git 状态）
 > 更新（2026-12-26，v1.2.1）：P1 缺陷修复、`erik_` 表前缀迁移与 G1 计费核心已完成；Next Actions #1 仅剩 `.env.example` 补键；后续实施从 G2 开始。
-> 更新（2026-12-26，增量）：已额外交付视频导出（平台预设/分辨率/比例/帧调整/文字烧录）与语音字幕/文字叠加（ASR、`erik_video_text_overlay`）；R5/R6 中与字幕/导出重叠的部分可复用 `render/` 与 `captions.transcribe` 资产。
+> 更新（2026-12-26，v1.3.0）：已额外交付视频导出（平台预设/分辨率/比例/帧调整/文字烧录）与语音字幕/文字叠加（ASR、`erik_video_text_overlay`）；R5/R6 中与字幕/导出重叠的部分可复用 `render/` 与 `captions.transcribe` 资产。
 > 依据：README / docs（features、architecture、deploy/docker、openapi.json）、`.superpowers/sdd/` 计划与 progress 台账、dev 分支 `plan.md`/`scope-freeze.md`/`mode-config.md`/`api.md`/`celery-tasks.md`/`model-gateway.md`、v1.2 三份交付报告、当前工作树代码核验。
 > 阅读顺序：§1 目标 → §2 基线 → §3 任务（工程量主表）→ §4 排期 → §5 分工 → §6 门禁 → §7 立即开工。
 
