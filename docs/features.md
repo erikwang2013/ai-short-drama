@@ -132,7 +132,7 @@ draft → storyboard_ready → assets_bound
 
 ## 12. 路线
 
-- **MVP（W1–W10，P0 工作室专业台）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本/预扣 + 三级预算 + 安全基线（原 67 项任务中已交付底座与 v1.3.x 增量；剩余 106 项按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划实施）。
+- **MVP（W1–W10，P0 工作室专业台）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本/预扣 + 三级预算 + 安全基线（原 67 项任务中已交付底座与 v1.3.x 增量；剩余 114 项按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划实施）。
 - **Phase 2**：多候选抽卡、外部审片链接、对口型 Lip-sync、音乐/音效库、帧级批注、租户 BYOK/自定义路由 UI、模板化 motion 渲染（片头/片尾/章节卡）、支付/订阅、C 端向导（P1）。
 - **Phase 3**：SSO/SCIM、多级审批、开放 API/Webhook、私有化部署包、SLA、Cinetic Agent Studio（沙箱 coding agent 生成宣传片/片头包装）。
 - **范围控制**：见 dev 分支 [scope-freeze.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/scope-freeze.md)（冻结后只接受线上缺陷/P0 安全/合规硬要求/试点阻塞项；新需求须替换已排期项）。
