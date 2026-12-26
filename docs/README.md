@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-26，v1.0.14）：规划与脚手架基线；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；后端业务模块按 67 项任务计划实施（W1 任务 F1–F3 已完成）。
+> 当前状态（2026-12-26，v1.1.0）：后端生产内核第一阶段已交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余业务模块（A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10）继续按 67 项任务计划实施。
 
 ## 怎么读
 
@@ -19,6 +19,7 @@
 | 说明 / 导航 | 本文件、[README.md](../README.md)、[README.en.md](../README.en.md) | 项目简介、结构、架构概览、安装使用、宠物、英文版 |
 | 功能文档 | [features.md](features.md) | 功能地图、三种模式、RBAC、生产流程、镜头状态机、一致性、计费、审核合规、验收指标、路线 |
 | 架构 / 技术 | [architecture.md](architecture.md) | 架构总览、模块化单体、数据架构、异步任务、模型网关、媒体/渲染链路、安全、部署、技术选型、演进阈值 |
+| 接口契约 | [openapi.json](openapi.json) | OpenAPI 快照（由 `backend/scripts/export_openapi.py` 确定性生成；CI 校验与提交一致） |
 | 部署运维 | [deploy/docker.md](deploy/docker.md) | Docker Compose、环境变量、MinIO/oss、备份恢复、排障 |
 | 发布影片 | [media/cinetic/README.md](media/cinetic/README.md) | Cinetic 发布影片（21.5s · 1920×1080 · 30fps）：分镜、源码、原创配乐、重建说明 |
 | 产品规划（dev） | [plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)、[mode-config.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/mode-config.md)、[scope-freeze.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/scope-freeze.md)、[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md) 等 | 定位、关键取舍、10 周排期、三模式配置、范围冻结、PM 评审补充（r1–r4） |
@@ -30,19 +31,21 @@
 | 静态官网（dev） | [site/README.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/site/README.md) | 中英文官网（14 页、独立语言图片、three.js、搜索、灯箱、404、SEO），仅 dev 分支 |
 | 图片素材 | [assets/](assets/)、[../assets/pet/](../assets/pet/) | 中英文架构/流水线示意图；项目宠物「小剧灵」7 形态 |
 
-## 当前交付状态（2026-12-26）
+## 当前交付状态（2026-12-26，v1.1.0）
 
 | 交付项 | 状态 |
 |---|---|
 | 规划与评审（4 轮 PM + 2 轮架构 + 模型网关 + 范围冻结 + 67 任务拆解） | ✅ 完成（文档在 dev 分支） |
-| 后端脚手架 F1（FastAPI `/healthz`、Settings、uv、ruff/mypy/pytest） | ✅ 已交付 |
-| Compose 栈 F2（PG18 / PgBouncer / RabbitMQ / Redis / MinIO / API / Worker / Beat / nginx + 测试 override，13 项架构测试） | ✅ 已交付 |
-| PG18 + PgBouncer + RLS PoC F3（uuidv7 / RLS / prepared statements / `SKIP LOCKED`，4 项集成测试） | ✅ 已交付 |
+| 基础底座 F1–F12（脚手架、Compose 栈、PG18/PgBouncer/RLS PoC、nginx 媒体网关 PoC、Celery/RabbitMQ PoC、Alembic 基线 + 36 表 ORM + RLS、认证/会话/JWT/限流、邮箱验证/找回/改邮箱、租户/成员/RBAC/Entitlements、API 约定/安全头/真实 IP、审计与软删、CI 架构护栏） | ✅ 已交付 |
+| 模型网关 M1–M6（ProviderAdapter 协议/注册表/Mock/SSRF 安全 HTTP、Provider/Model/Price 后台 CRUD、加密凭据与 BYOK、路由解析/参数合并/预览、任务/attempt 原语与 `call_text` fallback/直接扣费、模型目录 API/默认 seed/适配器占位） | ✅ 已交付 |
+| 项目与分镜 P1–P7（项目/成员/回收站恢复、剧集与剧本导入、场景/镜头 CRUD 与乐观锁/排序/复制/批量更新、对白行、审核服务与剧本结构化/确认、分镜生成与整集 fan-out、Preflight 校验框架） | ✅ 已交付 |
+| 资产与上传 A1–A2（上传预签名/完成确认/存储配额、`upload.scan` Magic bytes/ClamAV/去 EXIF/媒体审核） | ✅ 已交付 |
+| 资产与上传 A3–A8（媒体网关落地、资产/版本/授权/绑定/派生/搜索）+ 生成流水线 G1–G10 + 审片/渲染 R1–R7 + 运营/安全 O1–O7 + 前端 FE1–FE10 | ⏳ 按 67 项任务计划继续实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
-| 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支） |
+| 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.1.0） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
 | 发布影片（Cinetic Studio 方案 A：21.5s 1080p30 原创合成配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
-| 业务模块（auth/tenant/project/script/storyboard/asset/moderation/generation/continuity/review/render/billing/notification/audit）+ 前端工作台 | ⏳ 按 67 项任务计划实施（F4 起） |
+| OpenAPI 快照与文档同步（`docs/openapi.json`、架构/功能/部署文档、README 中英文） | ✅ 已交付 |
 
 ## 分支、版本与文档约定
 

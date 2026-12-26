@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-25）**：仓库处于 W1–W10 任务落地前的规划基线。后端目前只有 `GET /healthz` 端点；`app.workers.celery_app`、业务模块、数据库迁移（`backend/alembic/`）与 seed 脚本（`backend/scripts/seed_models.py`、`seed_demo.py`）将随 W1–W10 任务逐步加入。`deploy/compose/docker-compose.yml` 是目标部署拓扑，当前可直接拉起数据服务、API 与 nginx；`worker-orch` / `beat` 在 Celery 应用落地前会启动失败退出，属于预期现象。nginx 当前为占位配置（`/healthz` 返回 `ok`），媒体网关（secure_link）由后续媒体任务替换。
+> **当前状态（2026-12-26，v1.1.0）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）已交付：数据库迁移（`backend/alembic/`，含基线 0001 与 0002）、默认模型 seed（`backend/scripts/seed_models.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关 API 与 Celery 任务已可用；`nginx` 已替换为 `secure_link` 媒体网关配置（`/healthz` 本地返回 `ok`，`/media/` 与 `/upload/` 代理 MinIO）。`deploy/compose/docker-compose.yml` 新增 `clamav` 扫描服务，以及 `worker-llm`（`llm` 队列）与 `worker-moderation`（`moderation` 队列，依赖 ClamAV 健康）两个消费 worker。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
 
 ---
 
@@ -70,7 +70,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 
 ## 3. 服务清单
 
-`deploy/compose/docker-compose.yml` 定义 9 个服务，网络分为三层：`edge`（nginx ↔ api）、`app`（api / worker / beat）、`data`（数据服务，`internal: true`，不可访问外网）。
+`deploy/compose/docker-compose.yml` 定义 12 个服务，网络分为三层：`edge`（nginx ↔ api）、`app`（api / worker / beat）、`data`（数据服务，`internal: true`，不可访问外网）。
 
 | 服务 | 镜像 | 角色 | 网络 / 暴露 | 健康检查 |
 |------|------|------|-------------|----------|
@@ -79,10 +79,13 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `rabbitmq` | `rabbitmq:4-management` | Celery broker（AMQP 5672） | 仅 `data` | `rabbitmq-diagnostics ping` |
 | `redis` | `redis:7-alpine` | 缓存 / 事件总线 / 限流（AOF 持久化） | 仅 `data` | `redis-cli ping` |
 | `minio` | `minio/minio:RELEASE.2025-04-22T22-12-26Z` | 默认 S3 兼容对象存储（9000 API / 9001 控制台） | 仅 `data` | `mc ready` / `curl` / `wget` 依次回退探测 `/minio/health/live` |
+| `clamav` | `clamav/clamav:1.4_base` | 上传扫描病毒引擎（`upload.scan` 通过 clamd TCP 3310 调用） | 仅 `data` | `clamdcheck` |
 | `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | `HEALTHCHECK` + compose 探测 `/healthz` |
 | `worker-orch` | 同上 | Celery worker（`-Q orchestration`），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
+| `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
+| `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `beat` | 同上 | Celery beat 定时调度（单实例），非 root `1000:1000` | `app` + `data` | 检查 `/tmp/celerybeat.pid` 存活 |
-| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（当前为占位配置，后续替换为媒体网关），映射 `${HTTP_PORT:-8080}:80` | `edge` + `data` | `wget /healthz` |
+| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`/media/` secure_link 媒体网关 + `/upload/` 代理 MinIO + `/healthz`），映射 `${HTTP_PORT:-8080}:80` | `edge` + `data` | `wget /healthz` |
 
 说明：
 
@@ -118,7 +121,16 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**） |
 | `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
-| `TRUSTED_PROXIES` | 空 | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（W1 中间件使用） |
+| `TRUSTED_PROXIES` | 空 | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP） |
+| `CREDENTIAL_ENC_KEY` | 空（**生产必设**） | base64 编码的 32 字节 AES-256-GCM 密钥，用于加密 provider 凭据（BYOK/平台凭据）；为空时凭据读写返回 503 `KMS_UNAVAILABLE` |
+| `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些账号可访问 `/api/v1/admin/*` |
+| `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请） |
+| `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
+| `MAX_REQUEST_BODY_BYTES` | `1048576` | JSON API 请求体上限（超出 413 `PAYLOAD_TOO_LARGE`；媒体经 nginx 预签名上传，不走 API） |
+| `MODERATION_POLICY_VERSION` | `v1` | 写入 `moderation_record.policy_version` 的审核策略版本 |
+| `MODERATION_BLOCKLIST` | 空 | 本地审核词表（逗号分隔，大小写不敏感，子串命中即 blocked） |
+| `CLAMAV_HOST` / `CLAMAV_PORT` | `clamav` / `3310` | clamd TCP 地址（compose 内网） |
+| `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；生产建议保持开启（clamd 不可达时上传 fail-closed 拒绝） |
 
 > 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。
 
@@ -212,7 +224,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 DC="docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env"
 ```
 
-### 6.1 数据库迁移（规划，`backend/alembic/` 落地后可用）
+### 6.1 数据库迁移（已交付）
 
 ```bash
 $DC run --rm api uv run alembic upgrade head
@@ -220,17 +232,15 @@ $DC run --rm api uv run alembic upgrade head
 $DC run --rm api alembic upgrade head
 ```
 
-镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。
+镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。当前基线为 `0001_baseline`（36 张逻辑表 + 2 个审计分区 + 28 条 RLS policy + plan seed）与 `0002_invite_lookup_fn`（RLS 安全的邀请查询函数）。
 
-### 6.2 初始化数据 / 种子脚本（规划，随 W1–W10 落地）
+### 6.2 初始化数据 / 种子脚本（`seed_models.py` 已交付）
 
 ```bash
-# 计划中的脚本路径：backend/scripts/seed_models.py、backend/scripts/seed_demo.py
 $DC run --rm api python scripts/seed_models.py
-$DC run --rm api python scripts/seed_demo.py
 ```
 
-脚本落地后将其加入镜像构建（或通过只读卷挂载）；当前仓库尚无 `backend/scripts/` 目录。
+`seed_models.py` 幂等写入 4 个 provider、4 个 provider_model、7 条全局 model_route 与 4 条生效价（可重复执行，不覆盖管理员新建的价格/路由版本）。演示数据脚本 `seed_demo.py` 计划随 O6 交付。
 
 ### 6.3 扩缩 worker
 
@@ -324,7 +334,7 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`). Today the backend exposes only `/healthz`; Celery app, business modules, alembic migrations, and seed scripts arrive with W1–W10. Until then `worker-orch`/`beat` exit on start (expected), and nginx runs a placeholder `/healthz`.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog endpoints under `/api/v1`; Alembic migrations and `backend/scripts/seed_models.py` are available; nginx runs the `secure_link` media gateway; a `clamav` service scans uploads. Frontend, generation media workers, review/render and admin modules continue with the remaining tasks.
 
 **Quick start.**
 
@@ -339,8 +349,8 @@ Or `deploy/scripts/deploy.sh up|down|ps|logs|build|site`. Only nginx publishes a
 
 **Object storage.** The app speaks the S3 API (path-style, boto3 SigV4) and selects storage purely via `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`. Defaults point to the bundled MinIO and fall back to `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`. To use [erikwang2013/oss](https://github.com/erikwang2013/oss), create an access key via its admin API (`POST /api/v1/login`, then `POST /api/v1/access-keys`) or console, set the four `S3_*` variables in `.env`, and optionally drop the `minio` service via a `!reset` depends_on override (see §5.2). If official MinIO images/binaries are unreachable (dl.min.io 410 as of 2026), use a registry mirror or switch to oss. `S3_PUBLIC_ORIGIN` and `S3_PRESIGN_MODE=post|put` are planned with the W4 media module.
 
-**Operations.** Migrations (planned): `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seeds (planned): `... run --rm api python scripts/seed_models.py` and `scripts/seed_demo.py`. Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
+**Operations.** Migrations: `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seed: `... run --rm api python scripts/seed_models.py` (`seed_demo.py` planned with O6). `worker-orch` currently consumes the `orchestration` queue only; add workers for `llm`/`moderation` and other queues as features land. Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
 
 **Static site.** Build from the repo root: `docker build -f deploy/site/Dockerfile -t ai-short-drama-site .` and run `docker run -d -p 80:80 ai-short-drama-site` (or `deploy/scripts/deploy.sh site`, port 8081). The image serves `site/` under `/ai-short-drama/`, redirects `/` to it, uses `404.html` / `en/404.html` as error pages, enables gzip, caches `assets/` for 7 days and HTML for 5 minutes. Put it behind a TLS-terminating reverse proxy for `https://package.erik.xyz/ai-short-drama/`.
 
-**Troubleshooting highlights.** Mirror Docker Hub in `/etc/docker/daemon.json`; change `HTTP_PORT` on 8080 conflicts; pgbouncer uses transaction pooling, so psycopg3 must set `prepare_threshold=None` (planned W1); MinIO healthcheck falls back across `mc`/`curl`/`wget`; bind-mounted directories must be writable by uid 1000.
+**Troubleshooting highlights.** Mirror Docker Hub in `/etc/docker/daemon.json`; change `HTTP_PORT` on 8080 conflicts; pgbouncer uses transaction pooling, so psycopg3 sets `prepare_threshold=None`; MinIO healthcheck falls back across `mc`/`curl`/`wget`; bind-mounted directories must be writable by uid 1000.

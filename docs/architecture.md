@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.0.x（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端脚手架 F1–F3 已交付，其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务实施。
+> 状态：v1.1.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -28,12 +28,12 @@
 backend/
 ├── app/
 │   ├── main.py                 # FastAPI 入口（当前仅 /healthz；业务路由挂 /api/v1）
-│   ├── core/                   # 配置、DB/RLS 上下文、安全、中间件、事件、存储（规划落地中）
+│   ├── core/                   # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
 │   ├── modules/v1/<module>/    # API v1 业务模块：router.py / service.py / models.py / schemas.py
-│   ├── providers/              # ProviderAdapter 协议、注册表、适配器（base/registry/adapters）
+│   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
-├── tests/{unit,integration,security,architecture,e2e,contract}
-├── alembic/                    # 数据库迁移（规划）
+├── tests/{unit,integration,architecture}   # 另有安全/E2E 测试随 O5/O7 落地
+├── alembic/                    # 数据库迁移（基线 0001 + 0002 invite lookup function）
 ├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
@@ -107,11 +107,22 @@ backend/
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
 - **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计仅 INSERT；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
+- **v1.1.0 已落地的实现**：
+  - 认证/会话：Argon2id 密码哈希；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项。
+  - 接口防护：统一错误体（不透出内部细节，422 剥离 `input/ctx`）、`X-Request-Id` 白名单透传、安全响应头（nosniff/Referrer-Policy/CSP/生产 HSTS）、请求体大小上限（默认 1 MiB）、`X-API-Version: v1`。
+  - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）。
+  - 租户隔离与审计：RLS + `with_tenant` 事务内 `SET LOCAL ROLE app_rls` + `app.tenant_id`；审计与业务同事务、meta 只放 id/状态/字段名；软删统一 404 作用域。
+  - 缓存/限流韧性：权益与路由缓存 60s + 版本键失效，Redis 异常回退 DB（fail-open）；限流使用 Redis Lua 原子滑动窗口，Redis 不可用时 fail-open 并告警（当前策略，O5 复核）。
+- **尚待补齐（安全专项 O5 / 后续任务）**：
+  - 应用层接口字段级加解密尚未实现；当前依赖 HTTPS 传输（compose/nginx 仅 HTTP，生产必须在边缘做 TLS 终止）。
+  - 全局 API 限流与租户 RPM 配额（`PlanLimits.api_rpm`）尚未接入入口；邀请/管理类接口限流、验证码/人机校验、IP 黑名单未实现。
+  - Redis 缓存击穿/穿透/雪崩防护：尚无热点 key 互斥（singleflight）、布隆过滤器/空值缓存、TTL 抖动或多级缓存；缓存/限流在 Redis 不可用时按 fail-open 处理。
+  - 管理员 2FA、密钥轮换/外部 KMS/Vault、备份加密与恢复演练、依赖/密钥扫描等按计划实施。
 - 评审记录（dev 分支）：[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md)（r1–r4）、[architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)。
 
 ## 8. 部署与运维
 
-- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
+- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`clamav`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
 - **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` healthcheck）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
 - **运维**：`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
 - **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 14 页 + 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
@@ -134,7 +145,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 工具 | uv / pnpm / pre-commit / Testcontainers | `uv.lock` 等 lock 文件不入库（本地保留） |
 | 影片 | Cinetic Studio（MIT） / Python Skia + numpy/scipy / FFmpeg | 外部技能方案 A，见 §11 与 ADR-0006 |
 
-**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-Api-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。业务目录与 API 版本对齐：`backend/app/modules/v1/<module>/`；破坏性变更新增 `backend/app/modules/v2/<module>/` 与 `/api/v2`（可复用 v1 的模型/服务），`app/core/`、`app/providers/`、`app/workers/` 为跨版本共享层。
+**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。业务目录与 API 版本对齐：`backend/app/modules/v1/<module>/`；破坏性变更新增 `backend/app/modules/v2/<module>/` 与 `/api/v2`（可复用 v1 的模型/服务），`app/core/`、`app/providers/`、`app/workers/` 为跨版本共享层。接口契约快照见 [openapi.json](openapi.json)。
 
 ## 11. 发布影片与 motion design
 

@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.14**：包含说明/架构/功能文档、发布影片、产品方案、Docker 部署、项目宠物、后端脚手架（W1 任务 F1–F3 已交付）与开源协议；开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.1.0**：在文档、Docker 部署与发布影片基线之上，交付后端生产内核第一阶段——PostgreSQL 18 基线迁移与 RLS、认证/租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关（适配器/凭据加密/路由/调用与直接扣费/模型目录与 seed）、项目/剧集/剧本结构化与确认、分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成与整集 fan-out/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -81,24 +81,26 @@ ai-short-drama/
 ├── assets/pet/                  # 项目宠物「小剧灵」独立资源（7 种形态 SVG）
 ├── backend/                     # Python 3.12 + FastAPI 后端（模块化单体）
 │   ├── app/
-│   │   ├── main.py              # FastAPI 入口（/healthz）
-│   │   ├── core/                # 配置、DB/RLS 上下文、安全、中间件（按计划逐步落地）
-│   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/...（规划）
-│   │   ├── providers/           # ProviderAdapter 注册表与适配器（规划）
-│   │   └── workers/             # Celery app 与任务（规划）
-│   ├── tests/                   # unit / architecture / integration / security / e2e
-│   ├── alembic/                 # 数据库迁移（规划）
+│   │   ├── main.py              # FastAPI 入口（/healthz + /api/v1 业务路由）
+│   │   ├── core/                # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
+│   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/moderation/generation/...
+│   │   ├── providers/           # ProviderAdapter 协议/注册表/SSRF 安全 HTTP 客户端/Mock 与真实适配器占位
+│   │   └── workers/             # Celery app（JSON-only、acks_late、队列路由）与任务
+│   ├── tests/                   # unit / integration / architecture
+│   ├── alembic/                 # 数据库迁移（基线 0001 + 0002 invite lookup function）
+│   ├── scripts/                 # seed_models.py / export_openapi.py / importlinter_contracts.py
 │   ├── pyproject.toml           # 依赖声明（uv.lock 本地生成、不提交）
-│   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体）
+│   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体 + libmagic）
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example
-│   ├── nginx/                   # 媒体网关 secure_link 配置（规划）
+│   ├── nginx/                   # 媒体网关 secure_link 配置
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
 │   ├── README.md                # 文档导航
 │   ├── features.md              # 功能文档
 │   ├── architecture.md          # 架构与技术文档
 │   ├── deploy/docker.md         # Docker 部署与使用说明
+│   ├── openapi.json             # OpenAPI 快照（scripts/export_openapi.py 生成）
 │   ├── media/cinetic/           # 发布影片源码、分镜与成片
 │   └── assets/                  # 架构/流水线等示意图
 └── docker-compose 见 deploy/compose/
@@ -124,7 +126,7 @@ cd ai-short-drama
 cp deploy/compose/.env.example deploy/compose/.env
 $EDITOR deploy/compose/.env
 
-# 3. 构建并启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx）
+# 3. 构建并启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + ClamAV + API + Worker(s) + Beat + nginx）
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 
 # 4. 查看状态与健康检查
@@ -139,7 +141,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 也可使用封装脚本：`deploy/scripts/deploy.sh up|ps|logs|down|build|site`。
 
-业务模块落地后（W1–W10 任务），初始化命令（规划）：
+首次部署初始化数据库与默认模型目录（W1–W2 已落地）：
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
@@ -149,7 +151,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 ### 本地开发
 
 ```bash
-cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
 cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ```
 
@@ -186,6 +188,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
 - **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。
 - **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
 - **v1.0.12（2026-12-25）**：README 增加详细的安装与使用说明（中英文）。
