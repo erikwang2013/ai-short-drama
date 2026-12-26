@@ -1,7 +1,7 @@
 # 多模型接入与配置（Model Gateway）
 
 > 目标：一套 DB 驱动的模型接入/配置/路由体系 —— 支持多供应商、多模型、多用途路由、fallback、计价版本化、租户 BYOK；新增供应商只加 adapter 类 + 配置，不改业务代码。
-> 状态：已合入基线（`schema.sql` 37 张逻辑表（`erik_` 前缀）、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
+> 状态：已合入基线（`schema.sql` 38 张逻辑表（`erik_` 前缀）、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
 
 ## 1. 分层
 

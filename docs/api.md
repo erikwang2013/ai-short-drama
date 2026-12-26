@@ -5,7 +5,7 @@
 - **所有业务接口挂在 `/api/v1` 前缀下**（主版本在 URL 路径中）；破坏性变更必须新开 `/api/v2`，`v1` 至少保留一个发布周期并在响应头返回 `Deprecation` / `Sunset`。
 - `v1` 内只做向后兼容的增量（新增可选字段/端点），不删除字段、不改字段类型；所有响应头带 `X-API-Version: v1`。
 - 内部运维端点 `/healthz`、`/readyz`、`/metrics` 不带版本前缀，不对公网暴露。
-- OpenAPI 文档按版本导出（`docs/openapi.json`），前端 TS client 由 OpenAPI 生成并锁定版本。
+- OpenAPI 文档按版本导出（`docs/openapi.json`，v1.3.1 共 90 条路径），前端 TS client 由 OpenAPI 生成并锁定版本。
 - 媒体网关 `/media/{key}` 与上传代理为资源路径，不属于版本化 API。
 
 约定：
@@ -249,6 +249,7 @@
 - `GET/POST /admin/model-routes`、`PATCH/DELETE /admin/model-routes/{id}`、`GET /admin/model-routes/preview?kind=&purpose=&tenant_id=`（解析候选链与跳过原因）
 - `GET/POST /admin/model-prices`、`PATCH /admin/model-prices/{id}`（按 effective_from 版本化）
 - `POST /admin/circuit-breakers/{provider}/{state}`（熔断/恢复，写审计）
+- `GET /admin/switches`、`PATCH /admin/switches/{key}`（业务关停开关，见 §13；写审计 `system.switch.update`）
 - `GET /admin/costs`：成本（provider 实际成本）- 收入（credits）毛利看板
 - `GET /usage`（租户配额用量）
 
@@ -261,9 +262,33 @@
 - `POST /quick/projects/{id}/swap {shot_id, character_id|voice_id}` → 底层调 rerun
 - 不新增表，纯编排层（审核门禁与 AI 标识同样生效，不可绕过）。
 
+## 13. 业务关停开关（v1.3.1）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/admin/switches` | 平台管理员：返回 8 项开关定义与当前状态（`key`、`name`、`name_en`、`category`、`description`、`default_enabled`、`enabled`、`reason`、`updated_by`、`updated_at`） |
+| PATCH | `/admin/switches/{key}` | 平台管理员：`{enabled: bool, reason?: string}` 运行时开关（`enabled` 必填；`reason` ≤ 200 字）；写审计 `system.switch.update`（`meta: {key, enabled}`）；未知 key 返回 404 `SWITCH_NOT_FOUND` |
+| GET | `/system/switches` | 任意租户成员：返回 `{switches: {key: bool}}`，供前端隐藏被关闭功能 |
+
+开关清单（8 项，默认全部开启；`erik_feature_switch` 无记录即启用）：
+
+| key | 业务 | 关闭范围 |
+|---|---|---|
+| `registration` | 新用户注册 | `POST /api/v1/auth/register` |
+| `tenant_creation` | 创建团队/企业租户 | `POST /api/v1/tenants` |
+| `member_invite` | 成员邀请 | 邀请创建（`invite_member`） |
+| `file_upload` | 文件上传 | 上传预签名与完成确认 |
+| `llm_generation` | LLM 剧本/分镜生成 | 剧本结构化、分镜生成请求与 `run_text_task` worker |
+| `asr_captions` | 语音识别字幕 | `POST /episodes/{id}/captions/transcribe` 与字幕 worker |
+| `video_export` | 视频导出渲染 | `POST /episodes/{id}/exports` 与 `render.export` worker（已完成任务仍可下载） |
+| `billing_hold` | 计费预扣 | `create_hold`（`settle_hold`/`release_hold`/`consume_direct` 不受限） |
+
+- **禁用语义**：关闭时接口统一返回 HTTP 503，错误体 `code="FEATURE_DISABLED"`、`details={"switch": key}`；队列中/运行中的生成、字幕、导出任务在 worker 侧被拒绝并落失败态（`feature_disabled`），不调用外部 Provider/FFmpeg。
+- **不可关闭**：内容审核、审计日志、登录认证与只读查询接口不可关闭；租户冻结（`TENANT_FROZEN`）与 Provider/Model/Route 的 `enabled` 字段继续作为独立控制。
+
 ## 状态码速查
 
 - 401 `UNAUTHENTICATED` / `TOKEN_REUSED`；403 `FORBIDDEN`（角色/项目权限）/ `TENANT_FROZEN`；跨租户 404
 - 409 `STATE_CONFLICT`：镜头当前状态不允许该操作；`STALE_WRITE`（乐观锁冲突）；`ASSET_IN_USE`（资产被引用）；`QUOTA_EXCEEDED`；`IDEMPOTENCY_CONFLICT`（同 key 不同 payload）；`TASK_ALREADY_ACTIVE`（同镜头同阶段已有活跃任务）
 - 402 / 409 `INSUFFICIENT_CREDITS` / `INSUFFICIENT_AVAILABLE_CREDITS` / `BUDGET_EXCEEDED` / `SPEND_CAP_REACHED`：余额、可用额度（余额 − held）、预算或每日上限不足（超预算阻断；`force=true` 需 producer+ 权限并写审计）
-- 422 `VALIDATION_ERROR` / `CONSENT_REQUIRED`；413 `PAYLOAD_TOO_LARGE`；429 `RATE_LIMITED`
+- 422 `VALIDATION_ERROR` / `CONSENT_REQUIRED`；413 `PAYLOAD_TOO_LARGE`；429 `RATE_LIMITED`；503 `FEATURE_DISABLED`（`details.switch`，对应平台业务关停开关已关闭）

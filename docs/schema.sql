@@ -703,6 +703,15 @@ create table erik_model_price (
 );
 create index model_price_lookup_idx on erik_model_price (provider_model_id, effective_from desc);
 
+-- 业务关停开关（全局配置表，无 RLS；无记录 = 默认开启）
+create table erik_feature_switch (
+  key         text primary key,
+  enabled     boolean not null default true,
+  reason      text,
+  updated_by  uuid references erik_app_user(id) on delete set null,
+  updated_at  timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------------------
 -- 5. 最小 seed（示例值，按定价再调）
 -- ---------------------------------------------------------------------------
@@ -828,3 +837,6 @@ alter table erik_provider_credential enable row level security;
 create policy tenant_isolation on erik_provider_credential using (
   tenant_id is null or tenant_id = app_tenant_id()
 );
+
+-- feature_switch：全局配置表（无 RLS），app_rls 仅 SELECT；平台管理员经 SessionLocal 写入
+grant select on table erik_feature_switch to app_rls;
