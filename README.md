@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.2.1**：在 v1.2.0 基础上修复全部 P1 级遗留缺陷（认证/租户/项目/剧本/分镜/上传/模型网关的正确性与安全加固），将全部数据库表统一为 `erik_` 前缀（迁移 `0004_prefix_erik`，36 张逻辑表 + 2 个审计分区），并落地 G1 计费核心（`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）。v1.2.0 已交付：全局 API 限流/防刷与缓存击穿/穿透/雪崩基础防护（IP + 租户 `api_rpm` 滑动窗口、TTL 抖动、singleflight、负缓存）、生产密钥校验、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储与 `post|put` 预签名上传（nginx 8090 S3 上传代理 + `scripts/init_storage.py`）、国内外主流大模型适配（OpenAI 兼容 / Anthropic Claude / Google Gemini 及 Provider 预设，管理端可配置接口地址与加密密钥并探测连通性），并新增架构/功能/请求周期/生命周期 SVG 图与项目功能/目录说明。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.3.0**：在 v1.2.0 基础上修复全部 P1 级遗留缺陷（认证/租户/项目/剧本/分镜/上传/模型网关的正确性与安全加固），将全部数据库表统一为 `erik_` 前缀（迁移 `0004_prefix_erik`），并落地 G1 计费核心（`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；并新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕/文字叠加（ASR `asr_mock`/`asr_openai`、`erik_video_text_overlay` 拖拽位置与编辑，迁移 `0005_video_export_captions` 后共 37 张逻辑表）。v1.2.0 已交付：全局 API 限流/防刷与缓存击穿/穿透/雪崩基础防护（IP + 租户 `api_rpm` 滑动窗口、TTL 抖动、singleflight、负缓存）、生产密钥校验、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储与 `post|put` 预签名上传（nginx 8090 S3 上传代理 + `scripts/init_storage.py`）、国内外主流大模型适配（OpenAI 兼容 / Anthropic Claude / Google Gemini 及 Provider 预设，管理端可配置接口地址与加密密钥并探测连通性），并新增架构/功能/请求周期/生命周期 SVG 图与项目功能/目录说明。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -38,6 +38,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 一致性 | 资产 ID 绑定 → 参考图注入 → 轴线/站位/服装连续规则 → 生成后校验与人工审片；陈旧结果 `stale` 不覆盖当前版本 |
 | 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 优先级路由、能力校验、参数白名单、transient fallback（≤2）、熔断、按生效时间版本化计价、租户 BYOK |
 | 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算（项目/剧集/镜头）、每日上限、80%/100% 告警、成本-收入毛利 |
+| 视频导出与字幕 | 20 个国内外平台预设、1080p/2K/4K/5K/8K、9:16/16:9/1:1/4:5/4:3/21:9/16:10、帧率与帧区间调整、文字叠加烧录与 AI 标识；ASR 语音自动字幕、文字位置拖拽与编辑 |
 | 审核与合规 | 输入/输出双向内容审核门禁与人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 |
 | 安全基线 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描/去 EXIF/防炸弹、SSRF/DNS rebinding 防护、审计只追加、密钥加密与轮换 |
 | 协作 | 审片队列、时间点批注、通知中心（站内+邮件）、回收站/恢复、审计日志、运营后台 |
@@ -62,7 +63,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 分镜 | 场景/镜头 CRUD、`rev` 乐观锁、锁定、排序、复制、批量更新、对白行、按场景分镜生成与整集 fan-out、Preflight | ✅ 已交付（批注等随 R3） |
 | 模型网关 | Provider/Model/Route/Price 配置、加密凭据与 BYOK、参数合并与能力校验、transient fallback、直接扣费、模型目录与默认 seed、国内外主流大模型预设 | ✅ 已交付（真实图像/视频/语音供应商实现按商务接入） |
 | 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本/授权/绑定/派生随 A3–A8 |
-| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | ⏳ 规划（G/R 任务） |
+| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | 🟡 2026-12-26 增量已交付视频导出（20 平台预设/5 分辨率/7 比例/帧调整/文字烧录/AI 标识）与 ASR 语音字幕/文字叠加；镜头流水线仍按 G/R 任务推进 |
 | 计费与成本 | credits 直接扣费/可用额度已交付；`erik_credit_hold` 预扣、三级预算、告警与成本看板 | 🟡 部分交付（G1） |
 | 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台 FE 规划中） |
 
@@ -234,6 +235,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
 - **v1.2.1（2026-12-26）**：修复全部 P1 遗留缺陷（refresh 并发 CAS、跨租户登出、重置密码作废改邮箱 token、ConsoleMailer 邮件正文脱敏、租户 settings 字段级合并、邀请清理与发送失败补偿、项目软删级联/+回收站分页、剧本结构化幂等重放/失败清理/审核记录独立持久化、分镜锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match` 400、上传配额复核与拒绝回收/入队失败补偿/类型纠正扩展名、NO_PRICE 跳过/参数合并校验/unit 估费/structured_output 校验/base_url 白名单/探测元数据/消费幂等/attempt CAS/目录 N+1、审计 UPDATE·DELETE 权限收口、生产媒体签名密钥与 ClamAV 校验等）；新增迁移 `0003_fix_hardening` 与 `0004_prefix_erik`（全部数据库表统一 `erik_` 前缀，含 36 张逻辑表 + 2 个审计分区，ORM/原生 SQL/测试/文档同步）；落地 G1 计费核心（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费，新增 `/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage` 端点）；同步更新文档、静态站点与 `docs/openapi.json`。
+- **v1.3.0（2026-12-26）**：在 v1.2.1 修复、`erik_` 表前缀与 G1 计费核心基础上，新增迁移 `0005_video_export_captions`（`erik_video_text_overlay`、`asr` kind，37 表 / 29 RLS）；视频导出支持 20 个国内外平台预设、分辨率 1080p/2k/4k/5k/8k、比例 9:16/16:9/1:1/4:5/4:3/21:9/16:10、fps 1–120 与源帧区间裁剪、`cover/contain`、文字叠加烧录、AI 显式标识与隐式元数据、预签名下载（`/render/platforms`、`/render/presets`、`/episodes/{id}/exports`、`/render-jobs/{id}`、`/render-jobs/{id}/download`）；语音字幕支持视频上传 `purpose="video"`、`POST /episodes/{id}/captions/transcribe` 异步 ASR（`asr_mock`/`asr_openai`）、`/episodes/{id}/text-overlays` 手动/自动文字、`PATCH /text-overlays/{id}` 编辑与归一化位置拖拽；Compose 新增 `worker-audio` 与 `worker-render`（共 14 个服务）。
 - **v1.2.0（2026-12-26）**：安全与稳定性加固（全局 API 限流 IP + 租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、审计 meta 与 XFF/错误 request_id 修复）；MinIO / erikwang2013/oss 双对象存储与 `S3_PRESIGN_MODE=post|put`、nginx 8090 S3 上传代理、`scripts/init_storage.py`；新增 Anthropic Claude / Google Gemini 适配器与国内外主流大模型 Provider 预设、管理端配置接口地址与加密密钥及连通性探测（存储已保存平台密钥）；新增架构设计/功能设计/请求周期/生命周期中英 SVG 图并更新 README 项目功能与项目目录；同步更新文档、静态站点与 `docs/openapi.json`。
 - **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
 - **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。

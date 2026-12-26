@@ -8,10 +8,10 @@
 | llm | worker-llm | 4 | script.structure_episode、storyboard.generate_scene | 文本模型 |
 | image | worker-image | 4–8 | keyframe.generate | 同步调用（≤60s），超时 300s |
 | video | worker-video | 1–4（按套餐限流） | video.submit、video.finalize | 两段式：submit 拿 provider_job_id；poll 由 beat 扫到期作业；finalize 下载/审核/写版本 |
-| audio | worker-audio | 4 | tts.generate、subtitle.generate_episode | 秒级~分钟级 |
+| audio | worker-audio | 4 | tts.generate、subtitle.generate_episode、captions.transcribe | 秒级~分钟级；`captions.transcribe` 用 ffmpeg 抽取 16k 音频并调用 ASR 模型网关 |
 | moderation | worker-moderation | 4 | upload.scan | 病毒扫描 / 内容审核（ClamAV + 供应商审核） |
 | check | worker-check | 4 | continuity.check | 规则校验 |
-| render | worker-render | 1–2 | render.episode | FFmpeg CPU 密集 |
+| render | worker-render | 1（Compose `-c 1`） | render.episode、render.export | FFmpeg CPU 密集；`render.export` 执行视频导出流水线（租约回收 / 入队补偿 / 配额复核加固） |
 | media | worker-media | 2 | media.derive | 缩略图 / poster / H.264-AAC 预览 / 参考图归一（低优先级，失败不阻塞状态机） |
 
 Celery 全局配置：
@@ -187,6 +187,19 @@ draft → storyboard_ready → assets_bound
 - 写入 `asset_version.derivatives` 或 `shot_version.outputs.{thumb,poster,preview}`；不参与 `input_hash` 缓存键
 - **隐式 AI 元数据**：关键帧/视频/音频等单文件产物写 XMP / EXIF / mp4 metadata（工具、task/attempt id、内容编号）；显式水印按配置，成片仍强制显式 + 隐式标识
 - 低优先级队列；失败只记录/重试，不阻塞镜头状态机；对象受生命周期清理覆盖
+
+### 9c. `render.export(render_job_id)` — render
+
+- API 创建 `erik_render_job` 时冻结源上传（`purpose="video"`）、settings（平台/分辨率/比例/宽高/fps/帧区间/fit/码率/AI 标识/burn_overlays）与当前文字叠加快照，入队 `render.export`（queue `render`，`worker-render -c 1`）；入队失败补偿将 queued 作业标记 failed（`enqueue_failed`）并返回 503 `RENDER_ENQUEUE_FAILED`。
+- Worker 以租约认领任务（`RENDER_JOB_LEASE_S`，默认 1900s）：CAS 更新 `started_at`，超时可被回收重跑；完成后复核输出存储配额（`quota_exceeded`）与源视频最大时长（`RENDER_MAX_SOURCE_DURATION_S`，`duration_too_long`）。
+- FFmpeg：`trim` 帧区间 → `fps` → `scale/crop|pad`（cover/contain）→ `drawtext`（文字叠加 + 显式 AI 标识）→ `libx264+aac`（可选码率）→ 写入 mp4 `comment` 元数据（工具、render_job_id、平台/分辨率等）→ 上传 `.../render/{job_id}/final.mp4`。
+- 成功 `render_job.succeeded` + `output_url`/`render_meta`；失败记录错误并可重试，状态不变更；下载走 302 预签名 URL（600s）。
+
+### 9d. `captions.transcribe(task_id)` — audio
+
+- `POST /episodes/{id}/captions/transcribe`（202）校验视频上传 `status=ready` 后创建 `generation_task(kind=asr)`，入队 `captions.transcribe`（queue `audio`，`worker-audio`）；入队失败补偿标记任务失败并返回 503 `CAPTION_ENQUEUE_FAILED`。
+- Worker `claim_task` + `with_tenant`，用 ffmpeg 抽取 16k 单声道音频 → 模型网关 `kind="asr"`、`purpose="captions"`（`asr_mock` 默认 seed / `asr_openai` OpenAI 兼容 `/audio/transcriptions`）→ 写 `generation_task`/`generation_attempt`，按模型单价直接扣费（`consume_direct`）。
+- 输出：按片段写 `erik_video_text_overlay(source="asr")`（`start_ms/end_ms`、`text`、`confidence`、`language`、`segment_index`，归一化 `x/y` + `anchor` 默认底部居中）；`replace_existing=true` 仅替换 AI 字幕、保留手动文字；生成后可继续 CRUD/PATCH 编辑与拖动。
 
 ### 10. 批量与定时任务 — orchestration
 

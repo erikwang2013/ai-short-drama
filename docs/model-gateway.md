@@ -1,7 +1,7 @@
 # 多模型接入与配置（Model Gateway）
 
 > 目标：一套 DB 驱动的模型接入/配置/路由体系 —— 支持多供应商、多模型、多用途路由、fallback、计价版本化、租户 BYOK；新增供应商只加 adapter 类 + 配置，不改业务代码。
-> 状态：已合入基线（`schema.sql` 36 张逻辑表（`erik_` 前缀）、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
+> 状态：已合入基线（`schema.sql` 37 张逻辑表（`erik_` 前缀）、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
 
 ## 1. 分层
 
@@ -13,9 +13,9 @@ erik_provider（供应商实例：adapter + base_url + 平台凭据引用 + conf
 erik_provider_credential（平台托管 / 租户 BYOK 密钥，密文存储）
 ```
 
-- **kind**：`llm | keyframe | video | tts | moderation`
-- **purpose** 示例：`script_structure` / `storyboard` / `character_sheet` / `scene_layout` / `main_shot` / `transition` / `voice` / `moderation_text`
-- **adapter**：代码注册表 key（`openai_compatible` / `image_default` / `video_default` / `tts_default` / `kling` / `volc_tts` …），声明支持的 kind 与两段式接口。
+- **kind**：`llm | keyframe | video | tts | moderation | asr`（`asr` 用于语音识别字幕，路由 `purpose="captions"`）
+- **purpose** 示例：`script_structure` / `storyboard` / `character_sheet` / `scene_layout` / `main_shot` / `transition` / `voice` / `captions` / `moderation_text`
+- **adapter**：代码注册表 key（`openai_compatible` / `image_default` / `video_default` / `tts_default` / `asr_mock` / `asr_openai` / `kling` / `volc_tts` …），声明支持的 kind 与两段式接口；`asr_openai` 走 OpenAI 兼容 `/audio/transcriptions`（如 Whisper），`asr_mock` 为默认 seed 的免费 mock。
 
 ## 2. 路由解析（服务端，任务创建时）
 

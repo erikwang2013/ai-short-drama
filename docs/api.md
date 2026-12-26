@@ -140,7 +140,7 @@
 | POST | `/assets/{id}/versions/{vid}/activate` | 设为 current_version；返回 `{affected_shots:[...]}`（受影响镜头提示） |
 | GET/POST | `/assets/{id}/consents` | 授权记录列表 / 新增 `{consent_type, subject_name, document_storage_key?, expires_at?, note?}` |
 | PATCH | `/assets/{id}/consents/{cid}` | 更新状态（valid/expired/revoked） |
-| POST | `/uploads/presign` | POST policy：`{filename, content_type, size, purpose}` → `{upload_id, upload_url, fields, storage_key, expires_at}`；限制类型白名单、最大 size，key 服务端生成；`upload_url` 走媒体网关对外域名（MinIO 仅内网） |
+| POST | `/uploads/presign` | POST policy：`{filename, content_type, size, purpose}` → `{upload_id, upload_url, fields, storage_key, expires_at}`；`purpose` 取 `asset_ref|license_doc|cover|other|video`（`video` 用于 `video/mp4`、`video/quicktime`、`video/webm` 源视频）；限制类型白名单、最大 size，key 服务端生成；`upload_url` 走媒体网关对外域名（MinIO 仅内网） |
 | POST | `/uploads/{id}/complete` | 客户端上传后确认 → 校验对象存在 → 入 `scanning`，异步 `upload.scan` |
 | GET | `/uploads/{id}` | 状态 `pending|scanning|ready|rejected` + reason |
 
@@ -196,17 +196,31 @@
 | GET | `/shots/{id}/versions/{vid}` | 版本详情（snapshot + outputs） |
 | POST | `/shots/{id}/versions/{vid}/restore` | 恢复该版本为当前（产生新版本记录） |
 
-## 9. 合成导出（Render）
+## 9. 视频导出与语音字幕（Render / Captions / Overlays）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/render-presets` | 导出预设：默认 9:16 1080×1920；平台预设（分辨率/码率/帧率/时长）；字幕样式 |
-| POST | `/episodes/{id}/render` | `{preset, subtitle?:bool, bgm?, ai_label:{visible:bool, text?, metadata:bool}}`；要求所有镜头 `approved` 且输出审核通过；创建 render_job → 202 |
-| GET | `/episodes/{id}/render-jobs` | 历史渲染 |
-| GET | `/render-jobs/{id}` | 状态 / 错误 / 耗时 / 标识信息 |
-| GET | `/render-jobs/{id}/download` | 302 到媒体网关签名 URL（短 TTL，记审计） |
+| GET | `/render/platforms?region=&category=` | 20 个国内外平台预设（抖音/快手/微信视频号/小红书/B站/西瓜/优酷/腾讯视频/爱奇艺/芒果TV；YouTube、YouTube Shorts、TikTok、Instagram Reels/Feed、Facebook、X/Twitter、Vimeo、LinkedIn、Pinterest），返回推荐分辨率/比例/帧率/码率/容器/说明 |
+| GET | `/render/presets` | 分辨率（1080p/2k/4k/5k/8k）、比例（9:16/16:9/1:1/4:5/4:3/21:9/16:10）、fps 选项、fit 模式、平台列表、文字叠加默认样式与帧区间说明 |
+| POST | `/episodes/{id}/exports` | 创建视频导出任务（202，`Idempotency-Key` 可选）：`{source_upload_id, platform?, resolution?, aspect_ratio?, fps?, start_frame?, end_frame?, fit?, video_bitrate_kbps?, burn_overlays?, include_ai_label?, ai_label_text?}`；未显式指定字段按平台预设补齐；冻结源上传、settings 与当前文字叠加快照；入队失败 503 `RENDER_ENQUEUE_FAILED` |
+| GET | `/episodes/{id}/export-jobs` | 该剧集导出历史 |
+| GET | `/render-jobs/{id}` | 导出任务状态 / 错误 / 耗时 / `params`（冻结设置）/ `render_meta`（output_key、字体、平台等） |
+| GET | `/render-jobs/{id}/download` | 302 到预签名对象 URL（600s，记审计）；未完成返回 409 `RENDER_NOT_READY` |
+| GET | `/episodes/{id}/text-overlays` | 该剧集文字叠加列表（手动 + ASR） |
+| POST | `/episodes/{id}/text-overlays` | 新增文字叠加 `{text, start_ms, end_ms, x?, y?, anchor?, font_size?, font_color?, background_color?, background_opacity?, language?}` |
+| PATCH | `/text-overlays/{id}` | 修改文字/起止时间/样式与归一化 `x/y`（0–1）+ 9 种 `anchor` 拖拽定位（0.5/0.88 为底部居中默认） |
+| DELETE | `/text-overlays/{id}` | 删除文字叠加 |
+| POST | `/episodes/{id}/captions/transcribe` | 对已就绪视频上传创建异步 ASR 任务（202）：`{upload_id, language?, replace_existing?}`（默认 `true` 仅替换 AI 字幕、保留手动文字）；入队失败 503 `CAPTION_ENQUEUE_FAILED` |
+| GET | `/episodes/{id}/captions/jobs` | 该剧集字幕转写任务列表 |
+| GET | `/captions/jobs/{task_id}` | 单个字幕转写任务状态 / 错误 / 输出摘要 |
 
-说明：导出文件必须带 AI 生成标识 —— 显式（片头/角标水印）+ 隐式（mp4 元数据：工具、render_job_id、内容编号）；标识参数不可完全关闭（合规默认开启）。render_job 创建时服务端快照 `shot_versions[]`（当前 approved 版本）并记录 `render_meta`（ffmpeg/字体/模板版本）；渲染只读快照；之后编辑镜头不影响进行中的渲染。
+说明：
+
+- 导出文件必须带 AI 生成标识 —— 显式（片头/角标水印，`include_ai_label` 默认开启）+ 隐式（mp4 元数据：工具、render_job_id、平台/分辨率信息，始终写入）；标识参数不可完全关闭（合规默认开启）。
+- 导出流水线（`render.export` → `worker-render -c 1`）：帧区间裁剪 → fps（1–120）→ `cover`（等比铺满裁剪）或 `contain`（等比缩放黑边）→ `drawtext` 文字叠加烧录（`burn_overlays`）→ H.264/AAC → 输出 `tenants/{tid}/projects/{pid}/episodes/{eid}/render/{job_id}/final.mp4`。
+- 源视频时长超过 `RENDER_MAX_SOURCE_DURATION_S` 时作业失败并记 `duration_too_long`；输出存储配额不足作业失败并记 `quota_exceeded`；导出任务以租约（`RENDER_JOB_LEASE_S`）防重复执行并支持超时回收。
+- ASR 通过模型网关 `kind="asr"`、`purpose="captions"` 路由：`asr_mock`（默认 seed 免费 mock）或 `asr_openai`（OpenAI 兼容 `/audio/transcriptions`，如 Whisper）；任务落 `generation_task(kind=asr)`，worker 用 ffmpeg 抽取 16k 单声道音频后调用，生成 `source="asr"` 的文字叠加（`confidence`/`language`/`segment_index`）。
+- 当前导出以单个已就绪源视频为输入；镜头合成（`render.episode` / `POST /episodes/{id}/render`）仍按 R 任务规划推进。
 
 ## 10. 通知 / 事件（SSE）
 

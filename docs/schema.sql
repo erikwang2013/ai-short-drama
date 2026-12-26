@@ -387,7 +387,7 @@ create table erik_generation_task (
   episode_id         uuid references erik_episode(id) on delete cascade,
   shot_id            uuid references erik_shot(id) on delete cascade,
   kind               text not null check (kind in (
-                       'script_structure','storyboard','keyframe','video','tts','subtitle','continuity_check')),
+                       'script_structure','storyboard','keyframe','video','tts','subtitle','continuity_check','asr')),
   purpose            text,                 -- 路由用途：character_sheet/scene_layout/main_shot/transition/voice
   provider           text,                 -- 最终/首选 provider code
   model              text,                 -- 最终/首选 model_key
@@ -517,6 +517,39 @@ create table erik_render_job (
 );
 create index render_job_episode_idx on erik_render_job (episode_id, created_at desc);
 
+-- 视频文字叠加 / ASR 字幕（手动或自动生成；PATCH 即编辑与拖拽位置）
+create table erik_video_text_overlay (
+  id                 uuid primary key default uuidv7(),
+  tenant_id          uuid not null references erik_tenant(id) on delete cascade,
+  project_id         uuid not null references erik_project(id) on delete cascade,
+  episode_id         uuid not null references erik_episode(id) on delete cascade,
+  source             text not null default 'manual'
+                     check (source in ('manual','asr')),
+  text               text not null,
+  start_ms           integer not null check (start_ms >= 0),
+  end_ms             integer not null check (end_ms > start_ms),
+  x                  numeric(6,4) not null default 0.5 check (x >= 0 and x <= 1),
+  y                  numeric(6,4) not null default 0.88 check (y >= 0 and y <= 1),
+  anchor             text not null default 'bottom_center'
+                     check (anchor in (
+                       'top_left','top_center','top_right',
+                       'center_left','center','center_right',
+                       'bottom_left','bottom_center','bottom_right')),
+  font_size          integer not null default 48 check (font_size between 8 and 400),
+  font_color         text not null default '#FFFFFF',
+  background_color   text not null default '#000000',
+  background_opacity numeric(4,3) not null default 0.55
+                     check (background_opacity >= 0 and background_opacity <= 1),
+  confidence         numeric(5,4) check (confidence is null or (confidence >= 0 and confidence <= 1)),
+  language           text,
+  segment_index      integer,
+  created_by         uuid references erik_app_user(id),
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+create index erik_video_text_overlay_episode_idx
+  on erik_video_text_overlay (episode_id, start_ms, created_at);
+
 -- ---------------------------------------------------------------------------
 -- 4. 通知 / 计费流水 / 审计 / 模型路由
 -- ---------------------------------------------------------------------------
@@ -611,7 +644,7 @@ create table erik_provider_model (
   provider_id    uuid not null references erik_provider(id) on delete cascade,
   model_key      text not null,                 -- 传给供应商的模型名
   display_name   text not null,
-  kind           text not null check (kind in ('llm','keyframe','video','tts','moderation')),
+  kind           text not null check (kind in ('llm','keyframe','video','tts','moderation','asr')),
   capabilities   jsonb not null default '{}',   -- {max_duration_s, aspects, max_ref_images, webhook, structured_output}
   defaults       jsonb not null default '{}',   -- 模型默认参数（分辨率/时长等）
   params_schema  jsonb,                         -- 允许覆盖的参数（JSON Schema 白名单）
@@ -646,7 +679,7 @@ alter table erik_generation_attempt
 create table erik_model_route (
   id                uuid primary key default uuidv7(),
   tenant_id         uuid references erik_tenant(id) on delete cascade,  -- null = 全局默认
-  kind              text not null check (kind in ('llm','keyframe','video','tts','moderation')),
+  kind              text not null check (kind in ('llm','keyframe','video','tts','moderation','asr')),
   purpose           text not null,   -- script_structure/storyboard/character_sheet/scene_layout/main_shot/transition/voice/moderation_text...
   provider_model_id uuid not null references erik_provider_model(id) on delete cascade,
   params            jsonb not null default '{}',   -- 路由级默认参数覆盖
@@ -743,6 +776,8 @@ alter table erik_generation_attempt enable row level security;
 alter table erik_moderation_record  enable row level security;
 alter table erik_review             enable row level security;
 alter table erik_render_job         enable row level security;
+alter table erik_video_text_overlay enable row level security;
+alter table erik_video_text_overlay force row level security;
 alter table erik_notification       enable row level security;
 alter table erik_credit_ledger      enable row level security;
 alter table erik_credit_hold        enable row level security;
@@ -769,6 +804,8 @@ create policy tenant_isolation on erik_generation_attempt using (tenant_id = app
 create policy tenant_isolation on erik_moderation_record using (tenant_id = app_tenant_id());
 create policy tenant_isolation on erik_review            using (tenant_id = app_tenant_id());
 create policy tenant_isolation on erik_render_job        using (tenant_id = app_tenant_id());
+create policy tenant_isolation on erik_video_text_overlay using (tenant_id = app_tenant_id());
+grant select, insert, update, delete on table erik_video_text_overlay to app_rls;
 create policy tenant_isolation on erik_notification      using (tenant_id = app_tenant_id());
 create policy tenant_isolation on erik_credit_ledger     using (tenant_id = app_tenant_id());
 create policy tenant_isolation on erik_credit_hold       using (tenant_id = app_tenant_id());
