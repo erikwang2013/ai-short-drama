@@ -11,6 +11,7 @@ from typing import Any, Literal, overload
 
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.errors import AppError
 from app.modules.v1.billing.service import available_credits, consume_direct
 from app.modules.v1.generation import credential_service, task_service
@@ -224,6 +225,7 @@ def run_text_task(
     billed credits. With ``raise_errors`` the task failure is raised as
     GENERATION_FAILED; otherwise the task is left failed and None is returned.
     """
+    switches.assert_enabled(session, "llm_generation")
     if task.status == "succeeded":
         return _result_from_task(task)
     if task.status == "failed":

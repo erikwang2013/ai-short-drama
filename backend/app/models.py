@@ -27,6 +27,7 @@ from app.modules.v1.storyboard.models import (
     ShotDialogue,
     ShotVersion,
 )
+from app.modules.v1.system.models import FeatureSwitch
 from app.modules.v1.tenant.models import (
     BillingAccount,
     Plan,
@@ -49,6 +50,7 @@ __all__ = [
     "CreditHold",
     "CreditLedger",
     "Episode",
+    "FeatureSwitch",
     "GenerationAttempt",
     "GenerationTask",
     "ModelPrice",

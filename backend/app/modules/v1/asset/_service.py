@@ -12,6 +12,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core import storage as storage_service
+from app.core import switches
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.entitlements import resolve_entitlements
@@ -65,6 +66,7 @@ def presign_upload(
     actor_id: uuid.UUID,
     payload: UploadPresignRequest,
 ) -> dict[str, object]:
+    switches.assert_enabled(session, "file_upload")
     content_type = payload.content_type.strip().lower()
     if content_type not in PURPOSE_MEDIA_TYPES[payload.purpose]:
         raise AppError(
@@ -127,6 +129,7 @@ def complete_upload(
     actor_id: uuid.UUID,
     upload_id: uuid.UUID,
 ) -> CompleteResult:
+    switches.assert_enabled(session, "file_upload")
     upload = session.scalars(
         select(Upload).where(Upload.id == upload_id, Upload.tenant_id == tenant_id)
     ).first()

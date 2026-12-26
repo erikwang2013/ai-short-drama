@@ -44,6 +44,7 @@ EXPECTED_TABLES = frozenset(
         "erik_provider_credential",
         "erik_model_route",
         "erik_model_price",
+        "erik_feature_switch",
     }
 )
 

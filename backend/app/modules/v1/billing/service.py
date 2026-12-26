@@ -11,6 +11,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.entitlements import resolve_entitlements
 from app.core.errors import AppError
@@ -203,6 +204,7 @@ def create_hold(
     budget check and writes an ``budget.force`` audit row; the caller is
     responsible for verifying producer+ permission before passing it.
     """
+    switches.assert_enabled(session, "billing_hold")
     tenant_uuid = uuid.UUID(str(tenant_id))
     task_uuid = uuid.UUID(str(task_id))
     hold_amount = _credits(amount)

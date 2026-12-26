@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.db import SessionLocal, with_tenant
 from app.core.entitlements import resolve_entitlements
@@ -191,6 +192,7 @@ def request_scene_generation(
     replace: bool,
 ) -> uuid.UUID | None:
     """Create one storyboard task; None means skipped (existing shots, no replace)."""
+    switches.assert_enabled(session, "llm_generation")
     scene = storyboard_service.get_scene(session, tenant_id, scene_id)
     _lock_episode(session, scene.episode_id)
     alive_shots = storyboard_service.list_shots(session, tenant_id, scene_id)
@@ -246,6 +248,7 @@ def request_episode_generation(
     replace: bool,
 ) -> tuple[list[tuple[uuid.UUID, uuid.UUID]], list[uuid.UUID]]:
     """Create one storyboard task per alive scene that needs generation."""
+    switches.assert_enabled(session, "llm_generation")
     _lock_episode(session, episode_id)
     scenes = storyboard_service.list_scenes(session, tenant_id, episode_id)
     active = _active_scene_ids(session, tenant_id, episode_id)

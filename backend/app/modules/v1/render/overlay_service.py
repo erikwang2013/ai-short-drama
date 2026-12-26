@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.errors import AppError
 from app.core.file_validation import VIDEO_CONTENT_TYPES
@@ -331,6 +332,7 @@ def request_transcribe(
     actor_id: uuid.UUID,
     idempotency_key: str | None = None,
 ) -> tuple[Any, bool]:
+    switches.assert_enabled(session, "asr_captions")
     episode = _alive_episode(session, tenant_id, episode_id)
     upload = session.execute(
         text(

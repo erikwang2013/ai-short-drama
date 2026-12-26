@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import ratelimit
+from app.core import ratelimit, switches
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
@@ -89,6 +89,7 @@ def _plan_or_404(session: Session, code: str) -> Plan:
 def create_tenant(user_id: uuid.UUID, name: str, tenant_type: str) -> TenantOut:
     plan_code = PLAN_BY_TYPE[tenant_type]
     with SessionLocal() as session:
+        switches.assert_enabled(session, "tenant_creation")
         tenant_id = uuid.UUID(str(session.scalar(text("SELECT uuidv7()"))))
     now = _now()
     with with_tenant(tenant_id) as session:
@@ -247,6 +248,7 @@ def invite_member(
     raw_token = secrets.token_urlsafe(32)
     expires_at = now + timedelta(seconds=INVITE_TTL_S)
     with with_tenant(tenant_id) as session:
+        switches.assert_enabled(session, "member_invite")
         tenant = session.get(Tenant, tenant_id)
         if tenant is None:
             raise AppError("NOT_FOUND", "Tenant not found", 404)

@@ -16,6 +16,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
@@ -409,6 +410,7 @@ def _run_provider_loop(
 
 
 def _execute(session: Session, tenant_id: uuid.UUID, task: GenerationTask) -> None:
+    switches.assert_enabled(session, "asr_captions")
     snapshot = task.input_snapshot if isinstance(task.input_snapshot, dict) else {}
     storage_key = snapshot.get("storage_key")
     raw_language = snapshot.get("language")

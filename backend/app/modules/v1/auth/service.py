@@ -14,7 +14,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core import ratelimit
+from app.core import ratelimit, switches
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
@@ -156,6 +156,7 @@ def _issue_tokens(
 def register(email: str, password: str, display_name: str) -> AppUser:
     email = _normalize_email(email)
     with SessionLocal() as session:
+        switches.assert_enabled(session, "registration")
         if session.scalar(select(AppUser.id).where(AppUser.email == email)) is not None:
             raise AppError("EMAIL_TAKEN", "Email is already registered", 409)
         tenant_id = uuid.UUID(str(session.scalar(text("SELECT uuidv7()"))))

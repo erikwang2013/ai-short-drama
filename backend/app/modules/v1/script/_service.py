@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.errors import AppError
 from app.modules.v1.generation import task_service
@@ -137,6 +138,7 @@ def request_structure(
     actor_id: uuid.UUID,
     idempotency_key: str | None = None,
 ) -> tuple[uuid.UUID, bool]:
+    switches.assert_enabled(session, "llm_generation")
     row = _alive_episode(session, tenant_id, episode_id)
     script_raw = row["script_raw"]
     script_hash = (

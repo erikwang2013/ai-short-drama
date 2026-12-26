@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app.core import switches
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
@@ -158,6 +159,7 @@ def create_export(
     episode_id: uuid.UUID,
     payload: ExportCreate,
 ) -> RenderJob:
+    switches.assert_enabled(session, "video_export")
     source = _load_source_upload(session, tenant_id, payload.source_upload_id)
     project_id = _episode_project_id(session, tenant_id, episode_id)
     settings = resolve_settings(payload)
@@ -395,7 +397,10 @@ def _render(
 
 
 def _failure_info(exc: Exception) -> tuple[str, str]:
-    if isinstance(exc, ffmpeg_pipeline.RenderPipelineError):
+    if isinstance(exc, AppError):
+        code = exc.code.lower()
+        detail = exc.message
+    elif isinstance(exc, ffmpeg_pipeline.RenderPipelineError):
         code = exc.code
         detail = str(exc).strip()
     else:
@@ -514,6 +519,8 @@ def run_export_job(job_id: uuid.UUID) -> str:
     error_code = ""
     error = ""
     try:
+        with with_tenant(tenant_id) as session:
+            switches.assert_enabled(session, "video_export")
         with tempfile.TemporaryDirectory(prefix="render-") as tmp:
             output_key, meta, output_size = _render(tenant_id, claimed, Path(tmp))
     except Exception as exc:
