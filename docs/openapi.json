@@ -6045,6 +6045,7 @@
             }
           },
           {
+            "description": "Optional idempotency key for safe retries; same key and payload returns the original task, same key with a different payload returns 409 IDEMPOTENCY_CONFLICT.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6058,6 +6059,7 @@
                   "type": "null"
                 }
               ],
+              "description": "Optional idempotency key for safe retries; same key and payload returns the original task, same key with a different payload returns 409 IDEMPOTENCY_CONFLICT.",
               "title": "Idempotency-Key"
             }
           }
@@ -6071,7 +6073,10 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Structuring task accepted; replaying the same Idempotency-Key with the same payload returns the original task_id."
+          },
+          "409": {
+            "description": "STATE_CONFLICT when the script is not ready, NO_ROUTE when no LLM route exists, or IDEMPOTENCY_CONFLICT when the key is reused with a different payload."
           },
           "422": {
             "content": {
@@ -6084,7 +6089,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Structure Script",
+        "summary": "Request async script structuring",
         "tags": [
           "script"
         ]
@@ -6241,7 +6246,7 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Per-scene storyboard tasks created; scenes with existing shots or an active task are skipped"
           },
           "422": {
             "content": {
@@ -7610,7 +7615,17 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Generation skipped because the scene already has shots"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardGenerateOut"
+                }
+              }
+            },
+            "description": "Storyboard generation task accepted"
           },
           "422": {
             "content": {
@@ -8486,6 +8501,29 @@
                 }
               ],
               "title": "Project Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           }
         ],
