@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-26，v1.1.0）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）已交付：数据库迁移（`backend/alembic/`，含基线 0001 与 0002）、默认模型 seed（`backend/scripts/seed_models.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关 API 与 Celery 任务已可用；`nginx` 已替换为 `secure_link` 媒体网关配置（`/healthz` 本地返回 `ok`，`/media/` 与 `/upload/` 代理 MinIO）。`deploy/compose/docker-compose.yml` 新增 `clamav` 扫描服务，以及 `worker-llm`（`llm` 队列）与 `worker-moderation`（`moderation` 队列，依赖 ClamAV 健康）两个消费 worker。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
+> **当前状态（2026-12-26，v1.2.0）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 加固已交付：数据库迁移（`backend/alembic/`，含基线 0001 与 0002）、默认模型 seed（`backend/scripts/seed_models.py`）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation` 等 12 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
 
 ---
 
@@ -85,7 +85,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `beat` | 同上 | Celery beat 定时调度（单实例），非 root `1000:1000` | `app` + `data` | 检查 `/tmp/celerybeat.pid` 存活 |
-| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`/media/` secure_link 媒体网关 + `/upload/` 代理 MinIO + `/healthz`），映射 `${HTTP_PORT:-8080}:80` | `edge` + `data` | `wget /healthz` |
+| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /healthz` |
 
 说明：
 
@@ -117,7 +117,13 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `S3_ENDPOINT` | `http://minio:9000` | S3 兼容端点（MinIO 或外部 `erikwang2013/oss`）；compose 省略时回落到 MinIO |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 回落到 `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`（最终默认 `minioadmin`） | 后端访问对象存储的凭证；使用外部 S3/oss 时显式设置 |
 | `S3_BUCKET` | `media` | 媒体桶名（需提前在对象存储中创建） |
-| `S3_PUBLIC_ORIGIN` | `http://localhost:8080`（compose）/ `http://127.0.0.1:8080`（Settings 默认） | 媒体网关对外域名，用于生成浏览器直传的预签名上传 URL（`/api/v1/uploads/presign`） |
+| `S3_PUBLIC_ORIGIN` | `http://localhost:8090`（compose）/ `http://127.0.0.1:8090`（Settings 默认） | 浏览器直传的 S3 上传代理对外地址（nginx :8090），用于生成预签名上传 URL（`/api/v1/uploads/presign`） |
+| `S3_PRESIGN_MODE` | `post` | 预签名上传方式：`post`（POST policy，MinIO 默认）或 `put`（PUT，oss 等未验证 POST policy 的后端推荐） |
+| `S3_UPSTREAM` | `minio:9000` | nginx `:8090` S3 上传代理与 `:8080` 媒体网关的上游 S3 服务（MinIO 用 `minio:9000`，oss 用 `oss:9000` 或可达地址） |
+| `S3_PORT` | `8090` | nginx S3 上传代理对外发布端口 |
+| `API_RATE_LIMIT_ENABLED` | `true` | 全局 API 限流开关（`/api/v1/*`，按客户端 IP + 租户 `api_rpm`） |
+| `API_RATE_LIMIT_PER_MINUTE` | `3000` | 单客户端 IP 每分钟 `/api/v1` 请求上限（滑动窗口） |
+| `RATE_LIMIT_FAIL_CLOSED` | `false` | Redis 限流后端不可用时是否拒绝请求（`false`=fail-open 并告警；`true`=fail-closed） |
 | `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**） |
 | `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
@@ -142,14 +148,14 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 
 ### 5.1 使用内置 MinIO（默认）
 
-无需额外配置：`docker compose ... up -d --build` 会自动启动 `minio`，后端默认连接 `http://minio:9000`，凭证回落到 `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`。首次使用需在对象存储中创建桶 `S3_BUCKET`（默认 `media`）；后续 seed/迁移脚本会负责初始化，当前可进入 MinIO 容器或使用 `mc` 创建：
+无需额外配置：`docker compose ... up -d --build` 会自动启动 `minio`，后端默认连接 `http://minio:9000`，凭证回落到 `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`。首次使用执行存储初始化脚本（幂等创建 `S3_BUCKET` 桶，默认 `media`，并设置匿名 `GetObject` 桶策略供内部媒体网关代理）：
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env \
-  exec minio sh -c 'mc alias set local http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" && mc mb -p local/media'
+  run --rm api python scripts/init_storage.py
 ```
 
-（若镜像内没有 `mc`，可使用 `minio/mc` 容器并接入同一 `data` 网络。）
+也可手动创建桶（`mc mb -p local/media`）；若桶不开放匿名读，`/media/` 媒体网关代理会返回 MinIO 403。
 
 > 提示：官方 MinIO 社区版镜像/下载在部分网络不可用（`dl.min.io` 410 as of 2026）。若拉取 `minio/minio` 失败，请配置镜像源（见第 1 节），或改用下面的 `erikwang2013/oss`。
 
@@ -178,10 +184,15 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
    ```dotenv
    S3_ENDPOINT=http://<oss-host>:9000
+   S3_UPSTREAM=<oss-host>:9000
    S3_ACCESS_KEY=AKIA_APP_KEY
    S3_SECRET_KEY=REPLACE_WITH_RANDOM_SECRET
    S3_BUCKET=media
+   S3_PRESIGN_MODE=put
+   S3_PUBLIC_ORIGIN=http://localhost:8090
    ```
+
+   说明：`S3_UPSTREAM` 是 nginx `:8090` S3 上传代理（及 `:8080` 媒体网关）转发的上游地址，需为 nginx 容器可解析/可达的 `host:port`；oss 未验证支持浏览器 POST policy，建议 `S3_PRESIGN_MODE=put`（预签名 PUT，完成确认仍校验实际大小 ≤ 声明大小）。首次配置后执行 `scripts/init_storage.py` 幂等建桶；若 oss 拒绝匿名桶策略（脚本会告警），需在 oss 控制台为媒体桶配置等价匿名 `GetObject` 策略，或后续给媒体网关增加上游签名。
 
    若 oss 与本 compose 栈运行在同一 Docker 宿主机，注意：
    - oss 默认只监听 `127.0.0.1:9000`（`oss.toml` 的 `listen`），且监听非回环地址时要求先设置随机 `jwt_secret`。容器内无法通过 `127.0.0.1` 访问宿主机，请把 oss 加入共享 Docker 网络（例如与 `compose_app` 网络互通，`S3_ENDPOINT=http://oss:9000`），或让 oss 监听宿主机内网地址并填 `http://<宿主机内网IP>:9000`（或在 compose override 中给 `api` 加 `extra_hosts: ["host.docker.internal:host-gateway"]` 后填 `http://host.docker.internal:9000`）。
@@ -234,13 +245,40 @@ $DC run --rm api alembic upgrade head
 
 镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。当前基线为 `0001_baseline`（36 张逻辑表 + 2 个审计分区 + 28 条 RLS policy + plan seed）与 `0002_invite_lookup_fn`（RLS 安全的邀请查询函数）。
 
-### 6.2 初始化数据 / 种子脚本（`seed_models.py` 已交付）
+### 6.2 初始化数据 / 种子脚本
 
 ```bash
+$DC run --rm api python scripts/init_storage.py
 $DC run --rm api python scripts/seed_models.py
 ```
 
-`seed_models.py` 幂等写入 4 个 provider、4 个 provider_model、7 条全局 model_route 与 4 条生效价（可重复执行，不覆盖管理员新建的价格/路由版本）。演示数据脚本 `seed_demo.py` 计划随 O6 交付。
+`init_storage.py` 幂等创建 `S3_BUCKET` 桶并设置匿名 `GetObject` 桶策略（MinIO/oss，`--no-public-read` 可跳过策略；oss 拒绝策略时告警）。`seed_models.py` 幂等写入 4 个 provider、4 个 provider_model、7 条全局 model_route 与 4 条生效价（可重复执行，不覆盖管理员新建的价格/路由版本）。演示数据脚本 `seed_demo.py` 计划随 O6 交付。
+
+### 6.8 大模型接入配置（管理端 API）
+
+平台管理员（`PLATFORM_ADMIN_EMAILS` 中的邮箱，先注册/登录获取 access token）可通过管理端 API 配置国内外主流大模型：
+
+```bash
+# 1) 查看内置 Provider 预设（OpenAI/Anthropic/Gemini/DeepSeek/Qwen/GLM/Moonshot/Doubao/MiniMax/百度文心）
+curl -s http://localhost:8080/api/v1/admin/provider-presets -H "Authorization: Bearer $TOKEN"
+
+# 2) 创建或更新 Provider（接口地址、适配器、凭据引用/环境变量名）
+curl -s -X POST http://localhost:8080/api/v1/admin/providers \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"code":"deepseek","name":"DeepSeek","adapter":"openai_compatible","base_url":"https://api.deepseek.com/v1","config":{"timeout_s":120}}'
+curl -s -X PATCH http://localhost:8080/api/v1/admin/providers/<provider_id> \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{"base_url":"https://api.deepseek.com/v1"}'
+
+# 3) 保存平台密钥（AES-256-GCM 加密、只写不读、列表仅返回 last4 掩码）
+curl -s -X POST http://localhost:8080/api/v1/admin/credentials \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"provider_id":"<provider_id>","name":"deepseek-prod","secret":"sk-..."}'
+
+# 4) 探测连通性（使用已保存平台密钥或 credential_ref=env:NAME，不回显密钥）
+curl -s -X POST http://localhost:8080/api/v1/admin/providers/<provider_id>/test -H "Authorization: Bearer $TOKEN"
+```
+
+随后在 `/api/v1/admin/providers/{id}/models`、`/api/v1/admin/model-routes`、`/api/v1/admin/model-prices` 配置模型、路由与生效价；租户 BYOK 使用 `/api/v1/tenants/current/provider-credentials`（需套餐 `byok` 特性）。
 
 ### 6.3 扩缩 worker
 
@@ -334,7 +372,7 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog endpoints under `/api/v1`; Alembic migrations and `backend/scripts/seed_models.py` are available; nginx runs the `secure_link` media gateway; a `clamav` service scans uploads. Frontend, generation media workers, review/render and admin modules continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0 hardening). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials); Alembic migrations, `scripts/seed_models.py` and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put`; `clamav`, `worker-llm` and `worker-moderation` services are included. Frontend, media generation, review/render and admin UI continue with the remaining tasks.
 
 **Quick start.**
 
@@ -347,9 +385,11 @@ curl -fsS http://localhost:8080/healthz
 
 Or `deploy/scripts/deploy.sh up|down|ps|logs|build|site`. Only nginx publishes a host port (`HTTP_PORT`, default 8080); data services (`postgres:18`, `pgbouncer`, `rabbitmq:4-management`, `redis:7-alpine`, `minio`) stay on the internal `data` network. Backend containers run as non-root uid/gid 1000 (`app`).
 
-**Object storage.** The app speaks the S3 API (path-style, boto3 SigV4) and selects storage purely via `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`. Defaults point to the bundled MinIO and fall back to `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`. To use [erikwang2013/oss](https://github.com/erikwang2013/oss), create an access key via its admin API (`POST /api/v1/login`, then `POST /api/v1/access-keys`) or console, set the four `S3_*` variables in `.env`, and optionally drop the `minio` service via a `!reset` depends_on override (see §5.2). If official MinIO images/binaries are unreachable (dl.min.io 410 as of 2026), use a registry mirror or switch to oss. `S3_PUBLIC_ORIGIN` and `S3_PRESIGN_MODE=post|put` are planned with the W4 media module.
+**Object storage.** The app speaks the S3 API (path-style, boto3 SigV4) and selects storage purely via `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`. Defaults point to the bundled MinIO and fall back to `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`. To use [erikwang2013/oss](https://github.com/erikwang2013/oss), create an access key via its admin API (`POST /api/v1/login`, then `POST /api/v1/access-keys`) or console, set `S3_ENDPOINT`, `S3_UPSTREAM` (e.g. `oss:9000`), `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_PRESIGN_MODE=put` and keep `S3_PUBLIC_ORIGIN=http://localhost:8090`; then run `scripts/init_storage.py` (idempotent bucket + anonymous `GetObject` policy for the internal media gateway). Browser uploads go through nginx `:8090` with SigV4-preserving Host/URI. If official MinIO images/binaries are unreachable (dl.min.io 410 as of 2026), use a registry mirror or switch to oss.
 
-**Operations.** Migrations: `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seed: `... run --rm api python scripts/seed_models.py` (`seed_demo.py` planned with O6). `worker-orch` currently consumes the `orchestration` queue only; add workers for `llm`/`moderation` and other queues as features land. Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
+**Operations.** Migrations: `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seed: `... run --rm api python scripts/seed_models.py` and `... run --rm api python scripts/init_storage.py` (`seed_demo.py` planned with O6). Workers: `worker-orch` (`orchestration`), `worker-llm` (`llm`), `worker-moderation` (`moderation`, depends on healthy `clamav`). Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
+
+**LLM providers.** Admin APIs (`/api/v1/admin/provider-presets`, `/api/v1/admin/providers`, `/api/v1/admin/credentials`, `/api/v1/admin/providers/{id}/test`) configure provider base URLs and AES-256-GCM-encrypted keys for OpenAI-compatible providers (OpenAI/DeepSeek/Qwen/GLM/Moonshot/Doubao/MiniMax/Baidu), Anthropic Claude and Google Gemini; tenant BYOK remains available under `/api/v1/tenants/current/provider-credentials`.
 
 **Static site.** Build from the repo root: `docker build -f deploy/site/Dockerfile -t ai-short-drama-site .` and run `docker run -d -p 80:80 ai-short-drama-site` (or `deploy/scripts/deploy.sh site`, port 8081). The image serves `site/` under `/ai-short-drama/`, redirects `/` to it, uses `404.html` / `en/404.html` as error pages, enables gzip, caches `assets/` for 7 days and HTML for 5 minutes. Put it behind a TLS-terminating reverse proxy for `https://package.erik.xyz/ai-short-drama/`.
 

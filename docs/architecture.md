@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.1.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
+> 状态：v1.2.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新；其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -86,15 +86,18 @@ backend/
 - **配置模型**：`provider`（adapter/base_url/credential_ref/config）→ `provider_model`（kind/capabilities/defaults/params_schema）→ `model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `provider_credential`（密文、只写不读）。
 - **路由解析**：服务端在任务创建时解析候选链；参数合并 `model.defaults ← route.params ← 请求参数`（JSON Schema 白名单）+ 能力校验；候选链/合并参数/取定单价写入任务快照；客户端不能指定 provider/model。
 - **ProviderAdapter 协议**：`generate_text / generate_image / generate_tts / submit_video / poll / fetch / cancel / moderate` + `capabilities`；同步类（图/文/TTS）直接返回，异步类（视频）两段式。
-- **安全**：`base_url` 仅 https + 白名单，解析后校验所有 IP 并固定连接 IP（防 DNS rebinding）、禁重定向；API Key 存 env/KMS；prompt 不含密钥、用户文本与指令分离、输出 Schema 校验。
+- **已接入大模型适配器（v1.2.0）**：`openai_compatible`（OpenAI / DeepSeek / 通义千问 Qwen / 智谱 GLM / Moonshot Kimi / 字节豆包 / MiniMax / 百度文心等 OpenAI 兼容接口）、`anthropic`（Claude Messages API，`x-api-key` + `anthropic-version`）、`gemini`（Google Gemini `generateContent`，`x-goog-api-key`）；三者均支持 `generate_text` 与轻量 `ping()` 连通性探测。
+- **管理端配置**：`GET /api/v1/admin/provider-presets` 提供国内外主流供应商预设；管理员可通过 `/admin/providers`（`base_url`/`adapter`/`credential_ref`/`config`）与 `/admin/credentials`（密钥 AES-256-GCM 加密、只写不读、掩码 `last4`）配置接口地址与密钥，`POST /admin/providers/{id}/test` 使用已保存平台凭据或环境变量引用探测连通性；租户 BYOK 走 `/tenants/current/provider-credentials`。
+- **安全**：`base_url` 仅 https + 白名单，解析后校验所有 IP 并固定连接 IP（防 DNS rebinding）、禁重定向；API Key 存 env/KMS；prompt 不含密钥、用户文本与指令分离、输出 Schema 校验；探测错误不回显密钥。
 - 详见 [dev 分支 model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)。
 
 ![模型网关](assets/zh/model-gateway.svg)
 
 ## 6. 媒体与渲染链路
 
-- **对象存储**：S3 兼容协议，默认 MinIO，可切自研 [erikwang2013/oss](https://github.com/erikwang2013/oss)（`S3_ENDPOINT` 切换，path-style）；上传签名 `S3_PRESIGN_MODE=post|put`；仅内网可达。
-- **媒体网关**：对外统一 `/media/{key}?t=...`（nginx `secure_link` HMAC，绑定 key + 过期 + 方法，TTL ≤ 600s，支持 Range）；MinIO 只在内网；上传经网关代理。
+- **对象存储（v1.2.0）**：S3 兼容协议，默认 MinIO，可切自研 [erikwang2013/oss](https://github.com/erikwang2013/oss)（`S3_ENDPOINT` / `S3_UPSTREAM` 切换，path-style SigV4）；仅内网可达。`scripts/init_storage.py` 幂等创建桶并设置匿名 `GetObject` 桶策略（供内部媒体网关代理）。
+- **浏览器上传（v1.2.0）**：nginx `:8090` 专用 S3 上传代理（`S3_PUBLIC_ORIGIN=http://localhost:8090`，`S3_UPSTREAM=minio:9000` 或 `oss:9000`，保留 URI 与 Host 以通过 SigV4）；`S3_PRESIGN_MODE=post`（预签名 POST policy，MinIO 默认）或 `put`（预签名 PUT，oss 等推荐）；完成确认时校验实际对象大小 ≤ 声明大小；扫描流程继续走 `upload.scan`。
+- **媒体网关**：对外统一 `/media/{key}?t=...`（nginx `secure_link` HMAC，绑定 key + 过期 + 方法，TTL ≤ 600s，支持 Range）；S3 上游仅内网；桶名通过 `S3_BUCKET` 注入 nginx 配置。
 - **上传管线**：presign（类型/大小/存储配额）→ complete → `upload.scan`（magic bytes、ClamAV、像素上限/拒 SVG/HTML、图片重编码去 EXIF、内容审核）→ `ready` 才可被引用。
 - **派生媒体**：`media.derive` 异步产出 `thumb` / `poster` / `preview`（H.264/AAC 可播预览）；单独产物写隐式 AI 元数据（XMP/EXIF/mp4 metadata）；不阻塞状态机。
 - **渲染导出**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
@@ -107,22 +110,23 @@ backend/
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
 - **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计仅 INSERT；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
-- **v1.1.0 已落地的实现**：
-  - 认证/会话：Argon2id 密码哈希；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项。
-  - 接口防护：统一错误体（不透出内部细节，422 剥离 `input/ctx`）、`X-Request-Id` 白名单透传、安全响应头（nosniff/Referrer-Policy/CSP/生产 HSTS）、请求体大小上限（默认 1 MiB）、`X-API-Version: v1`。
-  - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）。
+- **v1.1.0 / v1.2.0 已落地的实现**：
+  - 认证/会话：Argon2id 密码哈希（未知邮箱登录执行 dummy Argon2 校验以对齐时序）；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`/me/password` 与 `/me/email-change` 当前密码校验 10 次/15min 限流；邀请创建/接受 60 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项（畸形项停止回退、支持 IPv4-mapped IPv6）；生产环境启动校验 `JWT_SECRET`（≥32 字节且非占位）、`CREDENTIAL_ENC_KEY`（base64 32 字节）、`MEDIA_SIGN_SECRET`（非占位）。
+  - 全局 API 防护（v1.2.0）：`ApiRateLimitMiddleware` 对 `/api/v1/*` 执行客户端 IP 限流（默认 3000 次/60s，`API_RATE_LIMIT_PER_MINUTE` 可配）及租户 `api_rpm` 配额（有效鉴权 token 的 `tid`，`resolve_entitlements` 获取；为 0 不额外限制）；超限返回统一 429 体 + `Retry-After` + `X-Request-Id` + `X-API-Version` + 安全头；`RATE_LIMIT_FAIL_CLOSED` 可控制 Redis 不可用时限流 fail-closed/fail-open（默认 fail-open）。
+  - 接口防护：统一错误体（不透出内部细节，422 剥离 `input/ctx`）、`X-Request-Id` 白名单透传（500 日志与响应一致）、安全响应头（nosniff/Referrer-Policy/CSP/生产 HSTS）、请求体大小上限（默认 1 MiB）、`X-API-Version: v1`。
+  - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读，列表仅 `last4` 掩码）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额、POST 或 PUT）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）；审计 meta 卫生校验（拒绝 token/密码/邮箱/带 query URL/敏感键名与 camelCase 变体）。
   - 租户隔离与审计：RLS + `with_tenant` 事务内 `SET LOCAL ROLE app_rls` + `app.tenant_id`；审计与业务同事务、meta 只放 id/状态/字段名；软删统一 404 作用域。
-  - 缓存/限流韧性：权益与路由缓存 60s + 版本键失效，Redis 异常回退 DB（fail-open）；限流使用 Redis Lua 原子滑动窗口，Redis 不可用时 fail-open 并告警（当前策略，O5 复核）。
+  - 缓存/限流韧性（v1.2.0）：权益与路由缓存统一走 `core/cache.py` cache-aside：TTL 向下抖动（`0.8–1.0 × 60s`，防雪崩）、进程内 + Redis `SET NX` singleflight（防击穿）、缺省/空结果短负缓存（防穿透）、版本键失效；Redis 异常回退 DB（fail-open）；限流使用 Redis Lua 原子滑动窗口。
 - **尚待补齐（安全专项 O5 / 后续任务）**：
   - 应用层接口字段级加解密尚未实现；当前依赖 HTTPS 传输（compose/nginx 仅 HTTP，生产必须在边缘做 TLS 终止）。
-  - 全局 API 限流与租户 RPM 配额（`PlanLimits.api_rpm`）尚未接入入口；邀请/管理类接口限流、验证码/人机校验、IP 黑名单未实现。
-  - Redis 缓存击穿/穿透/雪崩防护：尚无热点 key 互斥（singleflight）、布隆过滤器/空值缓存、TTL 抖动或多级缓存；缓存/限流在 Redis 不可用时按 fail-open 处理。
-  - 管理员 2FA、密钥轮换/外部 KMS/Vault、备份加密与恢复演练、依赖/密钥扫描等按计划实施。
+  - 验证码/人机校验、IP 黑名单、WAF、管理员 2FA、密钥轮换/外部 KMS/Vault、备份加密与恢复演练、依赖/密钥扫描等按计划实施。
+  - Redis 高可用（哨兵/集群）、熔断降级与缓存预热等生产级增强待 O1/O5；负缓存仅覆盖空路由/缺失权益，未引入布隆过滤器或多级缓存。
+  - 生产数据库运行角色仍为 compose 默认 superuser `app`（`with_tenant` 通过 `SET LOCAL ROLE app_rls` 强制 RLS）；生产部署应切换为独立非特权运行角色并由迁移角色维护。
 - 评审记录（dev 分支）：[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md)（r1–r4）、[architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)。
 
 ## 8. 部署与运维
 
-- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`clamav`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
+- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`clamav`、`api`、`worker-orch`、`worker-llm`、`worker-moderation`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080` API/媒体网关 + `S3_PORT=8090` S3 上传代理）；测试 override 把端口映射到 `127.0.0.1`。
 - **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` healthcheck）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
 - **运维**：`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
 - **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 14 页 + 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。

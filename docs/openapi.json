@@ -2513,6 +2513,98 @@
         "title": "ProviderOut",
         "type": "object"
       },
+      "ProviderPresetModel": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "llm",
+              "keyframe",
+              "video",
+              "tts",
+              "moderation"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_key",
+          "display_name",
+          "kind"
+        ],
+        "title": "ProviderPresetModel",
+        "type": "object"
+      },
+      "ProviderPresetOut": {
+        "properties": {
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
+          },
+          "base_url": {
+            "title": "Base Url",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "credential_ref": {
+            "title": "Credential Ref",
+            "type": "string"
+          },
+          "default_models": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderPresetModel"
+            },
+            "title": "Default Models",
+            "type": "array"
+          },
+          "docs_url": {
+            "title": "Docs Url",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_zh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Zh"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "adapter",
+          "base_url",
+          "credential_ref",
+          "default_models",
+          "docs_url",
+          "notes"
+        ],
+        "title": "ProviderPresetOut",
+        "type": "object"
+      },
       "ProviderUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -4150,6 +4242,18 @@
             "title": "Fields",
             "type": "object"
           },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "default": "POST",
+            "title": "Method",
+            "type": "string"
+          },
           "storage_key": {
             "title": "Storage Key",
             "type": "string"
@@ -4319,7 +4423,7 @@
   },
   "info": {
     "title": "AI Short Drama API",
-    "version": "0.1.0"
+    "version": "1.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -4850,6 +4954,31 @@
           }
         },
         "summary": "Update Provider Model",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/provider-presets": {
+      "get": {
+        "operationId": "list_provider_presets_api_v1_admin_provider_presets_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProviderPresetOut"
+                  },
+                  "title": "Response List Provider Presets Api V1 Admin Provider Presets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Provider Presets",
         "tags": [
           "admin"
         ]
