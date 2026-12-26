@@ -371,6 +371,72 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "ModelCatalogItem": {
+        "properties": {
+          "capabilities": {
+            "additionalProperties": true,
+            "title": "Capabilities",
+            "type": "object"
+          },
+          "credit_rate": {
+            "title": "Credit Rate",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "defaults": {
+            "additionalProperties": true,
+            "title": "Defaults",
+            "type": "object"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          },
+          "price_effective_from": {
+            "format": "date-time",
+            "title": "Price Effective From",
+            "type": "string"
+          },
+          "provider_code": {
+            "title": "Provider Code",
+            "type": "string"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_code",
+          "provider_name",
+          "model_key",
+          "display_name",
+          "kind",
+          "capabilities",
+          "defaults",
+          "unit_price",
+          "credit_rate",
+          "currency",
+          "price_effective_from"
+        ],
+        "title": "ModelCatalogItem",
+        "type": "object"
+      },
       "ModelPriceCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3328,6 +3394,66 @@
         "summary": "Change Password",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/models/catalog": {
+      "get": {
+        "operationId": "list_models_catalog_api_v1_models_catalog_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "llm",
+                    "keyframe",
+                    "video",
+                    "tts",
+                    "moderation"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModelCatalogItem"
+                  },
+                  "title": "Response List Models Catalog Api V1 Models Catalog Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Models Catalog",
+        "tags": [
+          "tenant"
         ]
       }
     },

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import delete, select
@@ -225,6 +226,48 @@ def _require_custom_route_feature(session: Session, tenant_id: uuid.UUID) -> Non
 
     if not resolve_entitlements(session, tenant_id).features.custom_model_route:
         raise AppError("FORBIDDEN", "Custom model route is not enabled for this tenant", 403)
+
+
+def list_model_catalog(kind: str | None = None) -> list[schemas.ModelCatalogItem]:
+    """Enabled models under enabled providers with a currently effective price."""
+    from app.core.db import SessionLocal
+    from app.modules.v1.generation import schemas, service
+    from app.modules.v1.generation.models import Provider, ProviderModel
+
+    now = datetime.now(timezone.utc)
+    stmt = (
+        select(ProviderModel, Provider)
+        .join(Provider, Provider.id == ProviderModel.provider_id)
+        .where(Provider.enabled.is_(True), ProviderModel.enabled.is_(True))
+        .order_by(Provider.code, ProviderModel.model_key)
+    )
+    if kind is not None:
+        stmt = stmt.where(ProviderModel.kind == kind)
+    items: list[schemas.ModelCatalogItem] = []
+    with SessionLocal() as session:
+        for pm, provider in session.execute(stmt).all():
+            try:
+                price = service.effective_price(session, pm.id, at=now)
+            except AppError as exc:
+                if exc.code == "NO_PRICE":
+                    continue
+                raise
+            items.append(
+                schemas.ModelCatalogItem(
+                    provider_code=provider.code,
+                    provider_name=provider.name,
+                    model_key=pm.model_key,
+                    display_name=pm.display_name,
+                    kind=pm.kind,
+                    capabilities=dict(pm.capabilities or {}),
+                    defaults=dict(pm.defaults or {}),
+                    unit_price=price.unit_price,
+                    credit_rate=price.credit_rate,
+                    currency=price.currency,
+                    price_effective_from=price.effective_from,
+                )
+            )
+    return items
 
 
 def list_tenant_routes(tenant_id: uuid.UUID) -> list[schemas.ModelRouteOut]:

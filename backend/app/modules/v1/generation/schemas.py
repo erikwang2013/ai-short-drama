@@ -240,6 +240,20 @@ class ModelPriceOut(BaseModel):
     created_at: datetime
 
 
+class ModelCatalogItem(BaseModel):
+    provider_code: str
+    provider_name: str
+    model_key: str
+    display_name: str
+    kind: str
+    capabilities: dict[str, Any]
+    defaults: dict[str, Any]
+    unit_price: Decimal
+    credit_rate: Decimal
+    currency: str
+    price_effective_from: datetime
+
+
 Secret = Annotated[str, StringConstraints(min_length=1, max_length=8192)]
 
 

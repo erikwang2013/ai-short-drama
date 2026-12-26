@@ -3,6 +3,11 @@
 from typing import Any
 
 from app.core.errors import AppError
+from app.providers.adapters.defaults import (
+    ImageDefaultAdapter,
+    TtsDefaultAdapter,
+    VideoDefaultAdapter,
+)
 from app.providers.adapters.mock import (
     MockImageAdapter,
     MockLLMAdapter,
@@ -10,20 +15,20 @@ from app.providers.adapters.mock import (
     MockTtsAdapter,
     MockVideoAdapter,
 )
+from app.providers.adapters.openai_compatible import OpenAICompatibleAdapter
 from app.providers.base import ProviderAdapter, ProviderRuntime
 from app.providers.http import SafeHttpClient
 
-# The *_default / openai_compatible entries point at mocks until M6 adds real adapters.
 ADAPTERS: dict[str, type[ProviderAdapter]] = {
     "llm_mock": MockLLMAdapter,
     "image_mock": MockImageAdapter,
     "video_mock": MockVideoAdapter,
     "tts_mock": MockTtsAdapter,
     "moderation_mock": MockModerationAdapter,
-    "openai_compatible": MockLLMAdapter,
-    "image_default": MockImageAdapter,
-    "video_default": MockVideoAdapter,
-    "tts_default": MockTtsAdapter,
+    "openai_compatible": OpenAICompatibleAdapter,
+    "image_default": ImageDefaultAdapter,
+    "video_default": VideoDefaultAdapter,
+    "tts_default": TtsDefaultAdapter,
 }
 
 
