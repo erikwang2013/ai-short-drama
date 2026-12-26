@@ -232,34 +232,30 @@ def test_permissions_not_found_no_route_and_empty_episode(
         )
 
 
-def test_second_non_replace_task_does_not_append_duplicate_shots(
+def test_second_active_task_is_rejected(
     project_client: TestClient, app_db: ModuleType, sent_tasks: list[dict[str, Any]]
 ) -> None:
     client = project_client
     fx = seed_episode(client, app_db, suffix="P6DUP")
     sid = fx["scene_id"]
     first = post_scene_generate(client, fx)
-    second = post_scene_generate(client, fx)
     expect(first, 202)
-    expect(second, 202)
-    task1, task2 = first.json()["task_id"], second.json()["task_id"]
-    assert task1 != task2 and len(sent_tasks) == 2
+    task1 = first.json()["task_id"]
+    second = post_scene_generate(client, fx)
+    expect(second, 409, "TASK_ALREADY_ACTIVE")
+    assert len(sent_tasks) == 1
+    assert _task_count(app_db, fx["episode_id"]) == 1
 
     run_worker(task1)
-    run_worker(task2)
     assert [s["order_no"] for s in list_shots(client, fx["hdrs"], sid)] == [1, 2]
     assert task_row(app_db, task1)["status"] == "succeeded"
-    row2 = task_row(app_db, task2)
-    assert (row2["status"], row2["error_code"], row2["error"]) == (
-        "failed", "invalid", "SCENE_HAS_SHOTS"
-    )
-    assert attempts(app_db, task2) == []
-    assert ledgers(app_db, task2) == []
     assert balance(app_db, fx["team_id"]) == Decimal("100.00")
     assert len(audits(app_db, fx["team_id"], "storyboard.generated")) == 1
-    failed = audits(app_db, fx["team_id"], "storyboard.generate_failed")
-    assert len(failed) == 1 and failed[0].meta["error_code"] == "invalid"
-    assert_clean(failed[0].meta)
+    assert audits(app_db, fx["team_id"], "storyboard.generate_failed") == []
+    # Once the task finished, existing shots make a non-replace request a skip again.
+    after = post_scene_generate(client, fx)
+    expect(after, 200)
+    assert after.json() == {"skipped": True}
 
 
 def test_hook_rechecks_existing_shots_under_episode_lock(

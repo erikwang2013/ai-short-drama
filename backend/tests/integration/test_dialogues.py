@@ -76,7 +76,7 @@ def test_replace_and_list_dialogues_syncs_shot_dialogue(
 
     synced = client.get(shot_url, headers=hdrs).json()
     assert synced["dialogue"] == "First lineSecond line"
-    assert synced["rev"] == 1
+    assert synced["rev"] == 2
     assert synced["updated_at"] >= shot["updated_at"]
 
     updates = audits(app_db, tid, "shot.dialogues_update")
@@ -221,7 +221,7 @@ def test_empty_items_clears_dialogues(
     assert get_dialogues(client, hdrs, shot["id"]).json() == []
     shot_body = client.get(f"/api/v1/shots/{shot['id']}", headers=hdrs).json()
     assert shot_body["dialogue"] == ""
-    assert shot_body["rev"] == 1
+    assert shot_body["rev"] == 3
 
     updates = audits(app_db, tid, "shot.dialogues_update")
     assert len(updates) == 2

@@ -92,6 +92,8 @@ def create_shot(
         raise AppError("VALIDATION_ERROR", "Field is not writable", 422)
     common.validate_shot_non_null(fields)
     common.validate_shot_refs(session, tenant_id, fields)
+    common.lock_episode(session, episode_id)
+    common.assert_shot_quota(session, tenant_id, episode_id)
     if order_no is None:
         current_max = session.scalar(
             select(func.max(Shot.order_no)).where(
@@ -253,14 +255,20 @@ def restore_shot(
     )
     if shot is None:
         raise AppError("NOT_FOUND", "Shot not found", 404)
-    # Shot cannot return while its scene/episode/project is trashed; stored order_no
-    # is kept as-is (shot has no unique order index).
+    # Shot cannot return while its scene/episode/project is trashed; its stored
+    # order_no must still be free among alive shots.
     if not common.scene_alive(session, tenant_id, shot.scene_id):
         raise AppError("NOT_FOUND", "Shot not found", 404)
     common.alive_episode_project_id(session, tenant_id, shot.episode_id)
+    common.lock_episode(session, shot.episode_id)
+    common.assert_shot_quota(session, tenant_id, shot.episode_id)
+    common.assert_shot_order_free(session, tenant_id, shot.scene_id, shot.order_no)
     shot.deleted_at = None
     shot.updated_at = common.now()
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        raise AppError("CONFLICT", "Shot order_no already exists", 409) from exc
     _relink_scene(session, shot.scene_id)
     audit(
         session, tenant_id=tenant_id, actor_id=actor_id, action="shot.restore",
@@ -278,6 +286,8 @@ def duplicate_shot(
     session: Session, tenant_id: uuid.UUID, shot_id: uuid.UUID, actor_id: uuid.UUID | None
 ) -> Shot:
     source = common.alive_shot(session, tenant_id, shot_id)
+    common.lock_episode(session, source.episode_id)
+    common.assert_shot_quota(session, tenant_id, source.episode_id)
     current_max = session.scalar(
         select(func.max(Shot.order_no)).where(
             Shot.scene_id == source.scene_id,
@@ -313,7 +323,10 @@ def duplicate_shot(
         locked=False,
     )
     session.add(new_shot)
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError as exc:
+        raise AppError("CONFLICT", "Shot order_no already exists", 409) from exc
     _relink_scene(session, source.scene_id)
     audit(
         session, tenant_id=tenant_id, actor_id=actor_id, action="shot.duplicate",
@@ -354,18 +367,38 @@ def reorder_shots(
     actor_id: uuid.UUID | None,
 ) -> list[Shot]:
     scene = common.alive_scene(session, tenant_id, scene_id)
+    common.lock_episode(session, scene.episode_id)
     alive = common.scene_shots(session, tenant_id, scene_id)
+    if any(item.locked for item in alive):
+        raise AppError("SHOT_LOCKED", "Shot is locked", 409)
     by_id = {item.id: item for item in alive}
     if len(shot_ids) != len(by_id) or set(shot_ids) != set(by_id):
         raise AppError("VALIDATION_ERROR", "shot_ids must match alive shots in scene", 422)
+    # Two-phase update avoids intermediate unique violations on (scene_id, order_no):
+    # first move every alive shot to a distinct negative value, then assign 1..n.
+    session.execute(
+        update(Shot)
+        .where(Shot.scene_id == scene_id, Shot.deleted_at.is_(None))
+        .values(order_no=-Shot.order_no)
+        .execution_options(synchronize_session=False)
+    )
     for order_no, shot_id in enumerate(shot_ids, start=1):
-        by_id[shot_id].order_no = order_no
-    session.flush()
+        session.execute(
+            update(Shot)
+            .where(
+                Shot.id == shot_id,
+                Shot.scene_id == scene_id,
+                Shot.deleted_at.is_(None),
+            )
+            .values(order_no=order_no)
+            .execution_options(synchronize_session=False)
+        )
+    session.expire_all()
     _relink_scene(session, scene_id)
     ordered = common.scene_shots(session, tenant_id, scene_id)
     audit(
         session, tenant_id=tenant_id, actor_id=actor_id, action="shot.reorder",
-        target_type="scene", target_id=scene.id,
+        target_type="scene", target_id=scene_id,
         meta={"scene_id": str(scene_id), "shot_ids": [str(sid) for sid in shot_ids]},
     )
     return ordered

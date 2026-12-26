@@ -5,9 +5,10 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import bindparam, select, text
+from sqlalchemy import bindparam, func, select, text
 from sqlalchemy.orm import Session
 
+from app.core.entitlements import resolve_entitlements
 from app.core.errors import AppError
 from app.modules.v1.storyboard.models import Scene, Shot
 
@@ -248,6 +249,54 @@ def assert_shot_order_free(
     )
     if session.scalar(stmt) is not None:
         raise AppError("CONFLICT", "Shot order_no already exists", 409)
+
+
+def lock_episode(session: Session, episode_id: uuid.UUID) -> None:
+    """Transaction-scoped episode lock serializes quota counting and shot creation."""
+    row = session.execute(
+        text("SELECT id FROM episode WHERE id = :eid FOR UPDATE"), {"eid": episode_id}
+    ).first()
+    if row is None:
+        raise AppError("NOT_FOUND", "Episode not found", 404)
+
+
+def episode_alive_shots(
+    session: Session,
+    tenant_id: uuid.UUID,
+    episode_id: uuid.UUID,
+    exclude_scene_ids: set[uuid.UUID] | None = None,
+) -> int:
+    stmt = (
+        select(func.count())
+        .select_from(Shot)
+        .where(
+            Shot.tenant_id == tenant_id,
+            Shot.episode_id == episode_id,
+            Shot.deleted_at.is_(None),
+        )
+    )
+    if exclude_scene_ids:
+        stmt = stmt.where(Shot.scene_id.notin_(exclude_scene_ids))
+    return int(session.scalar(stmt) or 0)
+
+
+def quota_exceeded(existing: int, new_shots: int, limit: int) -> bool:
+    return limit >= 0 and existing + new_shots > limit
+
+
+def assert_shot_quota(
+    session: Session,
+    tenant_id: uuid.UUID,
+    episode_id: uuid.UUID,
+    new_shots: int = 1,
+    *,
+    exclude_scene_ids: set[uuid.UUID] | None = None,
+) -> None:
+    """Caller must hold the episode row lock."""
+    limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
+    existing = episode_alive_shots(session, tenant_id, episode_id, exclude_scene_ids)
+    if quota_exceeded(existing, new_shots, limit):
+        raise AppError("QUOTA_EXCEEDED", "Episode shot limit exceeded", 409)
 
 
 def scene_shots(session: Session, tenant_id: uuid.UUID, scene_id: uuid.UUID) -> list[Shot]:
