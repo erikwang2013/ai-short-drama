@@ -1,6 +1,6 @@
 # AI 短剧生产系统 · 功能深拆（Feature Breakdown）
 
-> 仓库：`/home/wwwroot/open-project/ai-short-drama`（分支 `feat/v1.2`，HEAD `6940881`，v1.2.0 文档口径）
+> 仓库：`/home/wwwroot/open-project/ai-short-drama`（v1.2.0 已发布：`main` `22526fd` / tag `v1.2.0`；初稿核验基线 `feat/v1.2` `6940881`）
 > 日期：2026-12-26 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档与 SDD 台账；所有数字均可用文中给出的命令/文件复核，无法直接核实处标注「待核实」。
 > 说明：本文件是只读分析的唯一产物，未修改任何代码、文档或 git 状态。
 
@@ -19,9 +19,9 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 / HEAD | `feat/v1.2` / `6940881 docs: update documentation for v1.2.0` |
-| 版本口径 | README/docs 标称 **v1.2.0**；但 `git tag` 最新为 `v1.1.0`，`git describe` = `v1.1.0-6-g6940881`（**v1.2.0 tag 尚未创建**） |
-| v1.2 提交 | `3daabc4` SVG 图 → `9b7f005` 全局 API 限流/缓存加固/安全修复 → `76f484f` 双对象存储 + post/put 预签名 → `4585d00` Anthropic/Gemini 适配器 + 预设 + 管理端密钥配置 → `28b10dc` 源码头 + 内嵌完整性标记 → `6940881` 文档更新 |
+| 分支 / HEAD | `main` / `22526fd docs: add feature breakdown and detailed development task plan`（v1.2.0 已合并发布） |
+| 版本口径 | README/docs 标称 **v1.2.0**；tag `v1.2.0` 已创建并推送（指向 `22526fd`），GitHub Release 已发布 |
+| v1.2 提交 | `3daabc4` SVG 图 → `9b7f005` 全局 API 限流/缓存加固/安全修复 → `76f484f` 双对象存储 + post/put 预签名 → `4585d00` Anthropic/Gemini 适配器 + 预设 + 管理端密钥配置 → `28b10dc` 源码头 + 内嵌完整性标记 → `6940881` 文档更新 → `22526fd` 功能深拆与开发规划 |
 | 工作区 | 仅 `.gitignore` 修改（+12 行）及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `ruvector.db`）；v1.2 业务改动均已提交 |
 | 任务进度 | 67 项任务计划（12+6+7+8+10+7+7+10）中，台账 `progress.md` 记为 complete 的为 **27 项**：F1–F12、M1–M6、P1–P7、A1–A2；**剩余 40 项**：A3–A8(6)、G1–G10(10)、R1–R7(7)、O1–O7(7)、FE1–FE10(10) |
 | 计划外增量 | v1.2.0 三条工作流（LLM 适配器/预设/管理端探测、全局限流+缓存加固+生产密钥校验、MinIO/oss 双存储+nginx :8090+`init_storage.py`）及 SVG 图、源码头/内嵌标记、文档同步，不计入 67 项任务 |
@@ -86,7 +86,7 @@
 - **安全头**：`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`CSP: default-src 'none'; frame-ancestors 'none'`；非 dev/test 且非本地 Host 时追加 HSTS。
 - **限流**：Redis Lua 滑动窗口（`rl:*`）；全局 `/api/v1/*`（OPTIONS 豁免）：客户端 IP 默认 3000 次/60s（`API_RATE_LIMIT_PER_MINUTE`），Bearer access token 可解出 `tid` 时再按租户 `api_rpm` 限流（0 或负数=不额外限制）；超限返回统一 429 + `Retry-After` + 安全头；`RATE_LIMIT_FAIL_CLOSED` 默认 false（Redis 故障 fail-open）。IP 识别只信 `TRUSTED_PROXIES` 内的 XFF 最右非代理项（v1.2 修复）。
 - **缓存**（`core/cache.py`）：cache-aside：TTL 抖动 `[0.8,1.0]×base`（最小 1s）、进程内锁 + Redis `SET NX PX 5000` singleflight、负缓存 8s（可带版本标签）、Lua compare-and-delete 释放锁、Redis 异常回退 DB。
-- **已知缺口/风险**：按路由的细粒度用户/租户限流未做（仅登录/邀请/令牌等点状限流 + 全局限流）；fail-open 默认；无分布式追踪/结构化日志字段贯通；OpenAPI `info.version` 仍为 `0.1.0`；部分 202 响应未写入 OpenAPI 描述；`app.add_middleware` 顺序需保持（已由单测覆盖）。
+- **已知缺口/风险**：按路由的细粒度用户/租户限流未做（仅登录/邀请/令牌等点状限流 + 全局限流）；fail-open 默认；无分布式追踪/结构化日志字段贯通；OpenAPI `info.version` 已随 v1.2.0 对齐为 `1.2.0`；部分 202 响应未写入 OpenAPI 描述；`app.add_middleware` 顺序需保持（已由单测覆盖）。
 
 ### 2.5 审计与软删（F11，已交付）
 
@@ -319,7 +319,7 @@
 | 认证/租户半成品缺陷（F7–F10） | W1 | 登出只处理主租户；无邮件 outbox（邀请/验证/重置提交后发送）；忘记密码时序；重置不清 change-email token；`PATCH /tenants/current` 整块覆盖 settings；pending 邀请清理缺失；OpenAPI 202/Idempotency-Key 文档缺失 |
 | 模型网关缺口 | W4–W5 | 无熔断；`NO_PRICE` 中止整链；参数 schema 不校验 defaults/route；估费忽略 `unit`；目录 N+1；`structured_output` 能力未校验；`base_url` 无域名白名单；无真实非 LLM 适配器 |
 | 订阅/支付/套餐 | Phase 1/2 | `subscription` 仅建表；无支付/发票/订阅状态机/credits 结转（计划明确 Phase 2 支付，但订阅生命周期属于 Phase 1 预期需核实） |
-| 文档/配置漂移 | — | `model-gateway.md` 写 35 表（实际 36）；OpenAPI `info.version=0.1.0`；dev `plan.md` 交付状态停在 v1.0.x；v1.2.0 tag 未创建；`.env.example` 是否含 v1.2 新增键（`CREDENTIAL_ENC_KEY/CLAMAV_*/S3_PUBLIC_ORIGIN`）待核实（历史报告提到缺失/编辑受限） |
+| 文档/配置漂移 | — | 表数量/OpenAPI 版本/dev `plan.md` 状态/v1.2.0 tag 已随 v1.2.0 发布修正；`.env.example` 仍缺 v1.2 新增键（`CREDENTIAL_ENC_KEY`、`API_RATE_LIMIT_*`、`CLAMAV_*`、`S3_*` 等，历史报告提到缺失/编辑受限）待补 |
 
 ### 4.3 P2（非 MVP / 优化 / 文档与后续阶段）
 
@@ -357,7 +357,7 @@
 | 模型/计费 | `NO_PRICE` 中止整链；参数只校验原始请求；估费忽略 `unit`；`build_adapter` 异常未归类；并发 consume 预检与实扣竞态（实扣已重锁）；catalog N+1；seed 缓存 TTL；`structured_output` 未校验；无熔断/缓存复用/stale 处理；`text_call` 预检只看首候选 |
 | 上传/存储 | 配额仅 presign 检查；complete 行锁内远程 head；入队失败停在 scanning；被拒上传不回收配额；ClamAV 关闭即跳过扫描；oss 未实测；上传经 nginx 未端到端联调；用途白名单重复维护；`PURPOSE_MEDIA_TYPES`/guard 私函数耦合 |
 | 安全/运维 | 运行库 superuser、HTTP-only、字段加密/2FA/WAF/密钥轮换缺失；限流默认 fail-open；审计 DB 权限；备份恢复演练未核实；可观测性缺失；前端缺失 |
-| CI/部署 | MinIO 镜像可达性；gitleaks 许可证；nginx `--no-deps` 假设；无前端 job；`uv.lock` 不入库；文档漂移（表数量、OpenAPI 版本、plan 状态、v1.2.0 tag、`.env.example` 键待核实） |
+| CI/部署 | MinIO 镜像可达性；gitleaks 许可证；nginx `--no-deps` 假设；无前端 job；`uv.lock` 不入库；`.env.example` 仍缺 v1.2 新增键（待补） |
 
 ---
 
@@ -367,8 +367,8 @@
 2. **架构约束是可执行、可验证的**：模块化单体 + RLS（28 表 FORCE，`with_tenant` 强制切换 `app_rls`）+ DB 驱动模型路由/快照/幂等 + 乐观锁 + 同事务审计 + 审计 meta 卫生 + CI 护栏（RLS 覆盖、导入边界、Compose、OpenAPI 零 diff、alembic 单头）形成了一套自洽的内核；这也让后续补齐 A3–A8/G1–G10/R1–R7 有稳定接口（`RouteCandidate`、`create_task`、`run_text_task`、`consume_direct`、`guard_text/media`、`register_check`、`publish_event` 等）。
 3. **计费与任务最关键的「账务安全」尚缺**：当前只有 LLM 直接扣费（`consume_direct`，行锁 + 可用余额 = 余额 − held + 唯一消费索引），而 `credit_hold` 预扣/结算/释放、三级预算、每日上限、告警、状态机/版本快照、`input_hash` 复用、stale 结果与 SSE 均在 G1–G8；在这些落地前，系统可以演示与压测文本链路，但不具备生产计价与并发扣费保障。
 4. **真正需要优先收口的不是新功能而是边界语义债**：并发与幂等（`replace=true`、整集配额锁被直连 shot 端点绕开、refresh 并发、consume 预检）、租户上下文（worker `_task_tenant`/管理后台 `SessionLocal` 依赖 superuser 绕过 RLS）、审计只追加的 DB 授权与文档不一致、邮件无 outbox、存储配额只查 presign 且不回收、`shot.order_no` 无 DB 唯一约束——这些都会在 P0 功能落地时被放大，应在 G/A/R 实施前按 P1 清理。
-5. **上线视角的 P0 还包括合规与运行前置**：AI 显式水印/隐式元数据（R6）、授权校验（A5）、生产邮件投递（SMTP/outbox）、TLS 终止与非特权 DB 角色、2FA/WAF/字段加密、可观测性与备份恢复演练均未交付；当前状态适合作为「开发/验证基线（v1.2.0，待打 tag）」，不宜直接对外作为生产服务。文档漂移（表数量表述、OpenAPI 版本、plan 状态、v1.2 tag）应随下一次发布一并修正。
+5. **上线视角的 P0 还包括合规与运行前置**：AI 显式水印/隐式元数据（R6）、授权校验（A5）、生产邮件投递（SMTP/outbox）、TLS 终止与非特权 DB 角色、2FA/WAF/字段加密、可观测性与备份恢复演练均未交付；当前状态适合作为「开发/验证基线（v1.2.0 已发布 tag）」，不宜直接对外作为生产服务。文档漂移（表数量表述、OpenAPI 版本、plan 状态、v1.2 tag）已随 v1.2.0 修正。
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-26 工作区快照（HEAD `6940881`）；`feature` 状态以代码+测试+迁移为准，规划文档仅用于差距对照。未逐页复核 `dev` 分支 `site/` 内容、O4 备份恢复演练、`.env.example` 当前键集合与真实供应商联网行为，相关处已标注「待核实」。*
+*核实范围说明：本拆解基于 2026-12-26 工作区快照（初稿 HEAD `6940881`，v1.2.0 发布后于 `22526fd` 校对发布状态口径）；`feature` 状态以代码+测试+迁移为准，规划文档仅用于差距对照。未逐页复核 `dev` 分支 `site/` 内容、O4 备份恢复演练、`.env.example` 当前键集合与真实供应商联网行为，相关处已标注「待核实」。*

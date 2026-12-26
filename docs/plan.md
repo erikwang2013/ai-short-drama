@@ -2,12 +2,11 @@
 
 > 定位：短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片/版本保障可交付，多租户与计费支撑三类客户。
 
-## 当前交付状态（2026-12-26，v1.0.x）
+## 当前交付状态（2026-12-26，v1.2.0）
 
-- **已完成**：规划基线（本文件、DDL、API、Celery 任务、模型网关、模式配置、PM 评审 r1–r4、两轮架构评审与就绪清单、范围冻结、67 项任务拆解）；静态官网（仅 dev 分支 `site/`）；Docker 部署（`backend/Dockerfile`、`deploy/compose/`、`deploy/site/`、`docs/deploy/docker.md`）；项目宠物与中英文 README；Apache-2.0；Cinetic 发布影片（`docs/media/cinetic/`，见 [ADR-0006](adr/0006-cinetic-motion-design.md)）。
-- **W1 任务已完成**：F1 后端脚手架（FastAPI `/healthz`、Settings、uv/ruff/mypy/pytest）；F2 Compose 栈（PG18/PgBouncer/RabbitMQ/Redis/MinIO/API/Worker/Beat/nginx + 测试 override，13 项架构测试）；F3 PG18 + PgBouncer + RLS PoC（`uuidv7()`、RLS、prepared statements、`SKIP LOCKED`，4 项集成测试，结论：SQLAlchemy 2 同步 + psycopg3，`prepare_threshold=None`）。
-- **进行中**：SDD 任务自 F4（媒体网关 PoC）起继续；F4 受 MinIO 官方镜像拉取不可用影响待验证（文档/compose 已改为 S3 兼容可切换 `erikwang2013/oss`）。
-- **文档**：文档导航见 [README.md](README.md)，架构见 [architecture.md](architecture.md)，功能见 [features.md](features.md)。
+- **已完成**：v1.2.0 已合并 `main`（`22526fd`）并发布 tag / GitHub Release；规划基线（本文件、DDL、API、Celery 任务、模型网关、模式配置、PM 评审 r1–r4、两轮架构评审与就绪清单、范围冻结、67 项任务拆解）；后端生产内核第一阶段（F1–F12、M1–M6、P1–P7、A1–A2）与 v1.2.0 增量（全局限流/缓存加固、MinIO/oss 双存储、Anthropic/Gemini 适配器与 10 家国内外预设、管理端密钥配置、SVG 架构/功能/请求周期/生命周期图、功能深拆与 v1.3–v1.5 73 项任务规划）；静态官网（仅 dev 分支 `site/`，已同步 v1.2.0）；Docker 部署（`backend/Dockerfile`、`deploy/compose/`、`deploy/site/`、`docs/deploy/docker.md`）；项目宠物与中英文 README；Apache-2.0；Cinetic 发布影片（`docs/media/cinetic/`，见 [ADR-0006](adr/0006-cinetic-motion-design.md)）。
+- **进行中**：业务模块 A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10 按 [development-plan.md](development-plan.md)（73 项任务、6 个迭代）推进；`deploy/compose/.env.example` 仍缺 v1.2 新增键待补（编辑受限）。
+- **文档**：文档导航见 [README.md](README.md)，架构见 [architecture.md](architecture.md)，功能见 [features.md](features.md)，功能深拆见 [feature-breakdown.md](feature-breakdown.md)，开发规划见 [development-plan.md](development-plan.md)。
 
 ## 1. 不变的原则
 
