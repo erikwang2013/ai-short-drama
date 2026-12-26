@@ -2,9 +2,7 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  # Manual trigger only; push / pull_request do not run CI automatically.
   workflow_dispatch:
 
 permissions:

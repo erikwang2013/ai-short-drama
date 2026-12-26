@@ -61,17 +61,15 @@ def test_workflow_defines_exactly_the_four_jobs() -> None:
     assert set(_jobs()) == REQUIRED_JOBS
 
 
-def test_workflow_runs_on_pull_request_and_push_to_main() -> None:
+def test_workflow_is_manual_only() -> None:
     workflow = _workflow()
     # PyYAML 1.1 parses the bare `on` key as boolean True.
     triggers = workflow["on"] if "on" in workflow else workflow[True]
     if isinstance(triggers, list):
-        assert {"pull_request", "push"} <= set(triggers)
+        assert triggers == ["workflow_dispatch"]
         return
     assert isinstance(triggers, dict)
-    assert "pull_request" in triggers
-    push = triggers["push"]
-    assert push is None or "main" in push.get("branches", [])
+    assert set(triggers) == {"workflow_dispatch"}
 
 
 def test_every_job_checks_out_code_caches_uv_and_syncs_dependencies() -> None:
