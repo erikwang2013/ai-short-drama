@@ -180,7 +180,7 @@ def assert_if_match_hardening() -> None:
         try:
             _parse_if_match(raw)
         except AppError as exc:
-            assert exc.code == "VALIDATION_ERROR" and exc.status_code == 422, raw
+            assert exc.code == "VALIDATION_ERROR" and exc.status_code == 400, raw
         else:
             raise AssertionError(f"If-Match {raw!r} should be rejected")
 

@@ -4,14 +4,14 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.audit import audit
 from app.core.errors import AppError
 from app.modules.v1.storyboard import _common as common
-from app.modules.v1.storyboard.models import ShotDialogue
+from app.modules.v1.storyboard.models import Shot, ShotDialogue
 
 
 def _ordered_dialogues(
@@ -66,7 +66,7 @@ def replace_dialogues(
     items: list[dict[str, Any]],
     actor_id: uuid.UUID | None,
 ) -> list[ShotDialogue]:
-    """Replace all dialogue lines for a shot and sync shot.dialogue (no rev bump)."""
+    """Replace all dialogue lines for a shot and atomically bump shot.rev."""
     shot = common.alive_shot(session, tenant_id, shot_id)
     if shot.locked:
         raise AppError("SHOT_LOCKED", "Shot is locked", 409)
@@ -93,12 +93,31 @@ def replace_dialogues(
         for index, item in enumerate(ordered, start=1)
     ]
     session.add_all(rows)
-    shot.dialogue = "".join(item["text"] for item in ordered)
-    shot.updated_at = common.now()
     try:
         session.flush()
+        matched = session.scalar(
+            update(Shot)
+            .where(
+                Shot.id == shot.id,
+                Shot.locked.is_(False),
+                Shot.deleted_at.is_(None),
+            )
+            .values(
+                rev=Shot.rev + 1,
+                dialogue="".join(item["text"] for item in ordered),
+                updated_at=common.now(),
+            )
+            .returning(Shot.id)
+            .execution_options(synchronize_session=False)
+        )
     except IntegrityError as exc:
         raise AppError("CONFLICT", "Dialogue lines could not be replaced", 409) from exc
+    if matched is None:
+        session.refresh(shot)
+        if shot.locked:
+            raise AppError("SHOT_LOCKED", "Shot is locked", 409)
+        raise AppError("NOT_FOUND", "Shot not found", 404)
+    session.expire(shot)
     audit(
         session,
         tenant_id=tenant_id,

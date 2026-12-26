@@ -54,7 +54,7 @@ def _parse_if_match(value: str | None) -> int:
     if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
         raw = raw[1:-1].strip()
     if not (raw.isascii() and raw.isdigit()) or int(raw) < 1:
-        raise AppError("VALIDATION_ERROR", "If-Match must be a positive integer rev", 422)
+        raise AppError("VALIDATION_ERROR", "If-Match must be a positive integer rev", 400)
     return int(raw)
 
 
@@ -318,6 +318,13 @@ def batch_update_shots(
     "/scenes/{id}/storyboard/generate",
     response_model=schemas.StoryboardGenerateOut,
     response_model_exclude_defaults=True,
+    responses={
+        200: {"description": "Generation skipped because the scene already has shots"},
+        202: {
+            "model": schemas.StoryboardGenerateOut,
+            "description": "Storyboard generation task accepted",
+        },
+    },
 )
 def generate_scene_storyboard(
     id: uuid.UUID,
@@ -348,6 +355,14 @@ def generate_scene_storyboard(
 @router.post(
     "/episodes/{id}/storyboard/generate",
     response_model=schemas.EpisodeStoryboardGenerateOut,
+    responses={
+        200: {
+            "description": (
+                "Per-scene storyboard tasks created; scenes with existing shots or "
+                "an active task are skipped"
+            )
+        }
+    },
 )
 def generate_episode_storyboard(
     id: uuid.UUID,

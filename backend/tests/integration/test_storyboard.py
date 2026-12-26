@@ -69,7 +69,7 @@ def test_shot_patch_requires_if_match_and_conflict(
     )
     for v in ("abc", "0", "-1", "+1", "1.0"):
         bad = client.patch(url, json={"action_desc": "x"}, headers={**hdrs, "If-Match": v})
-        expect(bad, 422, "VALIDATION_ERROR")
+        expect(bad, 400, "VALIDATION_ERROR")
     assert_if_match_hardening()
     ok = patch_shot(
         client, hdrs, s1["id"], 1, {"action_desc": "New action", "camera_move": "push"}

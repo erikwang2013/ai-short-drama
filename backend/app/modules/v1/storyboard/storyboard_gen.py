@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import ValidationError
-from sqlalchemy import func, select, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.audit import audit
@@ -22,6 +22,7 @@ from app.core.events import publish_event
 from app.modules.v1.generation import task_service, text_call
 from app.modules.v1.generation.route_resolver import RouteCandidate, resolve_candidates
 from app.modules.v1.moderation import service as moderation_service
+from app.modules.v1.storyboard import _common as common
 from app.modules.v1.storyboard import service as storyboard_service
 from app.modules.v1.storyboard.models import Scene, Shot
 from app.modules.v1.storyboard.schemas import DraftShot, StoryboardDraft  # noqa: F401
@@ -33,6 +34,7 @@ _INVALID_ERROR = "Invalid storyboard response"
 _BLOCKED_ERROR = "Storyboard blocked by moderation"
 _QUOTA_ERROR = "QUOTA_EXCEEDED"
 _SCENE_HAS_SHOTS_ERROR = "SCENE_HAS_SHOTS"
+_TASK_ACTIVE_ERROR = "An active storyboard task already exists for this scene"
 _PROMPT_PREFIX = (
     'Return only JSON shaped as storyboard_draft: {"shots":[{"shot_size":"...",'
     '"camera_angle":"...","camera_move":"...","action_desc":"...","dialogue":"...",'
@@ -92,41 +94,46 @@ def _scene_context(
 
 
 def _lock_episode(session: Session, episode_id: uuid.UUID) -> None:
-    # Transaction-scoped episode lock serializes quota counting and shot creation.
-    row = session.execute(
-        text("SELECT id FROM episode WHERE id = :eid FOR UPDATE"), {"eid": episode_id}
-    ).first()
-    if row is None:
-        raise AppError("NOT_FOUND", "Episode not found", 404)
+    common.lock_episode(session, episode_id)
+
+
+def _active_scene_task_exists(
+    session: Session, tenant_id: uuid.UUID, scene_id: uuid.UUID
+) -> bool:
+    found = session.scalar(
+        text(
+            "SELECT 1 FROM generation_task WHERE tenant_id = :tid AND kind = 'storyboard' "
+            "AND status IN ('queued', 'running') "
+            "AND input_snapshot->>'scene_id' = :sid LIMIT 1"
+        ),
+        {"tid": tenant_id, "sid": str(scene_id)},
+    )
+    return found is not None
+
+
+def _active_scene_ids(
+    session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUID
+) -> set[uuid.UUID]:
+    rows = session.scalars(
+        text(
+            "SELECT input_snapshot->>'scene_id' FROM generation_task "
+            "WHERE tenant_id = :tid AND episode_id = :eid AND kind = 'storyboard' "
+            "AND status IN ('queued', 'running')"
+        ),
+        {"tid": tenant_id, "eid": episode_id},
+    ).all()
+    scene_ids: set[uuid.UUID] = set()
+    for raw in rows:
+        try:
+            scene_ids.add(uuid.UUID(str(raw)))
+        except (ValueError, TypeError):
+            continue
+    return scene_ids
 
 
 def _replace_requested(task: Any) -> bool:
     snapshot = task.input_snapshot or {}
     return isinstance(snapshot, dict) and bool(snapshot.get("replace"))
-
-
-def _episode_alive_shots(
-    session: Session,
-    tenant_id: uuid.UUID,
-    episode_id: uuid.UUID,
-    exclude_scene_ids: set[uuid.UUID],
-) -> int:
-    stmt = (
-        select(func.count())
-        .select_from(Shot)
-        .where(
-            Shot.tenant_id == tenant_id,
-            Shot.episode_id == episode_id,
-            Shot.deleted_at.is_(None),
-        )
-    )
-    if exclude_scene_ids:
-        stmt = stmt.where(Shot.scene_id.notin_(exclude_scene_ids))
-    return int(session.scalar(stmt) or 0)
-
-
-def _quota_exceeded(existing: int, new_shots: int, limit: int) -> bool:
-    return limit >= 0 and existing + new_shots > limit
 
 
 def _create_scene_task(
@@ -185,9 +192,12 @@ def request_scene_generation(
 ) -> uuid.UUID | None:
     """Create one storyboard task; None means skipped (existing shots, no replace)."""
     scene = storyboard_service.get_scene(session, tenant_id, scene_id)
+    _lock_episode(session, scene.episode_id)
     alive_shots = storyboard_service.list_shots(session, tenant_id, scene_id)
     if alive_shots and not replace:
         return None
+    if _active_scene_task_exists(session, tenant_id, scene.id):
+        raise AppError("TASK_ALREADY_ACTIVE", _TASK_ACTIVE_ERROR, 409)
     project_id, scene_text, characters = _scene_context(session, tenant_id, scene)
     record = moderation_service.guard_text(
         session,
@@ -205,12 +215,8 @@ def request_scene_generation(
         session.commit()
         raise
     candidates = resolve_candidates(session, tenant_id, "llm", STORYBOARD_PURPOSE, {})
-    _lock_episode(session, scene.episode_id)
-    limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
     exclude = {scene.id} if replace else set()
-    existing = _episode_alive_shots(session, tenant_id, scene.episode_id, exclude)
-    if _quota_exceeded(existing, 1, limit):
-        raise AppError("QUOTA_EXCEEDED", "Episode shot limit exceeded", 409)
+    common.assert_shot_quota(session, tenant_id, scene.episode_id, 1, exclude_scene_ids=exclude)
     task = _create_scene_task(
         session,
         tenant_id=tenant_id,
@@ -240,10 +246,15 @@ def request_episode_generation(
     replace: bool,
 ) -> tuple[list[tuple[uuid.UUID, uuid.UUID]], list[uuid.UUID]]:
     """Create one storyboard task per alive scene that needs generation."""
+    _lock_episode(session, episode_id)
     scenes = storyboard_service.list_scenes(session, tenant_id, episode_id)
+    active = _active_scene_ids(session, tenant_id, episode_id)
     prepared: list[_PreparedScene] = []
     skipped: list[uuid.UUID] = []
     for scene in scenes:
+        if scene.id in active:
+            skipped.append(scene.id)
+            continue
         shots = storyboard_service.list_shots(session, tenant_id, scene.id)
         if shots and not replace:
             skipped.append(scene.id)
@@ -272,14 +283,12 @@ def request_episode_generation(
         session.commit()
         moderation_service.assert_passed(blocked[0])
     candidates = resolve_candidates(session, tenant_id, "llm", STORYBOARD_PURPOSE, {})
-    _lock_episode(session, episode_id)
-    limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
     replaced_scenes = (
         {item.scene.id for item in prepared if item.has_shots} if replace else set()
     )
-    existing = _episode_alive_shots(session, tenant_id, episode_id, replaced_scenes)
-    if _quota_exceeded(existing, len(prepared), limit):
-        raise AppError("QUOTA_EXCEEDED", "Episode shot limit exceeded", 409)
+    common.assert_shot_quota(
+        session, tenant_id, episode_id, len(prepared), exclude_scene_ids=replaced_scenes
+    )
     results: list[tuple[uuid.UUID, uuid.UUID]] = []
     for item in prepared:
         task = _create_scene_task(
@@ -400,8 +409,8 @@ def _output_hook(
         ):
             return _fail("invalid", _SCENE_HAS_SHOTS_ERROR)
         limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
-        existing = _episode_alive_shots(session, tenant_id, scene.episode_id, set())
-        if _quota_exceeded(existing, len(draft.shots), limit):
+        existing = common.episode_alive_shots(session, tenant_id, scene.episode_id)
+        if common.quota_exceeded(existing, len(draft.shots), limit):
             return _fail("invalid", _QUOTA_ERROR)
         _create_draft_shots(session, tenant_id, task, scene, draft)
         return text_call.OutputDecision()
