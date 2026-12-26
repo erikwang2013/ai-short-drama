@@ -102,10 +102,10 @@ def _require_provider(session: Session, provider_id: uuid.UUID) -> Provider:
 
 
 def _audit_meta(row: ProviderCredential) -> dict[str, Any]:
+    # Free-text name is omitted: audit hygiene rejects email/URL/token-like strings.
     return {
         "credential_id": str(row.id),
         "provider_id": str(row.provider_id),
-        "name": row.name,
         "status": row.status,
     }
 

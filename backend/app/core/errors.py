@@ -128,12 +128,17 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
 async def validation_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, RequestValidationError):
         raise exc
+    # Never echo rejected input/context: request bodies can hold secrets.
+    errors = [
+        {key: error[key] for key in ("type", "loc", "msg") if key in error}
+        for error in exc.errors()
+    ]
     return _error_response(
         request,
         status_code=422,
         code="VALIDATION_ERROR",
         message="Validation failed",
-        details={"errors": jsonable_encoder(exc.errors())},
+        details={"errors": jsonable_encoder(errors)},
     )
 
 

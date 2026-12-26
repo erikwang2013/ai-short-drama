@@ -588,6 +588,62 @@ def test_platform_credentials_crud_and_admin_guard(
         assert audit_row.meta["provider_id"] == provider["id"]
 
 
+def test_validation_error_never_echoes_secret(
+    cred_client: TestClient, app_db: ModuleType
+) -> None:
+    admin_headers, admin = _admin(cred_client)
+    provider = _create_provider(cred_client, admin_headers)
+    email = _email()
+    _register(cred_client, email)
+    tokens = _login(cred_client, email)
+    team_id = _create_tenant(
+        cred_client, tokens, name="Validation Team", type_="enterprise"
+    )
+    tenant_headers = _headers(tokens, team_id)
+    oversized = "sk-" + "Z" * 9000
+    paths = (
+        ("/api/v1/admin/credentials", admin_headers),
+        ("/api/v1/tenants/current/provider-credentials", tenant_headers),
+    )
+    for path, headers in paths:
+        for secret in (oversized, "   "):
+            resp = cred_client.post(
+                path,
+                json={"provider_id": provider["id"], "name": "Bad", "secret": secret},
+                headers=headers,
+            )
+            assert resp.status_code == 422, resp.text
+            body = resp.json()
+            assert body["code"] == "VALIDATION_ERROR"
+            assert oversized not in resp.text
+            assert "Z" * 64 not in resp.text
+            for error in body["details"]["errors"]:
+                assert set(error) <= {"type", "loc", "msg"}
+                assert "input" not in error and "ctx" not in error
+
+    # An email-looking name must not make audit() reject the credential with a 500.
+    odd_name = "ops@example.test"
+    created = cred_client.post(
+        "/api/v1/admin/credentials",
+        json={
+            "provider_id": provider["id"],
+            "name": odd_name,
+            "secret": "sk-valid-secret-12345678",
+        },
+        headers=admin_headers,
+    )
+    assert created.status_code == 201, created.text
+    admin_tenant_id = _admin_tenant_id(app_db, admin["id"])
+    audits = _rows(
+        app_db,
+        "SELECT meta FROM audit_log WHERE tenant_id = :t "
+        "AND action = 'model.credential.create'",
+        t=admin_tenant_id,
+    )
+    assert len(audits) == 1
+    assert odd_name not in str(audits[0].meta)
+
+
 def test_resolve_credential_secret_prefers_byok_then_env_ref(
     cred_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
