@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     MODERATION_POLICY_VERSION: str = "v1"
     # Comma-separated case-insensitive substrings blocked locally before any provider call.
     MODERATION_BLOCKLIST: str = ""
+    # ClamAV daemon (clamd TCP INSTREAM); disable in local tests via CLAMAV_ENABLED=false.
+    CLAMAV_HOST: str = "clamav"
+    CLAMAV_PORT: int = 3310
+    CLAMAV_ENABLED: bool = True
 
 
 @lru_cache

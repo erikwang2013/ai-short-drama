@@ -20,6 +20,8 @@ dependencies = [
     "pyjwt",
     "jsonschema>=4",
     "cryptography>=51.0.1",
+    "pillow==13.0.0",
+    "python-magic>=0.4.27",
 ]
 
 [dependency-groups]

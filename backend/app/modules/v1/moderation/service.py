@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy import text as sa_text
@@ -77,18 +77,36 @@ def _sanitize_categories(categories: list[Any]) -> list[Any]:
     return cleaned
 
 
+class ProviderDecision(NamedTuple):
+    status: str
+    provider: str
+    categories: list[Any]
+    raw: dict[str, Any]
+    raw_result: dict[str, Any]
+
+
 def _provider_decision(
-    session: Session, tenant_id: uuid.UUID, value: str
-) -> tuple[str, str, list[Any], dict[str, Any]] | None:
-    try:
-        candidates = resolve_candidates(
-            session, tenant_id, "moderation", MODERATION_PURPOSE, {}
-        )
-    except AppError as exc:
-        if exc.code == "NO_ROUTE":
-            return None
-        raise
-    candidate: RouteCandidate = candidates[0]
+    session: Session,
+    tenant_id: uuid.UUID,
+    *,
+    kind: str,
+    content: bytes | str,
+    purposes: tuple[str, ...],
+) -> ProviderDecision | None:
+    candidate: RouteCandidate | None = None
+    for purpose in purposes:
+        try:
+            candidates = resolve_candidates(
+                session, tenant_id, "moderation", purpose, {}
+            )
+        except AppError as exc:
+            if exc.code == "NO_ROUTE":
+                continue
+            raise
+        candidate = candidates[0]
+        break
+    if candidate is None:
+        return None
     # generation.models is off-limits across modules; read provider connection fields via SQL.
     provider_row = session.execute(
         sa_text("SELECT base_url, credential_ref FROM provider WHERE id = :id"),
@@ -113,7 +131,7 @@ def _provider_decision(
     )
     try:
         adapter = build_adapter(runtime)
-        result = adapter.moderate("text", value)
+        result = adapter.moderate(kind, content)
     except ProviderError as exc:
         raise AppError("MODERATION_FAILED", "Moderation provider failed", 502) from exc
     finally:
@@ -126,11 +144,12 @@ def _provider_decision(
         "passed": passed,
         "category_count": len(categories),
     }
-    return (
+    return ProviderDecision(
         "passed" if passed else "blocked",
         candidate.provider_code,
         _sanitize_categories(categories),
         raw,
+        dict(result.raw or {}),
     )
 
 
@@ -155,14 +174,20 @@ def guard_text(
         categories: list[Any] = [{"category": "local_blocklist"}]
         raw: dict[str, Any] = {"source": "local_blocklist", "hit": True}
     else:
-        decision = _provider_decision(session, tenant_id, text)
+        decision = _provider_decision(
+            session,
+            tenant_id,
+            kind="text",
+            content=text,
+            purposes=(MODERATION_PURPOSE,),
+        )
         if decision is None:
             status = "passed"
             provider = "local"
             categories = []
             raw = {"source": "local", "hit": False}
         else:
-            status, provider, categories, raw = decision
+            status, provider, categories, raw = decision[:4]
     record = ModerationRecord(
         tenant_id=uuid.UUID(str(tenant_id)),
         project_id=project_id,
@@ -192,11 +217,23 @@ def guard_media(
     project_id: uuid.UUID | None,
     target_type: str,
     target_id: uuid.UUID,
-    object_key: str,
+    data: bytes,
+    content_type: str,
     direction: Literal["input", "output"] = "output",
 ) -> ModerationRecord:
-    """Reserved placeholder for media moderation (asset_image/shot_output/render, G4)."""
-    raise NotImplementedError("guard_media is implemented with the G4 media pipeline")
+    """Moderate media bytes via provider route or content-type default (media_guard)."""
+    from app.modules.v1.moderation.media_guard import guard_media as _guard_media
+
+    return _guard_media(
+        session,
+        tenant_id=tenant_id,
+        project_id=project_id,
+        target_type=target_type,
+        target_id=target_id,
+        data=data,
+        content_type=content_type,
+        direction=direction,
+    )
 
 
 def list_queue(

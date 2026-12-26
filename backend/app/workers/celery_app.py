@@ -19,7 +19,12 @@ TASK_QUEUES = (
 celery_app = Celery(
     "ai_short_drama",
     broker=get_settings().RABBITMQ_URL,
-    include=["app.workers.tasks.poc", "app.workers.tasks.script", "app.workers.tasks.storyboard"],
+    include=[
+        "app.workers.tasks.poc",
+        "app.workers.tasks.script",
+        "app.workers.tasks.storyboard",
+        "app.workers.tasks.upload_scan",
+    ],
 )
 
 celery_app.conf.update(
@@ -39,6 +44,7 @@ celery_app.conf.update(
         "script.*": {"queue": "llm"},
         "storyboard.generate_scene": {"queue": "llm"},
         "storyboard.*": {"queue": "llm"},
+        "upload.scan": {"queue": "moderation"},
     },
     # Placeholder: periodic tasks are added here in later tasks.
     beat_schedule={},

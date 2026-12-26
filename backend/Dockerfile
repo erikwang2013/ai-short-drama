@@ -8,9 +8,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_NO_DEV=1 \
     PATH="/app/.venv/bin:$PATH"
 
-# ffmpeg for media processing, Noto CJK fonts for rendered text/subtitles, curl for healthchecks.
+# ffmpeg for media processing, Noto CJK fonts for rendered text/subtitles, curl for healthchecks,
+# libmagic1 for python-magic upload inspection.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk curl \
+    && apt-get install -y --no-install-recommends ffmpeg fonts-noto-cjk curl libmagic1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Optional PyPI mirror for restricted networks, e.g.
