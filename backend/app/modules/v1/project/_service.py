@@ -13,7 +13,7 @@ from app.core.audit import audit
 from app.core.errors import AppError
 from app.core.pagination import decode_cursor, encode_cursor
 from app.core.soft_delete import get_alive_or_404
-from app.modules.v1.project.models import Project, ProjectMember
+from app.modules.v1.project.models import Episode, Project, ProjectMember
 from app.modules.v1.project.schemas import ProjectMemberOut, TrashItemOut
 
 UPDATABLE_FIELDS = frozenset(
@@ -217,15 +217,14 @@ def restore_project(
 def list_trash(
     session: Session, tenant_id: uuid.UUID, *, project_id: uuid.UUID | None = None
 ) -> list[TrashItemOut]:
-    # P1 only has projects; episodes/scenes/shots/assets join here in P2.
-    stmt = select(Project).where(
+    # Scenes/shots/assets join here in later tasks.
+    items: list[TrashItemOut] = []
+    p_stmt = select(Project).where(
         Project.tenant_id == tenant_id, Project.deleted_at.is_not(None)
     )
     if project_id is not None:
-        stmt = stmt.where(Project.id == project_id)
-    stmt = stmt.order_by(Project.deleted_at.desc(), Project.id.desc())
-    items: list[TrashItemOut] = []
-    for project in session.scalars(stmt).all():
+        p_stmt = p_stmt.where(Project.id == project_id)
+    for project in session.scalars(p_stmt).all():
         if project.deleted_at is not None:
             items.append(
                 TrashItemOut(
@@ -235,6 +234,24 @@ def list_trash(
                     deleted_at=project.deleted_at,
                 )
             )
+    e_stmt = select(Episode).where(
+        Episode.tenant_id == tenant_id, Episode.deleted_at.is_not(None)
+    )
+    if project_id is not None:
+        e_stmt = e_stmt.where(Episode.project_id == project_id)
+    for episode in session.scalars(e_stmt).all():
+        if episode.deleted_at is not None:
+            items.append(
+                TrashItemOut(
+                    type="episode",
+                    id=episode.id,
+                    project_id=episode.project_id,
+                    title=episode.title,
+                    order_no=episode.order_no,
+                    deleted_at=episode.deleted_at,
+                )
+            )
+    items.sort(key=lambda item: (item.deleted_at, item.id), reverse=True)
     return items
 
 

@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -91,8 +91,55 @@ class ProjectMemberOut(BaseModel):
     created_at: datetime
 
 
-class TrashItemOut(BaseModel):
-    type: Literal["project"]
+class EpisodeCreateRequest(_Request):
+    order_no: int | None = Field(default=None, ge=1)
+    title: str | None = Field(default=None, max_length=200)
+    summary: str | None = Field(default=None, max_length=5000)
+    budget_credits: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2, allow_inf_nan=False
+    )
+
+
+class EpisodeUpdateRequest(_Request):
+    title: str | None = Field(default=None, max_length=200)
+    summary: str | None = Field(default=None, max_length=5000)
+    budget_credits: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2, allow_inf_nan=False
+    )
+
+
+class EpisodeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
-    name: str
+    project_id: uuid.UUID
+    order_no: int
+    title: str | None
+    summary: str | None
+    script_status: str
+    status: str
+    budget_credits: Decimal | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class EpisodeScriptImportRequest(_Request):
+    text: str
+
+
+class EpisodeScriptOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    script_raw: str | None
+    structured_script: dict[str, Any] | None
+    script_status: str
+
+
+class TrashItemOut(BaseModel):
+    type: Literal["project", "episode"]
+    id: uuid.UUID
+    name: str | None = None
+    project_id: uuid.UUID | None = None
+    title: str | None = None
+    order_no: int | None = None
     deleted_at: datetime

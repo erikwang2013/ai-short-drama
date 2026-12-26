@@ -17,6 +17,7 @@ from app.core.middleware import (
 from app.modules.v1.auth.router import router as auth_router
 from app.modules.v1.generation.admin_router import router as generation_admin_router
 from app.modules.v1.generation.route_router import router as generation_route_router
+from app.modules.v1.project.episode_router import router as episode_router
 from app.modules.v1.project.router import router as project_router
 from app.modules.v1.tenant.model_router import router as tenant_model_router
 from app.modules.v1.tenant.router import router as tenant_router
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(generation_route_router, prefix="/api/v1")
     app.include_router(generation_admin_router, prefix="/api/v1")
     app.include_router(project_router, prefix="/api/v1")
+    app.include_router(episode_router, prefix="/api/v1")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

@@ -83,6 +83,19 @@ def get_tenant_id(membership: _Membership = Depends(_load_membership)) -> uuid.U
     return membership.tenant_id
 
 
+def get_tenant_context(
+    membership: _Membership = Depends(_load_membership),
+    claims: UserClaims = Depends(get_current_user),
+) -> TenantContext:
+    """Tenant member context for resources resolved by id (no path project id)."""
+    return TenantContext(
+        user_id=membership.user_id,
+        tenant_id=membership.tenant_id,
+        auth_version=claims.auth_version,
+        role=membership.role,
+    )
+
+
 def _project_roles(
     request: Request, tenant_id: uuid.UUID, user_id: uuid.UUID, param: str
 ) -> tuple[bool, uuid.UUID | None, set[str]]:
