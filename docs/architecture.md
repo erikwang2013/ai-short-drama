@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.3.1（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A8、G2–G11、R1–R9、O1–O8、FE1–FE11、S1–S8、L1–L5、T1–T5、Px1–Px6、D1–D5、B1–B2）按 [development-plan.md](development-plan.md) 的 81 项任务（v1.4–v1.6）继续实施。
+> 状态：v1.3.1（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A9、G2–G12、R1–R9、O1–O11、FE1–FE11、S1–S9、L1–L6、T1–T6、Px1–Px8、D1–D5、B1–B3）按 [development-plan.md](development-plan.md) 的 92 项任务（v1.4–v1.6）继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -49,7 +49,7 @@ backend/
 | storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | erik_scene, erik_shot, erik_shot_comment, erik_shot_dialogue | 🟡 编辑已交付；绑定 A6/批注 R3 规划 |
 | asset | 资产库、版本、参考图、标签、引用保护、授权记录、上传（presign + 扫描） | erik_asset, erik_asset_version, erik_asset_consent, erik_upload | 🟡 上传/扫描已交付；资产库/授权 A4–A6 规划 |
 | moderation | 内容安全审核门禁、人工复核队列 | erik_moderation_record | ✅ 已交付 |
-| generation | 模型网关、任务/调用记账、状态机、缓存复用、生成流水线 | erik_generation_task, erik_generation_attempt, erik_provider, erik_provider_model, erik_provider_credential, erik_model_route, erik_model_price | 🟡 网关/文本/ASR 已交付；状态机/生成 G2–G11 规划 |
+| generation | 模型网关、任务/调用记账、状态机、缓存复用、生成流水线 | erik_generation_task, erik_generation_attempt, erik_provider, erik_provider_model, erik_provider_credential, erik_model_route, erik_model_price | 🟡 网关/文本/ASR 已交付；状态机/生成 G2–G12 规划 |
 | continuity | 连续性与轴线校验 | erik_generation_task(kind=continuity_check) | ⏳ 规划（R4） |
 | review | 审片队列、审批、镜头版本、批注 | erik_review, erik_shot_version, erik_shot_comment | ⏳ 仅 models（R1–R3） |
 | render | 视频导出、平台预设、文字叠加/ASR 字幕、多重镜头合成、AI 标识 | erik_render_job, erik_video_text_overlay | 🟡 单源导出/字幕已交付；多镜头合成 R6 规划 |
