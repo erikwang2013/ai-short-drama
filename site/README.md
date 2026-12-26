@@ -110,7 +110,7 @@ server {
 - 如需把站点的英文 404 只在 `/en/` 下生效，请保证 nginx 对 `/ai-short-drama/en/...` 的未知路径返回 404 状态码并内部重定向到 `en/404.html`。
 - HTML 页面缓存时间建议保持较短（如 5 分钟），静态资源可 7 天；若使用 CDN，发布后请刷新 HTML。
 - 若启用 HTTPS 强制跳转，请保持相对链接即可，无需修改页面内容。
-- 所有页面 HTML 均小于 80 KB（未压缩约 14–65 KB），gzip 后更小；每张 SVG 图表均小于 30 KB。
+- 所有页面 HTML 均小于 80 KB（未压缩约 14–75 KB），gzip 后更小；每张 SVG 图表均小于 30 KB。
 
 ## 内容维护
 
@@ -119,9 +119,9 @@ server {
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
   - 功能迭代：`#status #phase1 #poc #phase2 #phase3 #priorities #freeze`
-  - 版本日志：`#v130 #v121 #v120 #v110 #v100 #milestones`
+  - 版本日志：`#v131 #v130 #v121 #v120 #v110 #v100 #milestones`
   - 安装文档：`#prerequisites #quickstart #env #storage #providers #structure #troubleshooting`
-  - 使用说明：`#workflow #modes #roles #billing #export #captions #endpoints #api #faq #readme`
+  - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
 - **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
@@ -141,7 +141,7 @@ server {
   - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
   - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security、roadmap）均为基于规划文档绘制的信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.0（2026-12-26）**：在 v1.2.1（G1 计费核心与 `erik_` 表前缀）、v1.2.0（全局 API 限流与安全加固、MinIO / erikwang2013/oss 双对象存储、OpenAI 兼容 / Anthropic / Gemini 模型适配与管理端配置）及 v1.1.0 后端生产内核之上，交付视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、`render.export` 与 `worker-render`、租约回收 / 入队补偿 / 配额复核 / 并发加固）以及语音字幕与文字叠加（`purpose=video` 上传、异步 ASR 默认 `asr_mock` / `asr_openai`、文字叠加 CRUD 与 `PATCH` 拖拽定位、`worker-audio`），新增迁移 `0005_video_export_captions`（37 张逻辑表 + 2 个审计分区，29 张 RLS 表）、14 个 Compose 服务与 87 条 OpenAPI 路径（详见首页与版本日志）；前端工作台、资产库、镜头合成、审片队列、平台直传发布、真实 ASR 供应商配置与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.3.1（2026-12-26）**：在 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1（G1 计费核心与 `erik_` 表前缀）及 v1.2.0 / v1.1.0 后端生产内核之上，新增 8 个运行时业务开关（`registration` 新用户注册、`tenant_creation` 创建团队/企业租户、`member_invite` 成员邀请、`file_upload` 文件上传、`llm_generation` LLM 剧本/分镜生成、`asr_captions` 语音识别字幕、`video_export` 视频导出渲染、`billing_hold` 计费预扣）与平台管理员 / 租户成员运行时控制接口（`GET/PATCH /api/v1/admin/switches`、`PATCH /api/v1/admin/switches/{key}`，`enabled` 与可选 `reason`，审计 `system.switch.update`；`GET /api/v1/system/switches` 供租户成员查询）；关闭后相关请求返回 503 `FEATURE_DISABLED`（`details.switch`），异步任务在调用供应商 / FFmpeg 前失败为 `feature_disabled`，审核门禁、审计、登录与读取接口不可关闭，租户冻结与 Provider/Model/Route 启用开关保持独立。新增迁移 `0006_feature_switches`（全局 `erik_feature_switch` 表，`app_rls` 仅 SELECT；最终 38 张逻辑表 + 2 个审计分区、29 张 RLS 表）、保持 14 个 Compose 服务且无新增 worker / 环境变量、OpenAPI 共 90 条路径（详见首页与版本日志）；前端工作台、资产库其余部分、镜头生成流水线、审片渲染与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 

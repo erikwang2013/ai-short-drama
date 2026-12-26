@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="v1.3.0 (2026-12-26): video export (20 domestic and international platform presets, 1080p–8k resolutions, 9:16/16:9/1:1/4:5/4:3/21:9/16:10 aspect ratios, 1–120 fps and source frame-range trim, cover/contain, bitrate, text-overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, hardened lease recovery / enqueue compensation / quota recheck / concurrency), speech captions and text overlays (purpose=video uploads, async ASR with asr_mock/asr_openai routes, text overlay CRUD and PATCH drag positioning, worker-audio), migration 0005_video_export_captions (37 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 87 OpenAPI paths; plus the v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
-<meta name="keywords" content="changelog, v1.3.0, video export, platform presets, 20 platforms, 1080p, 2k, 4k, 5k, 8k, aspect ratio, frame trim, cover, contain, bitrate, text overlay burn-in, AI label, render.export, worker-render, captions, ASR, asr_mock, asr_openai, Whisper, text overlays, drag positioning, worker-audio, 0005_video_export_captions, erik_video_text_overlay, v1.2.1, P1 defect fixes, erik_ prefix, G1 billing, v1.2.0, API rate limiting, cache hardening, MinIO, oss, LLM providers, v1.1.0, backend production core, v1.0.0">
+<meta name="description" content="v1.3.1 (2026-12-26): 8 runtime business switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold), admin GET/PATCH /api/v1/admin/switches (audited as system.switch.update) and tenant GET /api/v1/system/switches; disabled requests return 503 FEATURE_DISABLED (details.switch), worker tasks fail as feature_disabled, and moderation/audit/login/read APIs are not switchable; migration 0006_feature_switches (global erik_feature_switch table; 38 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 90 OpenAPI paths; plus the v1.3.0 (video export, speech captions and text overlays), v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
+<meta name="keywords" content="changelog, v1.3.1, business switches, kill switch, switches, FEATURE_DISABLED, SWITCH_NOT_FOUND, erik_feature_switch, 0006_feature_switches, 90 OpenAPI paths, runtime switches, registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold, system.switch.update, v1.3.0, video export, platform presets, 20 platforms, 1080p, 2k, 4k, 5k, 8k, aspect ratio, frame trim, cover, contain, bitrate, text overlay burn-in, AI label, render.export, worker-render, captions, ASR, asr_mock, asr_openai, Whisper, text overlays, drag positioning, worker-audio, 0005_video_export_captions, erik_video_text_overlay, v1.2.1, P1 defect fixes, erik_ prefix, G1 billing, v1.2.0, API rate limiting, cache hardening, MinIO, oss, LLM providers, v1.1.0, backend production core, v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="v1.3.0 (2026-12-26): video export (20 domestic and international platform presets, 1080p–8k resolutions, 9:16/16:9/1:1/4:5/4:3/21:9/16:10 aspect ratios, 1–120 fps and source frame-range trim, cover/contain, bitrate, text-overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, hardened lease recovery / enqueue compensation / quota recheck / concurrency), speech captions and text overlays (purpose=video uploads, async ASR with asr_mock/asr_openai routes, text overlay CRUD and PATCH drag positioning, worker-audio), migration 0005_video_export_captions (37 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 87 OpenAPI paths; plus the v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
+<meta property="og:description" content="v1.3.1 (2026-12-26): 8 runtime business switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold), admin GET/PATCH /api/v1/admin/switches (audited as system.switch.update) and tenant GET /api/v1/system/switches; disabled requests return 503 FEATURE_DISABLED (details.switch), worker tasks fail as feature_disabled, and moderation/audit/login/read APIs are not switchable; migration 0006_feature_switches (global erik_feature_switch table; 38 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 90 OpenAPI paths; plus the v1.3.0 (video export, speech captions and text overlays), v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="v1.3.0 (2026-12-26): video export (20 domestic and international platform presets, 1080p–8k resolutions, 9:16/16:9/1:1/4:5/4:3/21:9/16:10 aspect ratios, 1–120 fps and source frame-range trim, cover/contain, bitrate, text-overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, hardened lease recovery / enqueue compensation / quota recheck / concurrency), speech captions and text overlays (purpose=video uploads, async ASR with asr_mock/asr_openai routes, text overlay CRUD and PATCH drag positioning, worker-audio), migration 0005_video_export_captions (37 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 87 OpenAPI paths; plus the v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
+<meta name="twitter:description" content="v1.3.1 (2026-12-26): 8 runtime business switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold), admin GET/PATCH /api/v1/admin/switches (audited as system.switch.update) and tenant GET /api/v1/system/switches; disabled requests return 503 FEATURE_DISABLED (details.switch), worker tasks fail as feature_disabled, and moderation/audit/login/read APIs are not switchable; migration 0006_feature_switches (global erik_feature_switch table; 38 logical tables + 2 audit partitions, 29 RLS tables), 14 Compose services and 90 OpenAPI paths; plus the v1.3.0 (video export, speech captions and text overlays), v1.2.1, v1.2.0, v1.1.0 and v1.0.0 history.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,22 +65,44 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and planning milestones. The current release is <strong>v1.3.0</strong> (2026-12-26): video export (20 domestic and international platform presets, 1080p–8k resolutions, 7 aspect ratios, 1–120 fps with source frame-range trim, cover/contain, bitrate, text-overlay burn-in and explicit/implicit AI labels, plus the new <code>render.export</code> and <code>worker-render</code>) and speech captions / text overlays (<code>purpose="video"</code> uploads, async ASR transcription, text overlay CRUD and drag positioning, plus the new <code>worker-audio</code>), with migration <code>0005_video_export_captions</code> bringing the schema to 37 logical tables + 2 audit partitions (29 RLS tables), 14 Compose services and 87 OpenAPI paths. The historical v1.2.1 (2026-12-26) delivered P1 legacy defect fixes, the <code>erik_</code> table prefix and the G1 billing core; v1.2.0 delivered global API rate limiting and cache hardening, MinIO / oss dual object storage and mainstream LLM adapters; v1.1.0 (2026-12-26) delivered the first backend production-core milestone, and v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.0 · 2026-12-26</span><span class="pill">Video export</span><span class="pill">20 platform presets</span><span class="pill">Captions &amp; overlays</span><span class="pill">Migration 0005</span></div>
+      <p class="lede">Release history and planning milestones. The current release is <strong>v1.3.1</strong> (2026-12-26): it delivers 8 runtime business switches (<code>registration</code> new user registration, <code>tenant_creation</code> team/enterprise tenant creation, <code>member_invite</code> member invitations, <code>file_upload</code> file uploads, <code>llm_generation</code> LLM script/storyboard generation, <code>asr_captions</code> speech recognition captions, <code>video_export</code> video export rendering, <code>billing_hold</code> billing holds) plus admin <code>GET/PATCH /api/v1/admin/switches</code> (audited as <code>system.switch.update</code>) and tenant member <code>GET /api/v1/system/switches</code>; disabled requests return 503 <code>FEATURE_DISABLED</code> (<code>details.switch</code>), worker tasks fail as <code>feature_disabled</code> before calling providers / FFmpeg, and moderation gates, audit, login and read APIs are not switchable. Migration <code>0006_feature_switches</code> adds the global <code>erik_feature_switch</code> table, bringing the schema to 38 logical tables + 2 audit partitions (29 RLS tables); Compose stays at 14 services with no new workers or env vars, and OpenAPI lists 90 paths. The historical v1.3.0 (2026-12-26) delivered video export and speech captions / text overlays with migration <code>0005_video_export_captions</code>; v1.2.1 (2026-12-26) delivered P1 legacy defect fixes, the <code>erik_</code> table prefix and the G1 billing core; v1.2.0 delivered global API rate limiting and cache hardening, MinIO / oss dual object storage and mainstream LLM adapters; v1.1.0 (2026-12-26) delivered the first backend production-core milestone, and v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.1 · 2026-12-26</span><span class="pill">8 business switches</span><span class="pill">Runtime controls</span><span class="pill">Migration 0006</span><span class="pill">90 API paths</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v131" aria-labelledby="v131-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">LATEST</p>
+    <h2 id="v131-title">v1.3.1 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.1</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.1</span></div>
+      </div>
+      <div class="release__body">
+        <h3>8 runtime business switches, admin and tenant runtime controls, migration 0006</h3>
+        <div class="stats-row"><div class="stat"><b>8</b><span>runtime business switches</span></div><div class="stat"><b>90</b><span>OpenAPI paths</span></div><div class="stat"><b>38</b><span>logical tables (+ 2 partitions)</span></div><div class="stat"><b>29</b><span>RLS tables</span></div></div>
+        <div><h4><span class="pill pill--amber">8 runtime business switches (Feature Switches)</span></h4><ul class="ticks ticks--amber"><li><strong><code>registration</code></strong>: new user registration.</li><li><strong><code>tenant_creation</code></strong>: team / enterprise tenant creation.</li><li><strong><code>member_invite</code></strong>: member invitations.</li><li><strong><code>file_upload</code></strong>: file uploads.</li><li><strong><code>llm_generation</code></strong>: LLM script / storyboard generation.</li><li><strong><code>asr_captions</code></strong>: speech recognition captions.</li><li><strong><code>video_export</code></strong>: video export rendering (completed jobs remain downloadable when disabled).</li><li><strong><code>billing_hold</code></strong>: billing holds (blocks only new <code>create_hold</code>; settlement and release are unaffected).</li></ul></div>
+        <div><h4><span class="pill pill--rose">Admin / tenant endpoints and degraded behaviour</span></h4><ul class="ticks ticks--rose"><li><strong>Admin</strong>: <code>GET /api/v1/admin/switches</code> lists all switches; <code>PATCH /api/v1/admin/switches/{key}</code> accepts <code>enabled</code> and an optional <code>reason</code> (≤200 chars), audited as <code>system.switch.update</code>; unknown keys return 404 <code>SWITCH_NOT_FOUND</code>.</li><li><strong>Tenant members</strong>: <code>GET /api/v1/system/switches</code> returns the current state map <code>{switches: {key: bool}}</code> so clients can hide or annotate unavailable features early.</li><li><strong>Degraded behaviour</strong>: when a switch is off, matching requests return 503 <code>FEATURE_DISABLED</code> with <code>details.switch</code> naming the switch key; worker tasks fail as <code>feature_disabled</code> before calling providers / FFmpeg.</li><li><strong>Not switchable</strong>: moderation gates, audit, login and read APIs cannot be disabled by business switches; tenant freeze and the <code>enabled</code> flags on Provider / Model / Route remain independent.</li></ul></div>
+        <div><h4><span class="pill pill--mint">Migration 0006, Compose and docs sync</span></h4><ul class="ticks ticks--mint"><li><strong>Migration <code>0006_feature_switches</code></strong>: adds the global <code>erik_feature_switch</code> table (key PK, enabled, reason, updated_by, updated_at) with SELECT granted to <code>app_rls</code> only; chain <code>0001 → 0002 → 0003 → 0004 → 0005 → 0006</code>, now 38 logical tables + 2 audit partitions and 29 RLS tables.</li><li><strong>Compose and OpenAPI</strong>: Compose stays at 14 services with no new workers or env vars; OpenAPI grows to 90 paths.</li><li><strong>Docs sync</strong>: Chinese and English README, <code>docs/</code> guides (schema / api / plan / model-gateway and more), <code>docs/openapi.json</code> and the static site are synced to v1.3.1; this release builds on v1.3.0 (video export, speech captions and text overlays) and v1.2.x (defect fixes, G1 billing core, rate limiting and dual object storage).</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">Being honest: runtime business switches have landed; feature rollout flags and remaining modules stay planned</div><p>v1.3.1 (2026-12-26) delivers 8 runtime business switches plus admin / tenant control endpoints for temporarily turning specific platform capabilities off at runtime; they are not a per-tenant or per-user gradual rollout system, and do not replace permissions, tenant freeze or the Provider/Model/Route enabled flags. The rest of the asset library (A3–A8), the generation pipeline (G2–G10), review and render (rest of R1–R7), admin and ops (O1–O7) and the frontend workbench (FE1–FE10) continue against the plan; application-layer payload encryption, captcha / WAF, 2FA, KMS / Vault and Redis HA remain future security plans.</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v130" aria-labelledby="v130-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">LATEST</p>
+    <p class="kicker">HISTORY</p>
     <h2 id="v130-title">v1.3.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.0</span></div>
+        <div class="pills"><span class="release-tag">History · v1.3.0</span></div>
       </div>
       <div class="release__body">
         <h3>Video export and platform presets, speech captions and text overlays, migration 0005 and concurrency hardening</h3>
@@ -194,7 +216,7 @@
   </div>
 </section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.3.0 ships video export, speech captions and text overlays — next come assets, generation, review/render, admin and frontend</h2>
+    <h2>v1.3.1 adds 8 runtime business switches and migration 0006 — next come assets, generation, review/render, admin and frontend</h2>
     <p>The roadmap gives the week-by-week plan, milestones and scope freeze rules; the usage guide explains objects, roles, billing and API conventions.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">View the roadmap <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
@@ -225,7 +247,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

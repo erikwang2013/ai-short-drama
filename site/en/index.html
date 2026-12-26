@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.0",
+      "softwareVersion": "1.3.1",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.0 (2026-12-26) builds on v1.2.1 (P1 fixes, erik_ table prefix, G1 billing core) and adds video export (20 domestic/international platform presets, 1080p/2K/4K/5K/8K, 9:16/16:9/1:1/4:5/4:3/21:9/16:10, fps and source-frame range, burned-in text overlays and AI label) plus speech captions/text overlays (purpose=video uploads, async ASR, normalized-position drag editing); the frontend workbench, the rest of the asset library, media generation, review/render and admin remain in progress.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.1 (2026-12-26) builds on v1.3.0 (video export, speech captions and text overlays) and v1.2.1 (P1 fixes, erik_ table prefix, G1 billing core) and adds 8 runtime business switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export, billing_hold) plus runtime admin/tenant control endpoints (GET/PATCH /api/v1/admin/switches, GET /api/v1/system/switches); disabled requests return 503 FEATURE_DISABLED. The frontend workbench, the rest of the asset library, media generation, review/render and admin remain in progress.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.0 · 2026-12-26</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.1 · 2026-12-26</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -122,7 +122,7 @@
         <a class="btn btn-ghost" href="usage.html">Read the usage guide</a>
         <a class="link-arrow" href="about.html">Why this kernel</a>
       </div>
-      <ul class="hero-stats"><li><b>6</b><span>pipeline stages</span></li><li><b>3</b><span>workbench modes</span></li><li><b>4</b><span>consistency layers</span></li><li><b>37</b><span>core tables</span></li></ul>
+      <ul class="hero-stats"><li><b>6</b><span>pipeline stages</span></li><li><b>3</b><span>workbench modes</span></li><li><b>4</b><span>consistency layers</span></li><li><b>38</b><span>core tables</span></li></ul>
     </div>
     <div class="hero-visual" aria-hidden="true">
       <div class="slate">
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.0 (2026-12-26) builds on v1.2.1 (P1 legacy defect fixes, <code>erik_</code> table prefix and the G1 billing core) and adds video export (20 domestic/international platform presets, 1080p/2K/4K/5K/8K resolutions, 9:16/16:9/1:1/4:5/4:3/21:9/16:10 ratios, fps and source-frame range adjustment, <code>cover/contain</code>, burned-in text overlays, explicit AI label + implicit metadata) plus speech captions/text overlays (<code>purpose="video"</code> uploads, async ASR <code>asr_mock</code>/<code>asr_openai</code>, <code>/episodes/{id}/text-overlays</code> CRUD and normalized <code>x/y</code> + <code>anchor</code> drag positioning); migration <code>0005_video_export_captions</code> brings it to 37 logical tables plus 2 audit partitions. The v1.2.0 global API rate limiting, MinIO / erikwang2013/oss dual object storage and mainstream LLM adapters remain available. The frontend workbench, the rest of the asset library, shot generation pipeline, review/render and admin are still in progress — launch the runnable backend stack with the install guide, or read the usage guide for delivered APIs and the roadmap ahead.</p>
+    <p>v1.3.1 (2026-12-26) builds on v1.3.0 (video export, speech captions and text overlays), v1.2.1 (P1 legacy defect fixes, <code>erik_</code> table prefix and the G1 billing core) and adds 8 runtime business switches (<code>registration</code> new user registration, <code>tenant_creation</code> team/enterprise tenant creation, <code>member_invite</code> member invitations, <code>file_upload</code> file uploads, <code>llm_generation</code> LLM script/storyboard generation, <code>asr_captions</code> speech recognition captions, <code>video_export</code> video export rendering, <code>billing_hold</code> billing holds): platform admins toggle them at runtime via <code>GET/PATCH /api/v1/admin/switches</code>, and tenant members can query state via <code>GET /api/v1/system/switches</code>. Disabled requests return 503 <code>FEATURE_DISABLED</code> (<code>details.switch</code>); async tasks fail as <code>feature_disabled</code> before calling providers / FFmpeg, and moderation gates, audit, login and read APIs are not switchable. Migration <code>0006_feature_switches</code> adds the global <code>erik_feature_switch</code> table (38 logical tables plus 2 audit partitions, 29 RLS tables); Compose still runs 14 services with no new workers or env vars, and OpenAPI now lists 90 paths. The v1.3.0 video export and speech captions/text overlays, plus the v1.2.0 global API rate limiting, MinIO / erikwang2013/oss dual object storage and mainstream LLM adapters remain available. The frontend workbench, the rest of the asset library, shot generation pipeline, review/render and admin are still in progress — launch the runnable backend stack with the install guide, or read the usage guide for delivered APIs and the roadmap ahead.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

@@ -28,8 +28,8 @@ window.SITE_SEARCH = {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.3.0（2026-12-26）交付视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render）以及语音字幕与文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio），新增迁移 0005_video_export_captions（37 张逻辑表 + 2 个审计分区，29 张 RLS 表）、14 个 Compose 服务与 87 条 OpenAPI 路径；v1.2.1 的 G1 计费核心、v1.2.0 的限流与双存储继续可用；前端工作台、资产库、镜头合成、审片与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
-      "keywords": "开始 入口 安装 使用 下载 快速开始 start v1.3.0 视频导出 字幕 文字叠加"
+      "text": "v1.3.1（2026-12-26）新增 8 个运行时业务开关（registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold，管理端 PATCH 启停 + 租户只读查询，关闭后 503 FEATURE_DISABLED、worker 记 feature_disabled），新增迁移 0006_feature_switches（erik_feature_switch 仅授予 app_rls SELECT；最终 38 张逻辑表 + 2 个审计分区，29 张 RLS 表），14 个 Compose 服务不变、无新增 worker / 环境变量，OpenAPI 共 90 条路径；v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render）以及语音字幕与文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio）继续可用；v1.2.1 的 G1 计费核心、v1.2.0 的限流与双存储继续可用；前端工作台、资产库、镜头合成、审片与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
+      "keywords": "开始 入口 安装 使用 下载 快速开始 start v1.3.1 业务开关 视频导出 字幕 文字叠加 FEATURE_DISABLED 0006_feature_switches"
     },
     {
       "title": "发布影片 Launch Film",
@@ -42,8 +42,8 @@ window.SITE_SEARCH = {
       "title": "项目定位与目标用户",
       "url": "about.html#positioning",
       "section": "项目介绍",
-      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.3.0（2026-12-26）交付视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps、文字叠加烧录、AI 显式标识与隐式元数据）以及语音字幕与文字叠加（purpose=video 上传、异步 ASR、文字叠加 CRUD 与拖拽定位），v1.2.1 的 G1 计费、v1.2.0 的限流与双对象存储、v1.1.0 后端生产内核继续保留，前端工作台、资产库、镜头合成与审片等仍在推进中。",
-      "keywords": "定位 目标用户 客户 MCN 工作室 企业 创作者 项目介绍 v1.3.0"
+      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.3.1（2026-12-26）新增 8 个运行时业务开关（管理端启停 + 租户只读查询，关闭后 503 FEATURE_DISABLED），v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps、文字叠加烧录、AI 显式标识与隐式元数据）以及语音字幕与文字叠加（purpose=video 上传、异步 ASR、文字叠加 CRUD 与拖拽定位）继续保留，v1.2.1 的 G1 计费、v1.2.0 的限流与双对象存储、v1.1.0 后端生产内核继续保留，前端工作台、资产库、镜头合成与审片等仍在推进中。",
+      "keywords": "定位 目标用户 客户 MCN 工作室 企业 创作者 项目介绍 v1.3.1 业务开关 FEATURE_DISABLED"
     },
     {
       "title": "设计原则与关键取舍",
@@ -56,8 +56,8 @@ window.SITE_SEARCH = {
       "title": "核心生产对象与数据模型",
       "url": "about.html#objects",
       "section": "项目介绍",
-      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job。Shot 是聚合根，共 37 张核心逻辑表（v1.2.1 起全部 erik_ 前缀，另有 2 个审计分区，29 张 RLS 表；v1.3.0 新增 erik_video_text_overlay）；所有租户表启用 RLS。",
-      "keywords": "对象 数据模型 shot asset render_job 聚合根 37 张表 erik_ 表前缀 erik_video_text_overlay 29 RLS 0005_video_export_captions tenant project episode scene"
+      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job。Shot 是聚合根，共 38 张核心逻辑表（v1.2.1 起全部 erik_ 前缀，另有 2 个审计分区，29 张 RLS 表；v1.3.0 新增 erik_video_text_overlay，v1.3.1 新增全局 erik_feature_switch 且仅授予 app_rls SELECT）；所有租户表启用 RLS。",
+      "keywords": "对象 数据模型 shot asset render_job 聚合根 38 张表 erik_ 表前缀 erik_video_text_overlay erik_feature_switch 29 RLS 0005_video_export_captions 0006_feature_switches tenant project episode scene"
     },
     {
       "title": "三种模式对比",
@@ -102,11 +102,11 @@ window.SITE_SEARCH = {
       "keywords": "技术栈 python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx 开源协议 license apache apache-2.0 许可 版权 copyright erikwang2013 商用"
     },
     {
-      "title": "v1.3.0 交付状态",
+      "title": "v1.3.1 交付状态",
       "url": "roadmap.html#status",
       "section": "功能迭代",
-      "text": "已交付（v1.1.0 生产内核 + v1.2.0 + v1.2.1 + v1.3.0）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2、限流与安全加固、双对象存储、三类大模型适配与管理端配置、P1 遗留缺陷修复、erik_ 表前缀（37 张逻辑表 + 2 个审计分区，29 张 RLS 表）、G1 计费核心，以及 v1.3.0 视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）与语音字幕 / 文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio）；进行中/规划中：资产库 A3–A8、生成流水线 G2–G10、审片渲染 R1–R7（R5/R6 重叠部分可复用 render/ 与字幕资产）、运营后台 O1–O7、前端工作台 FE1–FE10。",
-      "keywords": "交付状态 status v1.3.0 v1.2.1 v1.2.0 v1.1.0 已完成 进行中 规划中 视频导出 字幕 文字叠加 erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
+      "text": "已交付（v1.1.0 生产内核 + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2、限流与安全加固、双对象存储、三类大模型适配与管理端配置、P1 遗留缺陷修复、erik_ 表前缀（38 张逻辑表 + 2 个审计分区，29 张 RLS 表）、G1 计费核心、v1.3.0 视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）与语音字幕 / 文字叠加（purpose=video 上传、异步 ASR 默认 asr_mock / asr_openai、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio），以及 v1.3.1 业务运行时开关（registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold，管理端启停 + 租户只读查询，503 FEATURE_DISABLED、worker feature_disabled、非可关入口、0006_feature_switches）；进行中/规划中：资产库 A3–A8、生成流水线 G2–G10、审片渲染 R1–R7（R5/R6 重叠部分可复用 render/ 与字幕资产）、运营后台 O1–O7、前端工作台 FE1–FE10。",
+      "keywords": "交付状态 status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 已完成 进行中 规划中 业务开关 运行时开关 FEATURE_DISABLED 0006_feature_switches erik_feature_switch 视频导出 字幕 文字叠加 erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
     },
     {
       "title": "Phase 1 MVP 10 周计划",
@@ -158,18 +158,18 @@ window.SITE_SEARCH = {
       "keywords": "版本 日志 v1.2.1 2026-12-26 发布 P1 修复 erik_ 前缀 0004_prefix_erik G1 计费 预扣 结算 释放 三级预算 每日上限 告警 估费 billing ledger pricing estimate costs usage"
     },
     {
-      "title": "v1.2.0 版本发布",
-      "url": "changelog.html#v120",
+      "title": "v1.3.1 版本发布",
+      "url": "changelog.html#v131",
       "section": "版本日志",
-      "text": "2026-12-26 v1.2.0：全局 API 限流（每 IP 3000 次/分钟 + 租户 api_rpm，429 RATE_LIMITED + Retry-After）与缓存/安全加固；MinIO 或 erikwang2013/oss 对象存储，post|put 预签名上传与 nginx :8090 代理；openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设与管理端配置；架构、请求周期与生命周期图表文档。",
-      "keywords": "版本 日志 v1.2.0 2026-12-26 发布 限流 429 缓存 MinIO oss S3 预签名 大模型 anthropic gemini Provider 预设"
+      "text": "2026-12-26 v1.3.1：新增 8 个运行时业务开关（registration 新用户注册、tenant_creation 创建团队/企业租户、member_invite 成员邀请、file_upload 文件上传、llm_generation LLM 剧本/分镜生成、asr_captions 语音识别字幕、video_export 视频导出渲染、billing_hold 计费预扣）；管理端 GET /api/v1/admin/switches 与 PATCH /api/v1/admin/switches/{key}（写审计 system.switch.update，未知 key 404 SWITCH_NOT_FOUND），租户成员 GET /api/v1/system/switches；关闭后受控请求返回 503 FEATURE_DISABLED（details.switch），worker 任务记 feature_disabled 且不调用 Provider / FFmpeg；billing_hold 仅阻断新的 create_hold，video_export 关闭仍可下载已完成导出；审核 / 审计 / 登录 / 读取 API 不可关闭，租户冻结与 Provider / Model / Route enabled 独立；迁移 0006_feature_switches 新增全局 erik_feature_switch（仅授予 app_rls SELECT；38 张逻辑表 + 2 个审计分区，29 张 RLS 表）；14 个 Compose 服务不变、无新增 worker / 环境变量，OpenAPI 90 条路径；文档同步。基于 v1.3.0 视频导出 / 字幕与 v1.2.x 修复 / G1 / erik_ 前缀。",
+      "keywords": "版本 日志 v1.3.1 2026-12-26 发布 业务开关 运行时开关 kill switch registration tenant_creation member_invite file_upload llm_generation asr_captions video_export billing_hold FEATURE_DISABLED SWITCH_NOT_FOUND feature_disabled admin/switches system/switches system.switch.update 0006_feature_switches erik_feature_switch 38 张表 90 条 API"
     },
     {
-      "title": "v1.1.0 与 v1.0.0 历史版本",
+      "title": "v1.2.0 / v1.1.0 / v1.0.0 历史版本",
       "url": "changelog.html#v110",
       "section": "版本日志",
-      "text": "2026-12-26 v1.1.0：后端生产内核第一阶段交付——PostgreSQL 18 基线迁移与 RLS、认证/会话与多租户 RBAC、模型网关与模型目录、项目/剧集/剧本/分镜与 Preflight、上传扫描（ClamAV）、CI 护栏与 OpenAPI 快照。2026-12-25 v1.0.0：规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项任务拆解）+ 中英双语静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README；此前五个规划期里程碑不单独发版。",
-      "keywords": "版本 日志 v1.1.0 v1.0.0 2026-12-26 2026-12-25 后端 生产内核 模型网关 RLS 分镜 上传扫描 CI OpenAPI 规划基线 静态官网 Docker 部署 宠物 里程碑 范围冻结"
+      "text": "2026-12-26 v1.2.0：全局 API 限流（每 IP 3000 次/分钟 + 租户 api_rpm，429 RATE_LIMITED + Retry-After）与缓存/安全加固；MinIO 或 erikwang2013/oss 对象存储，post|put 预签名上传与 nginx :8090 代理；openai_compatible / anthropic / gemini 适配器、10 个 Provider 预设与管理端配置；架构、请求周期与生命周期图表文档。2026-12-26 v1.1.0：后端生产内核第一阶段交付——PostgreSQL 18 基线迁移与 RLS、认证/会话与多租户 RBAC、模型网关与模型目录、项目/剧集/剧本/分镜与 Preflight、上传扫描（ClamAV）、CI 护栏与 OpenAPI 快照。2026-12-25 v1.0.0：规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项任务拆解）+ 中英双语静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README；此前五个规划期里程碑不单独发版。",
+      "keywords": "版本 日志 v1.2.0 v1.1.0 v1.0.0 2026-12-26 2026-12-25 限流 429 MinIO oss 大模型 anthropic gemini Provider 预设 后端 生产内核 模型网关 RLS 分镜 上传扫描 CI OpenAPI 规划基线 静态官网 Docker 部署 宠物 里程碑 范围冻结"
     },
     {
       "title": "安装前置条件",
@@ -182,8 +182,8 @@ window.SITE_SEARCH = {
       "title": "快速开始步骤",
       "url": "install.html#quickstart",
       "section": "安装文档",
-      "text": "获取仓库 https://github.com/erikwang2013/ai-short-drama → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY，可选 S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT；.env.example 可能缺少 v1.2+ / v1.3.0 键如 PROVIDER_BASE_URL_ALLOWLIST、FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH / RENDER_JOB_LEASE_S / RENDER_MAX_SOURCE_DURATION_S，按 docs/deploy/docker.md 补齐）→ docker compose up -d --build 启动 14 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（单头链 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions，37 张逻辑表 + 2 个审计分区，29 张 RLS 表，全部 erik_ 前缀）→ uv run python scripts/init_storage.py 与 scripts/seed_models.py（5 provider / 5 provider_model / 8 route / 5 price，含默认 ASR mock 路由）；前端工作台仍在规划中。",
-      "keywords": "快速开始 quickstart git clone github compose alembic 0004_prefix_erik 0005_video_export_captions erik_ init_storage seed asr_mock 14 服务 前端"
+      "text": "获取仓库 https://github.com/erikwang2013/ai-short-drama → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY，可选 S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT；.env.example 可能缺少 v1.2+ / v1.3.0 键如 PROVIDER_BASE_URL_ALLOWLIST、FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH / RENDER_JOB_LEASE_S / RENDER_MAX_SOURCE_DURATION_S，按 docs/deploy/docker.md 补齐；v1.3.1 无新增环境变量）→ docker compose up -d --build 启动 14 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（单头链 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions → 0006_feature_switches，38 张逻辑表 + 2 个审计分区，29 张 RLS 表，全部 erik_ 前缀；erik_feature_switch 仅授予 app_rls SELECT）→ uv run python scripts/init_storage.py 与 scripts/seed_models.py（5 provider / 5 provider_model / 8 route / 5 price，含默认 ASR mock 路由）；前端工作台仍在规划中。",
+      "keywords": "快速开始 quickstart git clone github compose alembic 0004_prefix_erik 0005_video_export_captions 0006_feature_switches erik_feature_switch erik_ init_storage seed asr_mock 14 服务 38 张表 29 RLS 前端"
     },
     {
       "title": "对象存储：MinIO 或 erikwang2013/oss",
@@ -203,29 +203,29 @@ window.SITE_SEARCH = {
       "title": "环境变量说明",
       "url": "install.html#env",
       "section": "安装文档",
-      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN（:8090）/ S3_PRESIGN_MODE（post|put）/ S3_UPSTREAM / S3_PORT、MEDIA_SIGN_SECRET（≥32 字符，仅 [A-Za-z0-9._~-]）、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、PROVIDER_BASE_URL_ALLOWLIST（外部 base_url 允许主机，逗号分隔精确主机或 .suffix，空=不限制）、API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE（3000）/ RATE_LIMIT_FAIL_CLOSED、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED（生产非 dev/test 必须为 true）、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES、FFMPEG_BIN（ffmpeg）/ FFPROBE_BIN（ffprobe）/ RENDER_FONT_PATH（镜像内 Noto CJK 字体路径）/ RENDER_JOB_LEASE_S（1900）/ RENDER_MAX_SOURCE_DURATION_S（7200）；生产会校验 JWT_SECRET 长度、CREDENTIAL_ENC_KEY 格式、MEDIA_SIGN_SECRET 与 CLAMAV_ENABLED。",
-      "keywords": "环境变量 env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED S3_PRESIGN_MODE S3_UPSTREAM S3_PORT RATE_LIMIT_FAIL_CLOSED FFMPEG_BIN FFPROBE_BIN RENDER_FONT_PATH RENDER_JOB_LEASE_S RENDER_MAX_SOURCE_DURATION_S"
+      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN（:8090）/ S3_PRESIGN_MODE（post|put）/ S3_UPSTREAM / S3_PORT、MEDIA_SIGN_SECRET（≥32 字符，仅 [A-Za-z0-9._~-]）、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、PROVIDER_BASE_URL_ALLOWLIST（外部 base_url 允许主机，逗号分隔精确主机或 .suffix，空=不限制）、API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE（3000）/ RATE_LIMIT_FAIL_CLOSED、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED（生产非 dev/test 必须为 true）、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES、FFMPEG_BIN（ffmpeg）/ FFPROBE_BIN（ffprobe）/ RENDER_FONT_PATH（镜像内 Noto CJK 字体路径）/ RENDER_JOB_LEASE_S（1900）/ RENDER_MAX_SOURCE_DURATION_S（7200）；v1.3.1 无新增环境变量，运行时业务开关走 erik_feature_switch 表；生产会校验 JWT_SECRET 长度、CREDENTIAL_ENC_KEY 格式、MEDIA_SIGN_SECRET 与 CLAMAV_ENABLED。",
+      "keywords": "环境变量 env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES API_RATE_LIMIT_ENABLED S3_PRESIGN_MODE S3_UPSTREAM S3_PORT RATE_LIMIT_FAIL_CLOSED FFMPEG_BIN FFPROBE_BIN RENDER_FONT_PATH RENDER_JOB_LEASE_S RENDER_MAX_SOURCE_DURATION_S v1.3.1 无新增"
     },
     {
       "title": "项目目录结构",
       "url": "install.html#structure",
       "section": "安装文档",
-      "text": "v1.3.0 实际布局：backend/（app、alembic 含 0005_video_export_captions、scripts 含 init_storage.py、tests）、deploy/compose/（14 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090，worker-orchestration / llm / moderation / audio / render）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
-      "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口 8080 8090 14 服务 worker-audio worker-render 0005_video_export_captions"
+      "text": "v1.3.1 实际布局：backend/（app 含 core/switches.py 运行时业务开关、alembic 含 0006_feature_switches、scripts 含 init_storage.py、tests）、deploy/compose/（14 服务与 nginx 媒体网关 :8080 + S3 上传代理 :8090，worker-orchestration / llm / moderation / audio / render）、docs/（含 openapi.json 与 assets 图表）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080）与 S3_PORT（默认 8090），网络分 edge / app / data。",
+      "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口 8080 8090 14 服务 worker-audio worker-render 0005_video_export_captions 0006_feature_switches switches.py"
     },
     {
       "title": "常见问题排查",
       "url": "install.html#troubleshooting",
       "section": "安装文档",
-      "text": "端口被占用（nginx 发布 8080 / 8090）、Alembic 迁移失败（psycopg3 单头链 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions，37 张逻辑表 + 2 个审计分区）、worker 队列（worker-orch / worker-llm / worker-moderation / worker-audio / worker-render）与媒体队列规划、导出 / 字幕任务长期排队（render.export → worker-render、captions.transcribe → worker-audio，检查 FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH 与 RENDER_JOB_LEASE_S 租约回收）、媒体 403 secure_link、init_storage 建桶与匿名读策略、浏览器上传 403 SignatureDoesNotMatch 或大小不符、429 RATE_LIMITED、Provider 连通性探测失败、seed_models 计数（5 provider / 5 provider_model / 8 route / 5 price，含默认 asr_mock 路由）、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE、MEDIA_SIGN_SECRET / CLAMAV_ENABLED 生产校验失败等常见问题的排查方式。",
-      "keywords": "排查 troubleshooting 常见问题 端口 迁移 0004_prefix_erik 0005_video_export_captions erik_ worker 队列 导出 字幕 render.export captions.transcribe 媒体 403 minio init_storage 上传 429 provider asr_mock"
+      "text": "端口被占用（nginx 发布 8080 / 8090）、Alembic 迁移失败（psycopg3 单头链 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions → 0006_feature_switches，38 张逻辑表 + 2 个审计分区）、worker 队列（worker-orch / worker-llm / worker-moderation / worker-audio / worker-render）与媒体队列规划、导出 / 字幕任务长期排队（render.export → worker-render、captions.transcribe → worker-audio，检查 FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH 与 RENDER_JOB_LEASE_S 租约回收）、媒体 403 secure_link、init_storage 建桶与匿名读策略、浏览器上传 403 SignatureDoesNotMatch 或大小不符、429 RATE_LIMITED、503 FEATURE_DISABLED（8 个运行时业务开关，管理端 GET/PATCH /api/v1/admin/switches 启停，租户 GET /api/v1/system/switches 查询）、worker feature_disabled、Provider 连通性探测失败、seed_models 计数（5 provider / 5 provider_model / 8 route / 5 price，含默认 asr_mock 路由）、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE、MEDIA_SIGN_SECRET / CLAMAV_ENABLED 生产校验失败等常见问题的排查方式。",
+      "keywords": "排查 troubleshooting 常见问题 端口 迁移 0004_prefix_erik 0005_video_export_captions 0006_feature_switches erik_ worker 队列 导出 字幕 render.export captions.transcribe 媒体 403 minio init_storage 上传 429 FEATURE_DISABLED 业务开关 provider asr_mock"
     },
     {
       "title": "生产流程总览",
       "url": "usage.html#workflow",
       "section": "使用说明",
-      "text": "七步生产闭环并标注交付状态：建项目与导入剧本、结构化确认（已交付）；资产绑定（规划 A3–A8）；模型路由与预览（已交付）、关键帧/视频/配音生成（规划 G4–G10）；Preflight 校验（已交付）、连续性与审片（规划）；渲染导出（v1.3.0 已交付基于已就绪源视频的视频导出；基于 approved 快照的镜头合成规划 R5–R6 / G10）；v1.2.1 已交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限与告警），v1.3.0 交付语音字幕（异步 ASR）与文字叠加。",
-      "keywords": "使用 流程 workflow 建项目 剧本 分镜 资产 关键帧 视频 配音 审片 导出 视频导出 字幕 文字叠加 G1 计费 v1.3.0"
+      "text": "七步生产闭环并标注交付状态：建项目与导入剧本、结构化确认（已交付）；资产绑定（规划 A3–A8）；模型路由与预览（已交付）、关键帧/视频/配音生成（规划 G4–G10）；Preflight 校验（已交付）、连续性与审片（规划）；渲染导出（v1.3.0 已交付基于已就绪源视频的视频导出；基于 approved 快照的镜头合成规划 R5–R6 / G10）；v1.2.1 已交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限与告警），v1.3.0 交付语音字幕（异步 ASR）与文字叠加，v1.3.1 新增 8 个运行时业务开关（运维熔断，见「运行时业务开关」）。",
+      "keywords": "使用 流程 workflow 建项目 剧本 分镜 资产 关键帧 视频 配音 审片 导出 视频导出 字幕 文字叠加 G1 计费 v1.3.0 v1.3.1 业务开关"
     },
     {
       "title": "角色与权限",
@@ -238,8 +238,8 @@ window.SITE_SEARCH = {
       "title": "计费与预算",
       "url": "usage.html#billing",
       "section": "使用说明",
-      "text": "v1.2.1 交付 G1 计费核心：create_hold / settle_hold / release_hold（erik_credit_hold + erik_credit_ledger）、项目/剧集/镜头三级预算（超预算 409 BUDGET_EXCEEDED，force=true 需 producer+ 并写审计）、每日上限与租户冻结（TENANT_FROZEN）、80%/100% 告警、按 unit 估费与 5 个端点（billing/summary、billing/ledger、pricing/estimate、projects/{id}/costs、usage）；v1.1.0 的 consume_direct 直接扣费继续保留，并补齐消费幂等、attempt CAS 与 NO_PRICE 跳过。",
-      "keywords": "计费 credits 预算 预扣 hold credit_hold 结算 settle 释放 release 三级预算 每日上限 告警 估费 并发 配额 余额 幂等 erik_ G1"
+      "text": "v1.2.1 交付 G1 计费核心：create_hold / settle_hold / release_hold（erik_credit_hold + erik_credit_ledger）、项目/剧集/镜头三级预算（超预算 409 BUDGET_EXCEEDED，force=true 需 producer+ 并写审计）、每日上限与租户冻结（TENANT_FROZEN）、80%/100% 告警、按 unit 估费与 5 个端点（billing/summary、billing/ledger、pricing/estimate、projects/{id}/costs、usage）；v1.1.0 的 consume_direct 直接扣费继续保留，并补齐消费幂等、attempt CAS 与 NO_PRICE 跳过；v1.3.1 的 billing_hold 开关只阻断新的 create_hold，已有预扣结算与释放不受影响。",
+      "keywords": "计费 credits 预算 预扣 hold credit_hold 结算 settle 释放 release 三级预算 每日上限 告警 估费 并发 配额 余额 幂等 erik_ G1 billing_hold v1.3.1"
     },
     {
       "title": "视频导出与平台预设",
@@ -256,11 +256,11 @@ window.SITE_SEARCH = {
       "keywords": "字幕 ASR 语音字幕 文字叠加 text-overlays captions transcribe worker-audio captions.transcribe asr_mock asr_openai Whisper purpose=video 拖拽 anchor 归一化 CAPTION_ENQUEUE_FAILED UPLOAD_NOT_READY QUOTA_EXCEEDED duration_too_long quota_exceeded"
     },
     {
-      "title": "v1.3.0 已交付后端接口",
+      "title": "v1.3.1 已交付后端接口",
       "url": "usage.html#endpoints",
       "section": "使用说明",
-      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名（S3_PRESIGN_MODE=post|put，经 nginx :8090，purpose 支持 video）与扫描；模型目录与 Provider 管理（v1.2.0 新增 provider-presets、providers、credentials、test 与租户 BYOK，全局限流 429 RATE_LIMITED + Retry-After）；v1.2.1 新增 G1 计费与用量：GET /api/v1/billing/summary、GET /api/v1/billing/ledger、GET /api/v1/pricing/estimate?shot_id=&kind=、GET /api/v1/projects/{id}/costs?group_by=episode|shot|day、GET /api/v1/usage；v1.3.0 新增视频导出（GET /api/v1/render/platforms、GET /api/v1/render/presets、POST /api/v1/episodes/{id}/exports、GET /api/v1/episodes/{id}/export-jobs、GET /api/v1/render-jobs/{id}、GET /api/v1/render-jobs/{id}/download）与语音字幕 / 文字叠加（POST /api/v1/episodes/{id}/captions/transcribe、GET /api/v1/episodes/{id}/captions/jobs、GET /api/v1/captions/jobs/{task_id}、/api/v1/episodes/{id}/text-overlays、PATCH /api/v1/text-overlays/{id}、DELETE /api/v1/text-overlays/{id}）；数据库 37 张逻辑表 + 2 个审计分区（29 张 RLS 表），全部 erik_ 前缀；OpenAPI 87 条路径，完整契约见 docs/openapi.json。",
-      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage 视频导出 render/platforms render/presets exports render-jobs 字幕 captions transcribe text-overlays 文字叠加 erik_ openapi v1.3.0 87"
+      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名（S3_PRESIGN_MODE=post|put，经 nginx :8090，purpose 支持 video）与扫描；模型目录与 Provider 管理（v1.2.0 新增 provider-presets、providers、credentials、test 与租户 BYOK，全局限流 429 RATE_LIMITED + Retry-After）；v1.2.1 新增 G1 计费与用量：GET /api/v1/billing/summary、GET /api/v1/billing/ledger、GET /api/v1/pricing/estimate?shot_id=&kind=、GET /api/v1/projects/{id}/costs?group_by=episode|shot|day、GET /api/v1/usage；v1.3.0 新增视频导出（GET /api/v1/render/platforms、GET /api/v1/render/presets、POST /api/v1/episodes/{id}/exports、GET /api/v1/episodes/{id}/export-jobs、GET /api/v1/render-jobs/{id}、GET /api/v1/render-jobs/{id}/download）与语音字幕 / 文字叠加（POST /api/v1/episodes/{id}/captions/transcribe、GET /api/v1/episodes/{id}/captions/jobs、GET /api/v1/captions/jobs/{task_id}、/api/v1/episodes/{id}/text-overlays、PATCH /api/v1/text-overlays/{id}、DELETE /api/v1/text-overlays/{id}）；v1.3.1 新增运行时业务开关：GET /api/v1/admin/switches、PATCH /api/v1/admin/switches/{key}（写审计 system.switch.update，未知 key 404 SWITCH_NOT_FOUND）、GET /api/v1/system/switches（租户成员只读）；数据库 38 张逻辑表 + 2 个审计分区（29 张 RLS 表），全部 erik_ 前缀（含 erik_feature_switch）；OpenAPI 90 条路径，完整契约见 docs/openapi.json。",
+      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage 视频导出 render/platforms render/presets exports render-jobs 字幕 captions transcribe text-overlays 文字叠加 admin/switches system/switches FEATURE_DISABLED SWITCH_NOT_FOUND 业务开关 erik_feature_switch erik_ openapi v1.3.1 90"
     },
     {
       "title": "API 版本化说明",
@@ -273,15 +273,15 @@ window.SITE_SEARCH = {
       "title": "常见问题 FAQ",
       "url": "usage.html#faq",
       "section": "使用说明",
-      "text": "这个项目现在能运行吗（v1.3.0 后端可运行，含视频导出、语音字幕与文字叠加、G1 计费与 erik_ 表前缀；前端规划中）？画幅和分辨率是什么规格（1080p–8k、7 种画幅、20 个平台预设）？AI 生成内容如何标识（导出默认烧录显式标识并始终写入隐式元数据）？为什么客户端不能指定模型？接口返回 429 RATE_LIMITED 怎么办？余额为何会变负（credit_hold 预扣/结算/释放）？锁定镜头能否修改？审核能否关闭？",
-      "keywords": "FAQ 常见问题 下载 模型 供应商 429 RATE_LIMITED 限流 一致性 审核 模式 迁移 credit_hold v1.3.0 视频导出 平台预设 分辨率 画幅 AI 标识 字幕"
+      "text": "这个项目现在能运行吗（v1.3.1 后端可运行，含 8 个运行时业务开关、v1.3.0 视频导出 / 语音字幕与文字叠加、G1 计费与 erik_ 表前缀；前端规划中）？接口返回 503 FEATURE_DISABLED 是什么原因（8 个运行时业务开关关闭，details.switch 标明 key，管理端启停 + 租户查询）？画幅和分辨率是什么规格（1080p–8k、7 种画幅、20 个平台预设）？AI 生成内容如何标识（导出默认烧录显式标识并始终写入隐式元数据）？为什么客户端不能指定模型？接口返回 429 RATE_LIMITED 怎么办？余额为何会变负（credit_hold 预扣/结算/释放，billing_hold 仅阻断新 create_hold）？锁定镜头能否修改？审核能否关闭（不可被业务开关关闭）？",
+      "keywords": "FAQ 常见问题 503 FEATURE_DISABLED 业务开关 运行时开关 下载 模型 供应商 429 RATE_LIMITED 限流 一致性 审核 模式 迁移 credit_hold v1.3.1 v1.3.0 视频导出 平台预设 分辨率 画幅 AI 标识 字幕"
     },
     {
-      "title": "参考 README",
-      "url": "usage.html#readme",
+      "title": "运行时业务开关",
+      "url": "usage.html#switches",
       "section": "使用说明",
-      "text": "v1.3.0 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
-      "keywords": "README 文档 索引 参考 假设 project readme"
+      "text": "v1.3.1 新增 8 个平台级运行时业务开关，落库全局表 erik_feature_switch（迁移 0006_feature_switches，仅授予 app_rls SELECT）：registration 新用户注册、tenant_creation 创建团队/企业租户、member_invite 成员邀请、file_upload 文件上传、llm_generation LLM 剧本/分镜生成、asr_captions 语音识别字幕、video_export 视频导出渲染、billing_hold 计费预扣。管理端 GET /api/v1/admin/switches 列出状态，PATCH /api/v1/admin/switches/{key} 提交 enabled 与可选 reason（≤200 字符），写审计 system.switch.update，未知 key 404 SWITCH_NOT_FOUND；租户成员 GET /api/v1/system/switches 只读查询。关闭后受控入口返回 503 FEATURE_DISABLED（details.switch），worker 任务记 feature_disabled 不调用 Provider / FFmpeg；billing_hold 仅阻断新的 create_hold，video_export 关闭仍可下载已完成导出；审核 / 审计 / 登录 / 读取 API 不可关闭，租户冻结与 Provider / Model / Route enabled 独立。无新增 worker / 环境变量，14 个 Compose 服务不变；迁移后 38 张逻辑表 + 2 个审计分区、29 张 RLS 表，OpenAPI 90 条路径。",
+      "keywords": "运行时业务开关 业务开关 kill switch FEATURE_DISABLED SWITCH_NOT_FOUND feature_disabled erik_feature_switch 0006_feature_switches registration tenant_creation member_invite file_upload llm_generation asr_captions video_export billing_hold admin/switches system/switches system.switch.update app_rls 38 张表 90 条 API v1.3.1"
     }
   ],
   "en": [
@@ -310,8 +310,8 @@ window.SITE_SEARCH = {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.3.0 (2026-12-26) ships video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render) plus speech captions and text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio), adding migration 0005_video_export_captions (37 logical tables plus 2 audit partitions, 29 RLS tables), 14 Compose services and 87 OpenAPI paths; the v1.2.1 G1 billing core and v1.2.0 rate limiting and dual storage remain available; the frontend workbench, asset library, shot composition, review and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
-      "keywords": "start get started install usage download quick start v1.3.0 video export captions text overlays"
+      "text": "v1.3.1 (2026-12-26) adds eight runtime business kill switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export and billing_hold; admin PATCH toggle + tenant read-only lookup; disabled calls return 503 FEATURE_DISABLED and worker tasks record feature_disabled) and migration 0006_feature_switches (erik_feature_switch granted SELECT only to app_rls; 38 logical tables plus 2 audit partitions, 29 RLS tables), with 14 Compose services unchanged, no new workers or environment variables, and 90 OpenAPI paths; the v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render) plus speech captions and text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio) remain available; the v1.2.1 G1 billing core and v1.2.0 rate limiting and dual storage remain available; the frontend workbench, asset library, shot composition, review and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
+      "keywords": "start get started install usage download quick start v1.3.1 business switches video export captions text overlays FEATURE_DISABLED 0006_feature_switches"
     },
     {
       "title": "Launch Film",
@@ -324,8 +324,8 @@ window.SITE_SEARCH = {
       "title": "Positioning & target users",
       "url": "en/about.html#positioning",
       "section": "About",
-      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.3.0 release (2026-12-26) ships video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps, text overlay burn-in, explicit AI label and implicit metadata) plus speech captions and text overlays (purpose=video uploads, async ASR, overlay CRUD with drag positioning), while the v1.2.1 G1 billing core, the v1.2.0 rate limiting and dual object storage and the v1.1.0 backend production core remain; the frontend workbench, asset library, shot composition and review remain in progress.",
-      "keywords": "positioning target users customers MCN studio enterprise creators about v1.3.0"
+      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.3.1 release (2026-12-26) adds eight runtime business kill switches (admin toggle + tenant read-only lookup; disabled calls return 503 FEATURE_DISABLED), while the v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps, text overlay burn-in, explicit AI label and implicit metadata) plus speech captions and text overlays (purpose=video uploads, async ASR, overlay CRUD with drag positioning) remain, and the v1.2.1 G1 billing core, the v1.2.0 rate limiting and dual object storage and the v1.1.0 backend production core remain; the frontend workbench, asset library, shot composition and review remain in progress.",
+      "keywords": "positioning target users customers MCN studio enterprise creators about v1.3.1 business switches FEATURE_DISABLED"
     },
     {
       "title": "Design principles & key trade-offs",
@@ -338,8 +338,8 @@ window.SITE_SEARCH = {
       "title": "Core production objects & data model",
       "url": "en/about.html#objects",
       "section": "About",
-      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job. The shot is the aggregate root; 37 core logical tables in total (all erik_-prefixed since v1.2.1, plus 2 audit partitions and 29 RLS tables; v1.3.0 adds erik_video_text_overlay); RLS is enabled on every tenant table.",
-      "keywords": "objects data model shot asset render_job aggregate root 37 tables erik_ prefix erik_video_text_overlay 29 RLS 0005_video_export_captions tenant project episode scene"
+      "text": "Tenant → Project → Episode → Scene → Shot → Asset / asset_version → generation_task / generation_attempt → shot_version → review → render_job. The shot is the aggregate root; 38 core logical tables in total (all erik_-prefixed since v1.2.1, plus 2 audit partitions and 29 RLS tables; v1.3.0 adds erik_video_text_overlay, v1.3.1 adds the global erik_feature_switch granted SELECT only to app_rls); RLS is enabled on every tenant table.",
+      "keywords": "objects data model shot asset render_job aggregate root 38 tables erik_ prefix erik_video_text_overlay erik_feature_switch 29 RLS 0005_video_export_captions 0006_feature_switches tenant project episode scene"
     },
     {
       "title": "Compare the three modes",
@@ -384,11 +384,11 @@ window.SITE_SEARCH = {
       "keywords": "tech stack python vue fastapi postgresql redis rabbitmq minio oss celery typescript nginx license apache apache-2.0 open source copyright erikwang2013 commercial use"
     },
     {
-      "title": "v1.3.0 delivery status",
+      "title": "v1.3.1 delivery status",
       "url": "en/roadmap.html#status",
       "section": "Roadmap",
-      "text": "Delivered (v1.1.0 production core + v1.2.0 + v1.2.1 + v1.3.0): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, rate limiting and security hardening, dual object storage, three LLM adapter families with admin configuration, P1 legacy defect fixes, the erik_ table prefix (37 logical tables plus 2 audit partitions, 29 RLS tables), the G1 billing core, and the v1.3.0 release: video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, lease recovery / enqueue compensation / quota recheck / concurrency hardening) and speech captions / text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio). In progress / planned: asset library A3–A8, generation pipeline G2–G10, review and render R1–R7 (overlapping R5/R6 parts can reuse the render/ pipeline and caption assets), admin/ops O1–O7, frontend workbench FE1–FE10.",
-      "keywords": "delivery status v1.3.0 v1.2.1 v1.2.0 v1.1.0 delivered in progress planned video export captions text overlays erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
+      "text": "Delivered (v1.1.0 production core + v1.2.0 + v1.2.1 + v1.3.0 + v1.3.1): foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, rate limiting and security hardening, dual object storage, three LLM adapter families with admin configuration, P1 legacy defect fixes, the erik_ table prefix (38 logical tables plus 2 audit partitions, 29 RLS tables), the G1 billing core, the v1.3.0 release: video export (20 platform presets, 1080p–8k, 7 aspect ratios, 1–120 fps with source frame-range trimming, cover/contain, bitrate, text overlay burn-in, explicit AI label and implicit metadata, render.export and worker-render, lease recovery / enqueue compensation / quota recheck / concurrency hardening) and speech captions / text overlays (purpose=video uploads, async ASR with default asr_mock / asr_openai, overlay CRUD and PATCH drag positioning, worker-audio), and v1.3.1 runtime business switches (registration / tenant_creation / member_invite / file_upload / llm_generation / asr_captions / video_export / billing_hold, admin toggle + tenant read-only lookup, 503 FEATURE_DISABLED, worker feature_disabled, non-switchable endpoints, 0006_feature_switches). In progress / planned: asset library A3–A8, generation pipeline G2–G10, review and render R1–R7 (overlapping R5/R6 parts can reuse the render/ pipeline and caption assets), admin/ops O1–O7, frontend workbench FE1–FE10.",
+      "keywords": "delivery status v1.3.1 v1.3.0 v1.2.1 v1.2.0 v1.1.0 delivered in progress planned business switches kill switch FEATURE_DISABLED 0006_feature_switches erik_feature_switch video export captions text overlays erik_ G1 G2 A3 A8 G10 R1 R7 O1 O7 FE1 FE10 render.export worker-render worker-audio asr_mock"
     },
     {
       "title": "Phase 1 MVP: the 10-week plan",
@@ -440,18 +440,18 @@ window.SITE_SEARCH = {
       "keywords": "release changelog v1.2.1 2026-12-26 P1 fixes erik_ prefix 0004_prefix_erik G1 billing credit_hold settle release three-level budgets daily cap alerts estimates billing ledger pricing estimate costs usage"
     },
     {
-      "title": "v1.2.0 release",
-      "url": "en/changelog.html#v120",
+      "title": "v1.3.1 release",
+      "url": "en/changelog.html#v131",
       "section": "Changelog",
-      "text": "2026-12-26 v1.2.0: global API rate limiting (3000 requests/min per IP plus tenant api_rpm, 429 RATE_LIMITED + Retry-After) and cache/security hardening; MinIO or erikwang2013/oss object storage with post|put presigned uploads through nginx :8090; openai_compatible / anthropic / gemini adapters, 10 provider presets and admin configuration; architecture, request-cycle and lifecycle diagram docs.",
-      "keywords": "release changelog v1.2.0 2026-12-26 rate limit 429 cache MinIO oss S3 presigned LLM anthropic gemini provider presets"
+      "text": "2026-12-26 v1.3.1: eight runtime business kill switches (registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export and billing_hold); admin GET /api/v1/admin/switches and PATCH /api/v1/admin/switches/{key} (audit system.switch.update, unknown key 404 SWITCH_NOT_FOUND), tenant members GET /api/v1/system/switches; disabled requests return 503 FEATURE_DISABLED (details.switch) and worker tasks fail feature_disabled without calling providers / FFmpeg; billing_hold blocks only new create_hold, disabled video_export still allows downloading completed jobs; moderation / audit / login / read APIs cannot be switched off, tenant freeze and Provider / Model / Route enabled remain independent; migration 0006_feature_switches adds the global erik_feature_switch table (SELECT only to app_rls; 38 logical tables plus 2 audit partitions, 29 RLS tables); 14 Compose services unchanged, no new workers or env vars, 90 OpenAPI paths; docs synced. Builds on v1.3.0 video export / captions and v1.2.x fixes / G1 / erik_ prefix.",
+      "keywords": "release changelog v1.3.1 2026-12-26 business switches runtime kill switch registration tenant_creation member_invite file_upload llm_generation asr_captions video_export billing_hold FEATURE_DISABLED SWITCH_NOT_FOUND feature_disabled admin/switches system/switches system.switch.update 0006_feature_switches erik_feature_switch 38 tables 90 API"
     },
     {
-      "title": "v1.1.0 and v1.0.0 history",
+      "title": "v1.2.0 / v1.1.0 / v1.0.0 history",
       "url": "en/changelog.html#v110",
       "section": "Changelog",
-      "text": "2026-12-26 v1.1.0: the first backend production-core milestone — PostgreSQL 18 baseline migration and RLS, auth/sessions and multi-tenant RBAC, the model gateway and model catalog, projects/episodes/scripts/storyboards and Preflight, upload scanning (ClamAV), CI guardrails and the OpenAPI snapshot. 2026-12-25 v1.0.0: planning baseline (4 PM review rounds, 2 architecture review rounds, the model gateway, scope freeze and a 67-task breakdown) + bilingual static site + Docker deployment support + the Drama Sprite mascot and README; the five earlier planning milestones were never released separately.",
-      "keywords": "release changelog v1.1.0 v1.0.0 2026-12-26 2026-12-25 backend production core model gateway RLS storyboard upload scan CI OpenAPI baseline static site Docker deployment mascot milestones scope freeze"
+      "text": "2026-12-26 v1.2.0: global API rate limiting (3000 requests/min per IP plus tenant api_rpm, 429 RATE_LIMITED + Retry-After) and cache/security hardening; MinIO or erikwang2013/oss object storage with post|put presigned uploads through nginx :8090; openai_compatible / anthropic / gemini adapters, 10 provider presets and admin configuration; architecture, request-cycle and lifecycle diagram docs. 2026-12-26 v1.1.0: the first backend production-core milestone — PostgreSQL 18 baseline migration and RLS, auth/sessions and multi-tenant RBAC, the model gateway and model catalog, projects/episodes/scripts/storyboards and Preflight, upload scanning (ClamAV), CI guardrails and the OpenAPI snapshot. 2026-12-25 v1.0.0: planning baseline (4 PM review rounds, 2 architecture review rounds, the model gateway, scope freeze and a 67-task breakdown) + bilingual static site + Docker deployment support + the Drama Sprite mascot and README; the five earlier planning milestones were never released separately.",
+      "keywords": "release changelog v1.2.0 v1.1.0 v1.0.0 2026-12-26 2026-12-25 rate limit 429 cache MinIO oss S3 presigned LLM anthropic gemini provider presets backend production core model gateway RLS storyboard upload scan CI OpenAPI baseline static site Docker deployment mascot milestones scope freeze"
     },
     {
       "title": "Install prerequisites",
@@ -464,8 +464,8 @@ window.SITE_SEARCH = {
       "title": "Quick start steps",
       "url": "en/install.html#quickstart",
       "section": "Install",
-      "text": "Get the repo at https://github.com/erikwang2013/ai-short-drama → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production; optional S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT; .env.example may miss v1.2+ / v1.3.0 keys such as PROVIDER_BASE_URL_ALLOWLIST, FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH / RENDER_JOB_LEASE_S / RENDER_MAX_SOURCE_DURATION_S, add them per docs/deploy/docker.md) → docker compose up -d --build to start the 14-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (single-head chain 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions, 37 logical tables plus 2 audit partitions, 29 RLS tables, all erik_-prefixed) → uv run python scripts/init_storage.py and scripts/seed_models.py (5 providers / 5 provider_models / 8 routes / 5 prices, including the default ASR mock route). The frontend workbench is still planned.",
-      "keywords": "quick start quickstart git clone github compose alembic 0004_prefix_erik 0005_video_export_captions erik_ init_storage seed asr_mock 14 services frontend"
+      "text": "Get the repo at https://github.com/erikwang2013/ai-short-drama → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production; optional S3_PRESIGN_MODE / S3_UPSTREAM / S3_PORT; .env.example may miss v1.2+ / v1.3.0 keys such as PROVIDER_BASE_URL_ALLOWLIST, FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH / RENDER_JOB_LEASE_S / RENDER_MAX_SOURCE_DURATION_S, add them per docs/deploy/docker.md; v1.3.1 adds no env vars) → docker compose up -d --build to start the 14-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (single-head chain 0001_baseline → 0002_invite_lookup_fn → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions → 0006_feature_switches, 38 logical tables plus 2 audit partitions, 29 RLS tables, all erik_-prefixed; erik_feature_switch granted SELECT only to app_rls) → uv run python scripts/init_storage.py and scripts/seed_models.py (5 providers / 5 provider_models / 8 routes / 5 prices, including the default ASR mock route). The frontend workbench is still planned.",
+      "keywords": "quick start quickstart git clone github compose alembic 0004_prefix_erik 0005_video_export_captions 0006_feature_switches erik_feature_switch erik_ init_storage seed asr_mock 14 services 38 tables 29 RLS frontend"
     },
     {
       "title": "Object storage: MinIO or erikwang2013/oss",
@@ -485,29 +485,29 @@ window.SITE_SEARCH = {
       "title": "Environment variables",
       "url": "en/install.html#env",
       "section": "Install",
-      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN (:8090) / S3_PRESIGN_MODE (post|put) / S3_UPSTREAM / S3_PORT, MEDIA_SIGN_SECRET (≥32 chars, only [A-Za-z0-9._~-]), JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, PROVIDER_BASE_URL_ALLOWLIST (allowed external base_url hosts, comma-separated exact hosts or .suffix, empty = unrestricted), API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE (3000) / RATE_LIMIT_FAIL_CLOSED, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED (must be true in production outside dev/test), MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES, FFMPEG_BIN (ffmpeg) / FFPROBE_BIN (ffprobe) / RENDER_FONT_PATH (bundled Noto CJK font path in the image) / RENDER_JOB_LEASE_S (1900) / RENDER_MAX_SOURCE_DURATION_S (7200); production validates JWT_SECRET length, CREDENTIAL_ENC_KEY format, MEDIA_SIGN_SECRET and CLAMAV_ENABLED.",
-      "keywords": "environment variables env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES S3_PRESIGN_MODE S3_UPSTREAM S3_PORT API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED FFMPEG_BIN FFPROBE_BIN RENDER_FONT_PATH RENDER_JOB_LEASE_S RENDER_MAX_SOURCE_DURATION_S"
+      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN (:8090) / S3_PRESIGN_MODE (post|put) / S3_UPSTREAM / S3_PORT, MEDIA_SIGN_SECRET (≥32 chars, only [A-Za-z0-9._~-]), JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, PROVIDER_BASE_URL_ALLOWLIST (allowed external base_url hosts, comma-separated exact hosts or .suffix, empty = unrestricted), API_RATE_LIMIT_ENABLED / API_RATE_LIMIT_PER_MINUTE (3000) / RATE_LIMIT_FAIL_CLOSED, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED (must be true in production outside dev/test), MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES, FFMPEG_BIN (ffmpeg) / FFPROBE_BIN (ffprobe) / RENDER_FONT_PATH (bundled Noto CJK font path in the image) / RENDER_JOB_LEASE_S (1900) / RENDER_MAX_SOURCE_DURATION_S (7200); v1.3.1 adds no environment variables and runtime business switches live in the erik_feature_switch table; production validates JWT_SECRET length, CREDENTIAL_ENC_KEY format, MEDIA_SIGN_SECRET and CLAMAV_ENABLED.",
+      "keywords": "environment variables env MEDIA_SIGN_SECRET CLAMAV_ENABLED PROVIDER_BASE_URL_ALLOWLIST JWT_SECRET TRUSTED_PROXIES S3_PRESIGN_MODE S3_UPSTREAM S3_PORT API_RATE_LIMIT_ENABLED API_RATE_LIMIT_PER_MINUTE RATE_LIMIT_FAIL_CLOSED FFMPEG_BIN FFPROBE_BIN RENDER_FONT_PATH RENDER_JOB_LEASE_S RENDER_MAX_SOURCE_DURATION_S v1.3.1 no new env"
     },
     {
       "title": "Repository layout",
       "url": "en/install.html#structure",
       "section": "Install",
-      "text": "Actual v1.3.0 layout: backend/ (app, alembic including 0005_video_export_captions, scripts including init_storage.py, tests), deploy/compose/ (14 services plus the nginx media gateway :8080 and S3 upload proxy :8090; worker-orchestration / llm / moderation / audio / render), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
-      "keywords": "directory structure repo backend frontend deploy compose docs api worker ports 8080 8090 14 services worker-audio worker-render 0005_video_export_captions"
+      "text": "Actual v1.3.1 layout: backend/ (app including core/switches.py runtime business switches, alembic including 0006_feature_switches, scripts including init_storage.py, tests), deploy/compose/ (14 services plus the nginx media gateway :8080 and S3 upload proxy :8090; worker-orchestration / llm / moderation / audio / render), docs/ (including openapi.json and assets diagrams) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) and S3_PORT (default 8090) through nginx only and separates edge / app / data networks.",
+      "keywords": "directory structure repo backend frontend deploy compose docs api worker ports 8080 8090 14 services worker-audio worker-render 0005_video_export_captions 0006_feature_switches switches.py"
     },
     {
       "title": "Troubleshooting",
       "url": "en/install.html#troubleshooting",
       "section": "Install",
-      "text": "Fixes for port conflicts (nginx publishes 8080 / 8090), failed Alembic migrations (psycopg3 single-head chain 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions, 37 logical tables plus 2 audit partitions), worker queues (worker-orch / worker-llm / worker-moderation / worker-audio / worker-render) and planned media queues, export / caption jobs stuck queued (render.export → worker-render, captions.transcribe → worker-audio; check FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH and RENDER_JOB_LEASE_S lease recovery), 403 secure_link media responses, init_storage bucket and anonymous-read policy, browser upload 403 SignatureDoesNotMatch or size mismatch, 429 RATE_LIMITED, failed provider connectivity probes, seed_models counts (5 providers / 5 provider_models / 8 routes / 5 prices including the default asr_mock route), 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing, and production MEDIA_SIGN_SECRET / CLAMAV_ENABLED validation failures.",
-      "keywords": "troubleshooting common issues ports migrations 0004_prefix_erik 0005_video_export_captions erik_ worker queue export captions render.export captions.transcribe media 403 minio init_storage upload 429 provider asr_mock"
+      "text": "Fixes for port conflicts (nginx publishes 8080 / 8090), failed Alembic migrations (psycopg3 single-head chain 0001 → 0002 → 0003_fix_hardening → 0004_prefix_erik → 0005_video_export_captions → 0006_feature_switches, 38 logical tables plus 2 audit partitions), worker queues (worker-orch / worker-llm / worker-moderation / worker-audio / worker-render) and planned media queues, export / caption jobs stuck queued (render.export → worker-render, captions.transcribe → worker-audio; check FFMPEG_BIN / FFPROBE_BIN / RENDER_FONT_PATH and RENDER_JOB_LEASE_S lease recovery), 403 secure_link media responses, init_storage bucket and anonymous-read policy, browser upload 403 SignatureDoesNotMatch or size mismatch, 429 RATE_LIMITED, 503 FEATURE_DISABLED (eight runtime business switches toggled via admin GET/PATCH /api/v1/admin/switches; tenant GET /api/v1/system/switches), worker feature_disabled, failed provider connectivity probes, seed_models counts (5 providers / 5 provider_models / 8 routes / 5 prices including the default asr_mock route), 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing, and production MEDIA_SIGN_SECRET / CLAMAV_ENABLED validation failures.",
+      "keywords": "troubleshooting common issues ports migrations 0004_prefix_erik 0005_video_export_captions 0006_feature_switches erik_ worker queue export captions render.export captions.transcribe media 403 minio init_storage upload 429 FEATURE_DISABLED business switches provider asr_mock"
     },
     {
       "title": "Production workflow",
       "url": "en/usage.html#workflow",
       "section": "Usage",
-      "text": "The seven-step production loop with delivery status marked: create project and import script, structure confirmation (delivered); asset binding (planned A3–A8); model routing and preview (delivered), keyframes/video/voice (planned G4–G10); Preflight (delivered), continuity and review (planned); render and export (v1.3.0 ships video export from a ready source video; shot-based composition from approved snapshots remains planned R5–R6 / G10); v1.2.1 ships the G1 billing core and v1.3.0 adds speech captions (async ASR) and text overlays.",
-      "keywords": "usage workflow create project script storyboard assets keyframe video voice review render export video export captions text overlays G1 billing v1.3.0"
+      "text": "The seven-step production loop with delivery status marked: create project and import script, structure confirmation (delivered); asset binding (planned A3–A8); model routing and preview (delivered), keyframes/video/voice (planned G4–G10); Preflight (delivered), continuity and review (planned); render and export (v1.3.0 ships video export from a ready source video; shot-based composition from approved snapshots remains planned R5–R6 / G10); v1.2.1 ships the G1 billing core, v1.3.0 adds speech captions (async ASR) and text overlays, and v1.3.1 adds eight runtime business kill switches (see Runtime Business Switches).",
+      "keywords": "usage workflow create project script storyboard assets keyframe video voice review render export video export captions text overlays G1 billing v1.3.0 v1.3.1 business switches"
     },
     {
       "title": "Roles & permissions",
@@ -520,8 +520,8 @@ window.SITE_SEARCH = {
       "title": "Billing & budgets",
       "url": "en/usage.html#billing",
       "section": "Usage",
-      "text": "v1.2.1 ships the G1 billing core: create_hold / settle_hold / release_hold (erik_credit_hold + erik_credit_ledger), project / episode / shot three-level budgets (over budget → 409 BUDGET_EXCEEDED; force=true needs producer+ and writes audit), daily cap and tenant freeze (TENANT_FROZEN), 80% / 100% alerts, unit-aware estimates and five endpoints (billing/summary, billing/ledger, pricing/estimate, projects/{id}/costs, usage); v1.1.0 consume_direct direct billing remains, with consume idempotency, attempt CAS and NO_PRICE skipping added.",
-      "keywords": "billing credits budget hold credit_hold settlement settle release three-level budgets daily cap alerts estimate concurrency quota balance idempotency erik_ G1"
+      "text": "v1.2.1 ships the G1 billing core: create_hold / settle_hold / release_hold (erik_credit_hold + erik_credit_ledger), project / episode / shot three-level budgets (over budget → 409 BUDGET_EXCEEDED; force=true needs producer+ and writes audit), daily cap and tenant freeze (TENANT_FROZEN), 80% / 100% alerts, unit-aware estimates and five endpoints (billing/summary, billing/ledger, pricing/estimate, projects/{id}/costs, usage); v1.1.0 consume_direct direct billing remains, with consume idempotency, attempt CAS and NO_PRICE skipping added; the v1.3.1 billing_hold switch blocks only new create_hold calls, leaving settlement and release of existing holds unaffected.",
+      "keywords": "billing credits budget hold credit_hold settlement settle release three-level budgets daily cap alerts estimate concurrency quota balance idempotency erik_ G1 billing_hold v1.3.1"
     },
     {
       "title": "Video export and platform presets",
@@ -538,11 +538,11 @@ window.SITE_SEARCH = {
       "keywords": "captions ASR speech captions text overlays text-overlays captions transcribe worker-audio captions.transcribe asr_mock asr_openai Whisper purpose=video drag anchor normalized CAPTION_ENQUEUE_FAILED UPLOAD_NOT_READY QUOTA_EXCEEDED duration_too_long quota_exceeded"
     },
     {
-      "title": "Backend APIs delivered in v1.3.0",
+      "title": "Backend APIs delivered in v1.3.1",
       "url": "en/usage.html#endpoints",
       "section": "Usage",
-      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign (S3_PRESIGN_MODE=post|put through nginx :8090, purpose supports video) and scanning; model catalog and Provider admin (v1.2.0 adds provider-presets, providers, credentials, test and tenant BYOK, plus global rate limiting 429 RATE_LIMITED + Retry-After); v1.2.1 adds G1 billing and usage: GET /api/v1/billing/summary, GET /api/v1/billing/ledger, GET /api/v1/pricing/estimate?shot_id=&kind=, GET /api/v1/projects/{id}/costs?group_by=episode|shot|day, GET /api/v1/usage; v1.3.0 adds video export (GET /api/v1/render/platforms, GET /api/v1/render/presets, POST /api/v1/episodes/{id}/exports, GET /api/v1/episodes/{id}/export-jobs, GET /api/v1/render-jobs/{id}, GET /api/v1/render-jobs/{id}/download) and speech captions / text overlays (POST /api/v1/episodes/{id}/captions/transcribe, GET /api/v1/episodes/{id}/captions/jobs, GET /api/v1/captions/jobs/{task_id}, /api/v1/episodes/{id}/text-overlays, PATCH /api/v1/text-overlays/{id}, DELETE /api/v1/text-overlays/{id}); 37 logical tables plus 2 audit partitions (29 RLS tables), all erik_-prefixed; 87 OpenAPI paths, full contract in docs/openapi.json.",
-      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage video export render/platforms render/presets exports render-jobs captions transcribe text-overlays erik_ openapi v1.3.0 87"
+      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign (S3_PRESIGN_MODE=post|put through nginx :8090, purpose supports video) and scanning; model catalog and Provider admin (v1.2.0 adds provider-presets, providers, credentials, test and tenant BYOK, plus global rate limiting 429 RATE_LIMITED + Retry-After); v1.2.1 adds G1 billing and usage: GET /api/v1/billing/summary, GET /api/v1/billing/ledger, GET /api/v1/pricing/estimate?shot_id=&kind=, GET /api/v1/projects/{id}/costs?group_by=episode|shot|day, GET /api/v1/usage; v1.3.0 adds video export (GET /api/v1/render/platforms, GET /api/v1/render/presets, POST /api/v1/episodes/{id}/exports, GET /api/v1/episodes/{id}/export-jobs, GET /api/v1/render-jobs/{id}, GET /api/v1/render-jobs/{id}/download) and speech captions / text overlays (POST /api/v1/episodes/{id}/captions/transcribe, GET /api/v1/episodes/{id}/captions/jobs, GET /api/v1/captions/jobs/{task_id}, /api/v1/episodes/{id}/text-overlays, PATCH /api/v1/text-overlays/{id}, DELETE /api/v1/text-overlays/{id}); v1.3.1 adds runtime business switches: GET /api/v1/admin/switches, PATCH /api/v1/admin/switches/{key} (audit system.switch.update, unknown key 404 SWITCH_NOT_FOUND) and GET /api/v1/system/switches (tenant read-only); 38 logical tables plus 2 audit partitions (29 RLS tables), all erik_-prefixed (including erik_feature_switch); 90 OpenAPI paths, full contract in docs/openapi.json.",
+      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog provider-presets credentials test 429 RATE_LIMITED billing summary ledger pricing estimate costs usage video export render/platforms render/presets exports render-jobs captions transcribe text-overlays admin/switches system/switches FEATURE_DISABLED SWITCH_NOT_FOUND business switches erik_feature_switch erik_ openapi v1.3.1 90"
     },
     {
       "title": "API versioning",
@@ -555,15 +555,15 @@ window.SITE_SEARCH = {
       "title": "FAQ",
       "url": "en/usage.html#faq",
       "section": "Usage",
-      "text": "Can I run this project right now (v1.3.0 backend runs with video export, speech captions and text overlays, G1 billing core and erik_ table prefix; frontend planned)? What are the output format and resolution (1080p–8k, 7 aspect ratios, 20 platform presets)? How is AI-generated content labelled (export burns in an explicit label by default and always writes implicit metadata)? Why can't clients pick a model? Why does the API return 429 RATE_LIMITED? How can my balance go negative (credit_hold hold/settle/release)? Can a locked shot still be changed? Can moderation be disabled?",
-      "keywords": "FAQ questions download models providers 429 RATE_LIMITED rate limit consistency moderation modes migration credit_hold v1.3.0 video export platform presets resolution aspect ratio AI label captions"
+      "text": "Can I run this project right now (v1.3.1 backend runs with eight runtime business switches, v1.3.0 video export / speech captions and text overlays, G1 billing core and erik_ table prefix; frontend planned)? Why does an API return 503 FEATURE_DISABLED (one of eight runtime business switches is off; details.switch names the key; admin toggle + tenant read lookup)? What are the output format and resolution (1080p–8k, 7 aspect ratios, 20 platform presets)? How is AI-generated content labelled (export burns in an explicit label by default and always writes implicit metadata)? Why can't clients pick a model? Why does the API return 429 RATE_LIMITED? How can my balance go negative (credit_hold hold/settle/release; billing_hold blocks only new create_hold)? Can a locked shot still be changed? Can moderation be disabled (not switchable)?",
+      "keywords": "FAQ questions 503 FEATURE_DISABLED business switches runtime switches download models providers 429 RATE_LIMITED rate limit consistency moderation modes migration credit_hold v1.3.1 v1.3.0 video export platform presets resolution aspect ratio AI label captions"
     },
     {
-      "title": "Project README",
-      "url": "en/usage.html#readme",
+      "title": "Runtime business switches",
+      "url": "en/usage.html#switches",
       "section": "Usage",
-      "text": "An in-site copy of the v1.3.0 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
-      "keywords": "README docs index reference assumptions project readme"
+      "text": "v1.3.1 adds eight platform-level runtime business kill switches stored in the global erik_feature_switch table (migration 0006_feature_switches, SELECT only to app_rls): registration, tenant_creation, member_invite, file_upload, llm_generation, asr_captions, video_export and billing_hold. Admin GET /api/v1/admin/switches lists state; PATCH /api/v1/admin/switches/{key} takes enabled plus optional reason (up to 200 chars), writes audit system.switch.update, and unknown keys return 404 SWITCH_NOT_FOUND; tenant members GET /api/v1/system/switches (read-only). Disabled covered entry points return 503 FEATURE_DISABLED (details.switch) and worker tasks fail feature_disabled without calling providers / FFmpeg; billing_hold blocks only new create_hold and disabled video_export still allows downloading completed exports; moderation / audit / login / read APIs cannot be switched off, while tenant freeze and Provider / Model / Route enabled remain independent. No new workers or env vars, still 14 Compose services; 38 logical tables plus 2 audit partitions, 29 RLS tables, 90 OpenAPI paths.",
+      "keywords": "runtime business switches kill switch FEATURE_DISABLED SWITCH_NOT_FOUND feature_disabled erik_feature_switch 0006_feature_switches registration tenant_creation member_invite file_upload llm_generation asr_captions video_export billing_hold admin/switches system/switches system.switch.update app_rls 38 tables 90 API v1.3.1"
     }
   ]
 };

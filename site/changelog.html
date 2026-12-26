@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="v1.3.0（2026-12-26）：视频导出（20 个国内外平台预设、1080p–8k 分辨率、9:16/16:9/1:1/4:5/4:3/21:9/16:10 画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）、语音字幕与文字叠加（purpose=video 上传、异步 ASR 与 asr_mock/asr_openai 路由、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio）、迁移 0005_video_export_captions（37 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 87 条 OpenAPI 路径；以及 v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
-<meta name="keywords" content="版本日志,changelog,v1.3.0,视频导出,平台预设,20 个平台,1080p,2k,4k,5k,8k,画幅,帧率裁剪,cover,contain,码率,文字叠加烧录,AI 标识,render.export,worker-render,语音字幕,ASR,asr_mock,asr_openai,Whisper,文字叠加,text-overlays,拖拽定位,worker-audio,0005_video_export_captions,erik_video_text_overlay,v1.2.1,P1 缺陷修复,erik_ 前缀,G1 计费,v1.2.0,API 限流,v1.1.0,后端生产内核,v1.0.0">
+<meta name="description" content="v1.3.1（2026-12-26）：8 个运行时业务开关（registration 新用户注册、tenant_creation 创建团队/企业租户、member_invite 成员邀请、file_upload 文件上传、llm_generation LLM 剧本/分镜生成、asr_captions 语音识别字幕、video_export 视频导出渲染、billing_hold 计费预扣）、管理端 GET/PATCH /api/v1/admin/switches 与租户 GET /api/v1/system/switches（审计 system.switch.update；关闭后返回 503 FEATURE_DISABLED，worker 任务失败 feature_disabled；审核/审计/登录/读取接口不可关闭）、迁移 0006_feature_switches（erik_feature_switch 全局表；38 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 90 条 OpenAPI 路径；以及 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
+<meta name="keywords" content="版本日志,changelog,v1.3.1,业务开关,kill switch,switches,FEATURE_DISABLED,SWITCH_NOT_FOUND,erik_feature_switch,0006_feature_switches,90 条 OpenAPI,运行时开关,registration,tenant_creation,member_invite,file_upload,llm_generation,asr_captions,video_export,billing_hold,system.switch.update,v1.3.0,视频导出,平台预设,20 个平台,1080p,2k,4k,5k,8k,画幅,帧率裁剪,cover,contain,码率,文字叠加烧录,AI 标识,render.export,worker-render,语音字幕,ASR,asr_mock,asr_openai,Whisper,文字叠加,text-overlays,拖拽定位,worker-audio,0005_video_export_captions,erik_video_text_overlay,v1.2.1,P1 缺陷修复,erik_ 前缀,G1 计费,v1.2.0,API 限流,v1.1.0,后端生产内核,v1.0.0">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="v1.3.0（2026-12-26）：视频导出（20 个国内外平台预设、1080p–8k 分辨率、9:16/16:9/1:1/4:5/4:3/21:9/16:10 画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）、语音字幕与文字叠加（purpose=video 上传、异步 ASR 与 asr_mock/asr_openai 路由、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio）、迁移 0005_video_export_captions（37 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 87 条 OpenAPI 路径；以及 v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
+<meta property="og:description" content="v1.3.1（2026-12-26）：8 个运行时业务开关（registration 新用户注册、tenant_creation 创建团队/企业租户、member_invite 成员邀请、file_upload 文件上传、llm_generation LLM 剧本/分镜生成、asr_captions 语音识别字幕、video_export 视频导出渲染、billing_hold 计费预扣）、管理端 GET/PATCH /api/v1/admin/switches 与租户 GET /api/v1/system/switches（审计 system.switch.update；关闭后返回 503 FEATURE_DISABLED，worker 任务失败 feature_disabled；审核/审计/登录/读取接口不可关闭）、迁移 0006_feature_switches（erik_feature_switch 全局表；38 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 90 条 OpenAPI 路径；以及 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="v1.3.0（2026-12-26）：视频导出（20 个国内外平台预设、1080p–8k 分辨率、9:16/16:9/1:1/4:5/4:3/21:9/16:10 画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录、AI 显式标识与隐式元数据、render.export 与 worker-render、租约回收/入队补偿/配额复核/并发加固）、语音字幕与文字叠加（purpose=video 上传、异步 ASR 与 asr_mock/asr_openai 路由、文字叠加 CRUD 与 PATCH 拖拽定位、worker-audio）、迁移 0005_video_export_captions（37 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 87 条 OpenAPI 路径；以及 v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
+<meta name="twitter:description" content="v1.3.1（2026-12-26）：8 个运行时业务开关（registration 新用户注册、tenant_creation 创建团队/企业租户、member_invite 成员邀请、file_upload 文件上传、llm_generation LLM 剧本/分镜生成、asr_captions 语音识别字幕、video_export 视频导出渲染、billing_hold 计费预扣）、管理端 GET/PATCH /api/v1/admin/switches 与租户 GET /api/v1/system/switches（审计 system.switch.update；关闭后返回 503 FEATURE_DISABLED，worker 任务失败 feature_disabled；审核/审计/登录/读取接口不可关闭）、迁移 0006_feature_switches（erik_feature_switch 全局表；38 张逻辑表 + 2 个审计分区、29 张 RLS 表）、14 个 Compose 服务与 90 条 OpenAPI 路径；以及 v1.3.0（视频导出、语音字幕与文字叠加）、v1.2.1、v1.2.0、v1.1.0 与 v1.0.0 历史版本。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,22 +65,44 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.3.0</strong>（2026-12-26）：交付视频导出（20 个国内外平台预设、1080p–8k 分辨率、7 种画幅、1–120 fps 与源帧区间裁剪、cover/contain、码率、文字叠加烧录与 AI 显式/隐式标识，新增 <code>render.export</code> 与 <code>worker-render</code>）与语音字幕 / 文字叠加（<code>purpose="video"</code> 上传、异步 ASR 转写、文字叠加 CRUD 与拖拽定位，新增 <code>worker-audio</code>），迁移 <code>0005_video_export_captions</code> 后共 37 张逻辑表 + 2 个审计分区（29 张 RLS 表），Compose 14 个服务、OpenAPI 87 条路径。历史版本 v1.2.1（2026-12-26）完成 P1 遗留缺陷修复、<code>erik_</code> 表前缀与 G1 计费核心；v1.2.0 交付全局 API 限流与缓存加固、MinIO / oss 双对象存储与主流大模型适配；v1.1.0（2026-12-26）交付后端生产内核第一阶段，v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.0 · 2026-12-26</span><span class="pill">视频导出</span><span class="pill">20 平台预设</span><span class="pill">语音字幕与文字叠加</span><span class="pill">0005 迁移</span></div>
+      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.3.1</strong>（2026-12-26）：交付 8 个运行时业务开关（<code>registration</code> 新用户注册、<code>tenant_creation</code> 创建团队/企业租户、<code>member_invite</code> 成员邀请、<code>file_upload</code> 文件上传、<code>llm_generation</code> LLM 剧本/分镜生成、<code>asr_captions</code> 语音识别字幕、<code>video_export</code> 视频导出渲染、<code>billing_hold</code> 计费预扣）以及管理端 <code>GET/PATCH /api/v1/admin/switches</code>（审计 <code>system.switch.update</code>）与租户成员 <code>GET /api/v1/system/switches</code>；关闭后相关请求返回 503 <code>FEATURE_DISABLED</code>（<code>details.switch</code>），worker 任务在调用供应商 / FFmpeg 前失败为 <code>feature_disabled</code>，审核门禁、审计、登录与读取接口不可关闭。迁移 <code>0006_feature_switches</code> 新增全局 <code>erik_feature_switch</code> 表，共 38 张逻辑表 + 2 个审计分区（29 张 RLS 表），Compose 保持 14 个服务、无新增 worker / 环境变量，OpenAPI 90 条路径。历史版本 v1.3.0（2026-12-26）交付视频导出与语音字幕 / 文字叠加，迁移 <code>0005_video_export_captions</code>；v1.2.1（2026-12-26）完成 P1 遗留缺陷修复、<code>erik_</code> 表前缀与 G1 计费核心；v1.2.0 交付全局 API 限流与缓存加固、MinIO / oss 双对象存储与主流大模型适配；v1.1.0（2026-12-26）交付后端生产内核第一阶段，v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.1 · 2026-12-26</span><span class="pill">8 个业务开关</span><span class="pill">运行时管理</span><span class="pill">0006 迁移</span><span class="pill">90 条 API</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v131" aria-labelledby="v131-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v131-title">v1.3.1 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.1</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.1</span></div>
+      </div>
+      <div class="release__body">
+        <h3>8 个运行时业务开关、平台管理员与租户控制接口、迁移 0006</h3>
+        <div class="stats-row"><div class="stat"><b>8 个</b><span>运行时业务开关</span></div><div class="stat"><b>90 条</b><span>OpenAPI 路径</span></div><div class="stat"><b>38 张</b><span>逻辑表（+ 2 分区）</span></div><div class="stat"><b>29 张</b><span>RLS 表</span></div></div>
+        <div><h4><span class="pill pill--amber">8 个运行时业务开关（Feature Switches）</span></h4><ul class="ticks ticks--amber"><li><strong><code>registration</code></strong>：新用户注册。</li><li><strong><code>tenant_creation</code></strong>：创建团队 / 企业租户。</li><li><strong><code>member_invite</code></strong>：成员邀请。</li><li><strong><code>file_upload</code></strong>：文件上传。</li><li><strong><code>llm_generation</code></strong>：LLM 剧本 / 分镜生成。</li><li><strong><code>asr_captions</code></strong>：语音识别字幕。</li><li><strong><code>video_export</code></strong>：视频导出渲染（关闭后仍可下载已完成作业）。</li><li><strong><code>billing_hold</code></strong>：计费预扣（仅阻断新的 <code>create_hold</code>，结算与释放不受影响）。</li></ul></div>
+        <div><h4><span class="pill pill--rose">管理端 / 租户接口与降级行为</span></h4><ul class="ticks ticks--rose"><li><strong>管理端</strong>：<code>GET /api/v1/admin/switches</code> 列出全部开关；<code>PATCH /api/v1/admin/switches/{key}</code> 接受 <code>enabled</code> 与可选 <code>reason</code>（≤200 字符），写入审计 <code>system.switch.update</code>；未知 key 返回 404 <code>SWITCH_NOT_FOUND</code>。</li><li><strong>租户成员</strong>：<code>GET /api/v1/system/switches</code> 返回当前开关状态映射 <code>{switches: {key: bool}}</code>，便于前端提前隐藏或提示不可用功能。</li><li><strong>降级行为</strong>：开关关闭后相关请求返回 503 <code>FEATURE_DISABLED</code>，错误体 <code>details.switch</code> 指明开关 key；worker 任务在调用供应商 / FFmpeg 前失败为 <code>feature_disabled</code>。</li><li><strong>不可关闭</strong>：审核门禁、审计、登录与读取接口不可通过业务开关关闭；租户冻结与 Provider / Model / Route 的 <code>enabled</code> 开关保持独立。</li></ul></div>
+        <div><h4><span class="pill pill--mint">迁移 0006、Compose 与文档同步</span></h4><ul class="ticks ticks--mint"><li><strong>迁移 <code>0006_feature_switches</code></strong>：新增全局 <code>erik_feature_switch</code> 表（key 主键、enabled、reason、updated_by、updated_at），仅授予 <code>app_rls</code> SELECT；迁移链 <code>0001 → 0002 → 0003 → 0004 → 0005 → 0006</code>，共 38 张逻辑表 + 2 个审计分区、29 张 RLS 表。</li><li><strong>Compose 与 OpenAPI</strong>：保持 14 个 Compose 服务，无新增 worker 或环境变量；OpenAPI 增至 90 条路径。</li><li><strong>文档同步</strong>：中英文 README、<code>docs/</code> 说明（schema / api / plan / model-gateway 等）、<code>docs/openapi.json</code> 与静态官网同步至 v1.3.1；本版本建立在 v1.3.0（视频导出、语音字幕与文字叠加）与 v1.2.x（缺陷修复、G1 计费核心、限流与双对象存储）之上。</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">诚实说明：运行时业务开关已落地，功能灰度与剩余模块仍在规划</div><p>v1.3.1（2026-12-26）交付 8 个运行时业务开关与管理端 / 租户控制接口，用于在运行时临时关闭特定平台能力，并非按租户 / 用户分群的灰度发布系统，也不替代权限、租户冻结或 Provider/Model/Route 启用开关。资产库其余部分（A3–A8）、生成流水线（G2–G10）、审片与渲染（R1–R7 其余）、运营后台（O1–O7）与前端工作台（FE1–FE10）继续按计划实施；应用层载荷加密、验证码 / WAF、2FA、KMS / Vault 与 Redis 高可用仍属后续安全规划。</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v130" aria-labelledby="v130-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v130-title">v1.3.0 — 2026-12-26</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.0</div>
         <div class="release__date">2026-12-26</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.0</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.3.0</span></div>
       </div>
       <div class="release__body">
         <h3>视频导出与平台预设、语音字幕与文字叠加、迁移 0005 与并发加固</h3>
@@ -194,7 +216,7 @@
   </div>
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>v1.3.0 交付视频导出、语音字幕与文字叠加，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
+    <h2>v1.3.1 新增 8 个运行时业务开关与迁移 0006，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
     <p>路线图给出逐周计划、里程碑与范围冻结规则；使用说明解释对象、角色、计费与 API 约定。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">查看功能迭代 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
@@ -225,7 +247,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
