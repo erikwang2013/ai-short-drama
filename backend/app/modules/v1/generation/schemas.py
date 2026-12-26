@@ -134,6 +134,24 @@ class ProviderOut(BaseModel):
     updated_at: datetime
 
 
+class ProviderPresetModel(BaseModel):
+    model_key: str
+    display_name: str
+    kind: ModelKind
+
+
+class ProviderPresetOut(BaseModel):
+    code: str
+    name: str
+    name_zh: str | None = None
+    adapter: str
+    base_url: str
+    credential_ref: str
+    default_models: list[ProviderPresetModel]
+    docs_url: str
+    notes: str
+
+
 class ProviderModelCreate(_Request):
     model_key: Name
     display_name: Name

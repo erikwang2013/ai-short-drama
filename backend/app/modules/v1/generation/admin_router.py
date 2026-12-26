@@ -12,6 +12,15 @@ from app.modules.v1.generation import schemas
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 
+@router.get("/provider-presets", response_model=list[schemas.ProviderPresetOut])
+def list_provider_presets(
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.ProviderPresetOut]:
+    from app.providers.adapters.presets import PROVIDER_PRESETS
+
+    return [schemas.ProviderPresetOut.model_validate(item) for item in PROVIDER_PRESETS]
+
+
 @router.get("/providers", response_model=list[schemas.ProviderOut])
 def list_providers(
     _claims: UserClaims = Depends(require_platform_admin),

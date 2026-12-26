@@ -1,6 +1,5 @@
 """Provider/model/price admin CRUD, effective pricing and model snapshots."""
 
-import os
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -13,7 +12,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.audit import audit
 from app.core.db import SessionLocal
 from app.core.errors import AppError
-from app.modules.v1.generation import schemas
+from app.modules.v1.generation import credential_service, schemas
 from app.modules.v1.generation.models import ModelPrice, Provider, ProviderModel
 from app.providers.base import ProviderRuntime
 from app.providers.http import SafeHttpClient
@@ -131,15 +130,6 @@ def update_provider(
         return schemas.ProviderOut.model_validate(provider)
 
 
-# shortcut: only env: credential refs resolve; add vault:/KMS when the credential store lands
-def _resolve_credential(ref: str) -> str | None:
-    scheme, _, target = ref.partition(":")
-    if scheme == "env":
-        value = os.environ.get(target.strip())
-        return value if value else None
-    return None
-
-
 def _upstream_message(response: httpx.Response) -> str:
     try:
         body: Any = response.json()
@@ -166,6 +156,7 @@ def _probe(
     base_url: str | None,
     credential_ref: str | None,
     config: dict[str, Any],
+    secret: str | None = None,
 ) -> dict[str, Any]:
     try:
         adapter_cls = get_adapter_class(adapter)
@@ -174,13 +165,14 @@ def _probe(
     # Mock adapters need no network or credential; real ones do, even if currently mock-backed.
     if adapter.endswith("_mock"):
         return {"ok": True}
-    secret: str | None = None
-    if credential_ref:
-        secret = _resolve_credential(credential_ref)
+    if secret is None and credential_ref:
+        secret = credential_service.resolve_credential_ref(credential_ref)
         if secret is None:
             return {"ok": False, "error": f"Missing credential: {credential_ref}"}
     if not base_url:
         return {"ok": False, "error": "base_url is required"}
+    if secret is None:
+        return {"ok": False, "error": "Missing credential"}
     try:
         with SafeHttpClient(timeout_s=5.0) as http:
             runtime = ProviderRuntime(
@@ -202,12 +194,17 @@ def _probe(
                 return {"ok": False, "error": _upstream_message(response)}
             return {"ok": True}
     except Exception as exc:  # noqa: BLE001 - probe failures are reported, not raised
-        return {"ok": False, "error": str(exc)[:500]}
+        message = str(exc)
+        if secret:
+            message = message.replace(secret, "***")
+        return {"ok": False, "error": message[:500]}
 
 
 def test_provider(
     tenant_id: uuid.UUID, actor_id: uuid.UUID, provider_id: uuid.UUID
 ) -> dict[str, Any]:
+    secret: str | None = None
+    decrypt_error: str | None = None
     with SessionLocal() as session:
         provider = session.get(Provider, provider_id)
         if provider is None:
@@ -217,13 +214,24 @@ def test_provider(
         base_url = provider.base_url
         credential_ref = provider.credential_ref
         config = dict(provider.config or {})
-    result = _probe(
-        provider_code=code,
-        adapter=adapter,
-        base_url=base_url,
-        credential_ref=credential_ref,
-        config=config,
-    )
+        if not adapter.endswith("_mock"):
+            cred = credential_service.get_active_credential(session, None, provider.id)
+            if cred is not None:
+                try:
+                    secret = credential_service.decrypt_credential(cred)
+                except AppError:
+                    decrypt_error = "Stored credential could not be decrypted"
+    if decrypt_error is not None:
+        result: dict[str, Any] = {"ok": False, "error": decrypt_error}
+    else:
+        result = _probe(
+            provider_code=code,
+            adapter=adapter,
+            base_url=base_url,
+            credential_ref=credential_ref,
+            config=config,
+            secret=secret,
+        )
     with SessionLocal() as session:
         audit(
             session,

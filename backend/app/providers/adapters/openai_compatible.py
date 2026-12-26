@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from app.providers.adapters._util import raise_for_probe_status
 from app.providers.adapters.mock import _MockAdapter
 from app.providers.base import ProviderError, ProviderResult, TextReq
 
@@ -70,3 +71,19 @@ class OpenAICompatibleAdapter(_MockAdapter):
             cost_amount=Decimal("0"),
             meta={"model": self.runtime.model_key},
         )
+
+    def ping(self) -> None:
+        secret = self.runtime.secret
+        if not secret or not secret.strip():
+            raise ProviderError("invalid", "missing credential", retryable=False)
+        if not self.runtime.base_url:
+            raise ProviderError("invalid", "missing base_url", retryable=False)
+        url = f"{self.runtime.base_url.rstrip('/')}/models"
+        headers = {"Authorization": f"Bearer {secret.strip()}"}
+        try:
+            response = self.runtime.http.get(url, headers=headers)
+        except httpx.RequestError as exc:
+            raise ProviderError(
+                "transient", f"upstream request failed: {exc}", retryable=True
+            ) from exc
+        raise_for_probe_status(response)

@@ -431,7 +431,7 @@ def test_provider_connectivity_probe(
         def __exit__(self, *_exc: object) -> None:
             pass
 
-        def get(self, _url: str) -> _FakeResponse:
+        def get(self, _url: str, **_kwargs: Any) -> _FakeResponse:
             return _FakeResponse()
 
     monkeypatch.setenv("PRESENT_PROVIDER_KEY", "super-secret-token")

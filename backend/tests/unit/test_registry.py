@@ -34,6 +34,8 @@ EXPECTED_KEYS = {
     "tts_mock",
     "moderation_mock",
     "openai_compatible",
+    "anthropic",
+    "gemini",
     "image_default",
     "video_default",
     "tts_default",
