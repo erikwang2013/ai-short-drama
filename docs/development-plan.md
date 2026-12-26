@@ -1,7 +1,7 @@
 # v1.4–v1.6 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`e915011`，v1.3.1 已发布 tag `5b62f08`，2026-12-27）
-> 编制日期：2026-12-27（第四轮补充：114 项/267.5 人日；主线 99 项/≈229 人日 + 15 项 P2 backlog/≈38.5 人日） ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`92dddd6`，v1.3.1 已发布 tag `5b62f08`，2026-12-27）
+> 编制日期：2026-12-27（第五轮补充：124 项/293.0 人日；主线 101 项/≈236.5 人日 + 23 项 P2 backlog/≈56.5 人日） ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
 > 相对上一版的变化：
 > - v1.2.1 已交付 G1 计费核心、全部 P1 修复、`erik_` 前缀与迁移 `0003`/`0004`；S5 会话/令牌项已随 v1.2.1 基本完成（仅 `/me` 返回 `is_platform_admin` 归入 FE10b）；D2 多数 minor 已随 v1.2.1 修复。
 > - v1.3.0 已交付视频导出（单源视频、20 平台预设、1080p–8k、7 比例、fps/帧区间、文字烧录、AI 标识、`render.export`/`worker-render`）与语音字幕/文字叠加（`captions.transcribe`/`worker-audio`、`erik_video_text_overlay`、ASR）。原 R5 拆为 **R5a（已交付）** 与 **R5b（SRT 文件/字幕轨，剩余）**；R6 保留为多镜头合成渲染（单源导出流水线已可复用）；T1 部分交付（`worker-audio`、`worker-render` 已加入，Compose 14 服务）。
@@ -10,6 +10,7 @@
 > - 第二轮新增（2026-12-27）：**A9** 大文件分片/断点续传、**L6** 真实内容审核适配器与策略版本、**Px7** 前端交付与 CI/CD 基座、**G12** Provider 回调/Webhook、**O9** 数据生命周期与租户退出、**O10** 告警规则与 on-call、**O11** 提示词/模板库与评估集、**T6** 高可用与容灾、**B3** 计费运营完善、**S9** 服务账号/API Key/出站 Webhook、**Px8** 产品分析与验收度量；合计 **92 项剩余任务**（A 7 / G 13 / R 10 / O 13 / FE 13 / S 8 / L 6 / T 6 / Px 8 / D 5 / B 3），约 **211 人日**。
 > - 第三轮新增（2026-12-27）：**S10** AI 生成内容合规与备案、**T7** 媒体播放与分发（HLS/CDN）、**T8** 多租户公平调度与资源隔离、**Px9** UX 设计系统/可访问性与试点 UAT、**O13** 客户成功与运营支持、**R10–R14**（视觉一致性、多候选抽卡、时间线/Lip-sync/多语言配音、协作增强、通知渠道扩展）、**A10** 资产模板批量导入导出与版权库、**B4** 商业运营扩展、**D6** 通用幂等中间件与事务 outbox、**L7** 模型质量评估基准；合计 **106 项**（A 8 / G 13 / R 15 / O 14 / FE 13 / S 9 / L 7 / T 8 / Px 9 / D 6 / B 4），约 **246.5 人日**。其中 S10/T7/T8/Px9 为 P1 进入 v1.6 主线；O13/R10–R14/A10/B4/D6/L7 共 10 项 P2 列入 Phase 2/3 backlog，不阻塞 v1.6.0。
 > - 第四轮新增（2026-12-27）：**S11** 企业 SSO/SCIM、租户 KMS/BYOK 与数据驻留；**D7** 渐进发布/Canary 与租户灰度；**D8** 质量工程（性能/混沌/模糊/覆盖率/前端 E2E 门禁）；**D9** 发布工程（零停机/蓝绿/迁移演练）；**Px10** 法务合规文档与数据保护治理；**L8** 模型生命周期治理；**A11** 全局搜索与语义检索；**O14** 试点运营包；并将 **R14** 通知渠道扩展前移为 P1。合计 **114 项**（A 9 / G 13 / R 15 / O 15 / FE 13 / S 10 / L 8 / T 8 / Px 10 / D 9 / B 4），约 **267.5 人日**；主线 99 项/≈229 人日 + Phase 2/3 backlog 15 项（O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11）/≈38.5 人日，不阻塞 v1.6.0。
+> - 第五轮新增（2026-12-27）：执行/治理前置 **X1** SPIKE-0：Walking Skeleton 与技术验证、**X2** GOV-0：Iter 0 启动包与交付治理（均 P0，进入 Iter 0）；Phase 2/3 候选功能 **Px11** 多语言与本地化（I18N）、**A12** 内容/项目导入迁移、**R15** 实时协作与在线状态、**Px12** 白标与自定义域名/品牌、**O15** 租户自定义审批流配置、**Px13** 开发者门户/SDK/沙箱、**B5** 财务自动化、**T9** 数据仓库/BI/成本预测（均 P2）。合计 **124 项**（A 10 / G 13 / R 16 / O 16 / FE 13 / S 10 / L 8 / T 9 / Px 13 / D 9 / B 5 / X 2），约 **293.0 人日**；主线 101 项/≈236.5 人日（含 X1/X2）+ backlog 23 项/≈56.5 人日。**293.0 人日/270 可用人日警告：backlog 必须保持未立项；若纳入需增加 0.5–1 FTE 或延长 1.5–2 迭代。**
 > - 修正：`.env.example` 仍缺 v1.2+ 新增键（当前会话权限不可编辑，列入 D5）；前端 `frontend/` 仍不存在；`create_hold` 尚无生产调用方（G2/G4–G6/G11 接线）；preflight 估算与检查尚未注册（G10）。
 > 依据：README / docs（features、architecture、deploy/docker、openapi.json、feature-breakdown）、dev 分支 `docs/plan.md`/`scope-freeze.md`/`mode-config.md`/`api.md`/`celery-tasks.md`/`model-gateway.md`、v1.3.1 代码核验。
 > 阅读顺序：§1 目标 → §2 基线 → §3 任务（工程量主表）→ §4 排期 → §5 分工 → §6 门禁 → §7 立即开工。
@@ -22,11 +23,11 @@
 |---|---|
 | 规划版本 | v1.4.0「可生成」→ v1.5.0「可交付」→ v1.6.0「可试点」 |
 | 迭代 | 6 个两周迭代 + 1 个春节缓冲期（2026-12-28 → 2027-04-02，共 12 周 + 2 周缓冲） |
-| 任务总数 | **114** 个可执行任务（0.5–3.5 人日；合计 ≈267.5 人日；主线 99 项/≈229 人日 + P2 backlog 15 项/≈38.5 人日，不阻塞 v1.6.0） |
-| 任务构成 | A 9 / G 13 / R 15 / O 15 / FE 13 / S 10 / L 8 / T 8 / Px 10 / D 9 / B 4 |
-| 优先级 | P0 39 / P1 46 / P2 29 |
+| 任务总数 | **124** 个可执行任务（0.5–5.0 人日；合计 ≈293.0 人日；主线 101 项/≈236.5 人日 + P2 backlog 23 项/≈56.5 人日，不阻塞 v1.6.0） |
+| 任务构成 | A 10 / G 13 / R 16 / O 16 / FE 13 / S 10 / L 8 / T 9 / Px 13 / D 9 / B 5 / X 2 |
+| 优先级 | P0 41 / P1 46 / P2 37 |
 | 关键路径 | A4→A5→A6→G2→G3→G4→G5a→G5b→G5c→R1→R6a→R6b→O7→v1.5.0 |
-| 人力假设 | 后端 2、前端 1、QA 0.5–1、安全 0.5、DevOps 0.5、文档/站点 0.5、Tech Lead/PM 0.5（合计约 4.5–5 FTE；v1.6 主线约 229 人日对 12 周约 270 可用人日，余量约 41 人日/≈15%；含 P2 backlog 共 267.5 人日，仅余约 2.5 人日——**必须冻结 v1.6 主线、backlog 不纳入承诺范围**） |
+| 人力假设 | 后端 2、前端 1、QA 0.5–1、安全 0.5、DevOps 0.5、文档/站点 0.5、Tech Lead/PM 0.5（合计约 4.5–5 FTE；v1.6 主线约 236.5 人日对 12 周约 270 可用人日，余量约 33.5 人日/≈12.4%；含 P2 backlog 共 293.0 人日，**超过可用人日 23 人日、无法在 12 周内完成**——必须冻结 v1.6 主线、backlog 不纳入承诺范围；若纳入需增加 0.5–1 FTE 或延长 1.5–2 迭代） |
 
 ---
 
@@ -36,9 +37,9 @@
 
 | 版本 | 主题 | 目标（一句话） | 核心范围 | 出口判据 |
 |---|---|---|---|---|
-| **v1.4.0** | 可生成 | 打通「资产库 → 计费预扣/结算 → 关键帧/视频/配音 → SSE → 前端分镜/资产/导出字幕编辑器」，mock 供应商下端到端可演示 | A3–A9、G2–G8、G10、G11、L2–L3（mock transport 契约）、L6（真实审核适配器契约）、Px7、Px9、FE1–FE7、FE11、T1、D1、D5；R5b 见 Iter 3 | mock 供应商全链路集成测试绿；预扣并发/差额/stale/幂等通过；真实内容审核适配器契约测试通过；前端可构建并部署到 staging（静态托管/CI）；大文件分片/断点续传通过；Px9 设计系统/可访问性基线通过；前端登录→分镜→资产→生成进度→导出编辑器可用；openapi/docs/README 同步，tag `v1.4.0` |
+| **v1.4.0** | 可生成 | 打通「资产库 → 计费预扣/结算 → 关键帧/视频/配音 → SSE → 前端分镜/资产/导出字幕编辑器」，mock 供应商下端到端可演示 | **X1/X2（Iter 0）**、A3–A9、G2–G8、G10、G11、L2–L3（mock transport 契约）、L6（真实审核适配器契约）、Px7、Px9、FE1–FE7、FE11、T1、D1、D5；R5b 见 Iter 3 | Iter 0（Walking Skeleton/技术基线/范围冻结/外部依赖清单）通过；mock 供应商全链路集成测试绿；预扣并发/差额/stale/幂等通过；真实内容审核适配器契约测试通过；前端可构建并部署到 staging（静态托管/CI）；大文件分片/断点续传通过；Px9 设计系统/可访问性基线通过；前端登录→分镜→资产→生成进度→导出编辑器可用；openapi/docs/README 同步，tag `v1.4.0` |
 | **v1.5.0** | 可交付 | 打通「连续性 → 审片 → 版本 → 多镜头 FFmpeg 合成导出 → 通知」，运营后台 API/UI、安全套件与 E2E 验收上线 | R1–R4、R5b、R6a–R6b、R7、G9、G12、O1a–O1b、O5a–O5b、O6–O8、O10、S2–S3、FE8–FE10c、B1、L4 | 多镜头 9:16 成片 + AI 显式/隐式标识 + 成片审核通过；审片/驳回/恢复/通知可用；运营后台 API+UI（含关停开关/套餐）；告警规则与 on-call 基线通过演练；`tests/security` 与 E2E 全绿进 CI；2FA/验证码上线；tag `v1.5.0` |
-| **v1.6.0** | 可试点 | 真实供应商接入、存储/Redis/DB 角色/密钥等生产加固、备份恢复演练、SLO 与文档站点/发布流水线完备，具备试点条件 | S1、S4、S6–S10、L1、L5、L7（P2 可滑）、T2–T8、Px1–Px10、O14、R14、B2–B3、O9、O11、R8–R9（P2 可选）、D2–D4 | 至少 1 家真实图像 + 1 家真实视频 + 1 家真实 TTS 契约测试通过；oss 实机兼容报告；非特权 DB 角色与备份恢复演练通过；数据生命周期/租户退出与 HA/DR 演练通过；计费运营对账通过；SLO 基线报告；站点/文档/OpenAPI/SDK 自动同步；S10 合规备案材料评审通过；Px10 法务/隐私/DPA 文档与数据保护治理通过；O14 试点运营包/UAT 签收；R14 至少 1–2 家 IM 通知渠道上线；T7 媒体播放/CDN 与 T8 多租户公平调度验收；tag `v1.6.0` |
+| **v1.6.0** | 可试点 | 真实供应商接入、存储/Redis/DB 角色/密钥等生产加固、备份恢复演练、SLO 与文档站点/发布流水线完备，具备试点条件 | S1、S4、S6–S10、L1、L5、L7（P2 可滑）、T2–T8、Px1–Px10、O14、R14、B2–B3、O9、O11、R8–R9（P2 可选）、D2–D4；**23 项 P2 backlog 不纳入** | 至少 1 家真实图像 + 1 家真实视频 + 1 家真实 TTS 契约测试通过；oss 实机兼容报告；非特权 DB 角色与备份恢复演练通过；数据生命周期/租户退出与 HA/DR 演练通过；计费运营对账通过；SLO 基线报告；站点/文档/OpenAPI/SDK 自动同步；S10 合规备案材料评审通过；Px10 法务/隐私/DPA 文档与数据保护治理通过；O14 试点运营包/UAT 签收；R14 至少 1–2 家 IM 通知渠道上线；T7 媒体播放/CDN 与 T8 多租户公平调度验收；tag `v1.6.0` |
 
 ### 1.2 范围内（In Scope）
 
@@ -49,7 +50,8 @@
 - 第三轮补充缺口（2026-12-27）：AI 生成内容合规与备案（S10）、媒体播放与分发 HLS/CDN（T7）、多租户公平调度与资源隔离（T8）、UX 设计系统/可访问性与试点 UAT（Px9）、客户成功与运营支持（O13）、视觉一致性（R10）、多候选抽卡（R11）、时间线/Lip-sync/多语言配音（R12）、协作增强（R13）、通知渠道扩展（R14）、资产模板批量导入导出与版权库（A10）、商业运营扩展（B4）、通用幂等与事务 outbox（D6）、模型质量评估基准（L7）。
 - v1.3–v1.6 增强轨：安全（S1–S10）、供应商适配器（L1–L7）、存储/基础设施（T1–T8）、平台体验/文档/站点/发布（Px1–Px9）、遗留债务清理（D1–D6）。
 - **第四轮补充缺口（2026-12-27）**：企业 SSO/SCIM/租户 KMS/数据驻留（S11）、渐进发布/Canary（D7）、质量工程门禁（D8）、发布工程（D9）、法务合规文档与数据保护治理（Px10，P1 进主线）、模型生命周期治理（L8）、全局搜索/语义检索（A11）、试点运营包（O14，P1 进主线）；R14 通知渠道由 P2 前移为 P1 进主线。
-- **P2 backlog（Phase 2/3，不阻塞 v1.6.0）**：O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11（共 15 项/≈38.5 人日）；仅在迭代余量或 v1.6.0 后按业务优先级启动。
+- **第五轮新增（2026-12-27）**：执行/治理前置 **X1** SPIKE-0 Walking Skeleton 与技术验证、**X2** GOV-0 Iter 0 启动包与交付治理（P0，进入 Iter 0）；Phase 2/3 候选功能 **Px11** 多语言与本地化（I18N）、**A12** 内容/项目导入迁移、**R15** 实时协作与在线状态、**Px12** 白标与自定义域名/品牌、**O15** 租户自定义审批流配置、**Px13** 开发者门户/SDK/沙箱、**B5** 财务自动化、**T9** 数据仓库/BI/成本预测（8 项 P2，全部 backlog）。
+- **P2 backlog（Phase 2/3，不阻塞 v1.6.0）**：O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11、Px11、A12、R15、Px12、O15、Px13、B5、T9（共 23 项/≈56.5 人日）；仅在迭代余量或 v1.6.0 后按业务优先级启动。**当前 4.5–5 FTE/12 周容量约 270 人日，含 backlog 共 293.0 人日超出 23 人日，不允许纳入 v1.6 承诺。**
 - dev 分支 `docs/`（api、celery-tasks、schema、model-gateway、mode-config）在里程碑节点与实现对齐；`site/` 同步版本信息与路线图。
 - 契约：仅做 **向后兼容的增量**（新端点、新可选字段、新状态枚举值向既有枚举追加），不改既有响应字段语义。
 
@@ -76,6 +78,7 @@
 
 | 迭代 | 日期 | 主题 | Exit Criteria（摘要） |
 |---|---|---|---|
+| **Iter 0** | 2026-12-28 – 2027-01-02（5 天，与 Iter 1 首周并行） | 启动前置：SPIKE-0 Walking Skeleton + 技术验证 + 范围冻结/治理 | X1 Walking Skeleton（上传→资产→关键帧→mock 视频→导出→下载）跑通并输出 8K 渲染/SSE/RLS 实测基线；X2 冻结 v1.6 承诺范围（目标 ≈200–210 人日）、确认 FTE/预算/owner/外部依赖 RAID/KPI 基线/试点客户 |
 | Iter 1 | 2026-12-28 – 2027-01-08 | 资产库闭环 + 生成底座 + 前端地基/设计系统与交付基座 | A3–A8 集成测试全绿；G2/G3 任务编排/状态机/版本/stale 可用；FE 可登录+会话恢复+SSE 骨架；Px7 前端静态托管/CI/staging/迁移门禁通过；Px9 设计系统/可访问性基线通过；T1 补齐 worker-image/video/check/media 容器并通过 compose 架构测试 |
 | Iter 2 | 2027-01-11 – 2027-01-22 | 生成流水线 + 前端分镜/资产 + 合规/大文件 → **v1.4.0** | mock 供应商：绑定→预检→关键帧→视频两段式→配音→SSE→版本/stale→预扣/结算全链路绿；FE4–FE6 可用；L2/L3、L6 真实适配器契约测试通过；A9 大文件分片/续传可用；openapi/docs 同步；tag `v1.4.0` |
 | Iter 3 | 2027-01-25 – 2027-02-05 | 审片/多镜头渲染/通知/字幕/连续性 + 前端审片导出与字幕编辑器 | R1–R4、R5b、R6a–R6b、R7、G9、G12 集成与 ffmpeg 测试绿；FE7、FE11 可用；通知载荷卫生通过；渲染输出审核阻断与 AI 标识用例通过；episode `rendering` 迁移通过 |
@@ -84,7 +87,7 @@
 | Iter 5 | 2027-03-08 – 2027-03-19 | 真实适配器 + 基础设施/公平调度 + 合规/法务与安全 + 商业化与数据治理 | L4 契约测试通过（无真实外呼）；oss 实机兼容报告；T4 运行角色集成通过；S6/S7/S10/Px10 上线；T8 多租户公平调度；Px1–Px3/Px8 站点/文档/分析自动化；B2/B3 支付/计费运营；O9 生命周期清理与租户退出 |
 | Iter 6 | 2027-03-22 – 2027-04-02 | 备份恢复演练 + SLO/容量 + 安全预演 + 试点运营 + 媒体分发/高可用 → **v1.6.0** | T5/T6 演练与 HA/DR 记录；T7 媒体播放/CDN；S8 报告+整改；S9 服务账号/出站 Webhook；R14 IM 通知渠道；O14 试点运营包/UAT；Px4–Px6；O11 模板/评估；Px5 SLO 报告；R8/R9、L5（可滑）；试点就绪清单签收；tag `v1.6.0` |
 
-> **Phase 2/3 backlog（不占 v1.4–v1.6 关键路径）**：O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11（P2，共 15 项/≈38.5 人日）；Iter 6 有余量或 v1.6.0 后按优先级启动；**不得挤占 v1.6 主线**。
+> **Phase 2/3 backlog（不占 v1.4–v1.6 关键路径）**：O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11、Px11、A12、R15、Px12、O15、Px13、B5、T9（P2，共 23 项/≈56.5 人日）；Iter 6 有余量或 v1.6.0 后按优先级启动；**不得挤占 v1.6 主线**。
 
 
 ---
@@ -164,7 +167,7 @@
 
 ---
 
-## 3. 功能深拆到可执行任务（114 项）
+## 3. 功能深拆到可执行任务（124 项）
 
 ### 3.1 编号与字段约定
 
@@ -172,7 +175,7 @@
 - 每项格式：`**ID 名称** — 优先级 · 依赖 · 人日` / `目标/范围/文件/接口` / `验收` / `测试/风险回滚/文档`。优先级：P0=本版本出口必需；P1=版本质量/安全/试点必需但可滑 1 迭代；P2=可滑至下一版本。
 - 估算是单写者净开发+测试人日，不含评审等待；文档同步已计入各任务或由 Px2 统一校验。
 
-### 3.2 资产库（A3–A11）
+### 3.2 资产库（A3–A12）
 
 **A3 媒体网关落地** — P0 · 依赖 F4,F1 · 2.0d
 - 目标/范围/文件/接口：新建 `backend/app/core/media.py`（`sign_media_url(storage_key, ttl_s=600)`、`verify_media_token(key, exp, method, token)`、`media_token`）；定稿 `deploy/nginx/nginx.conf` `/media/`（`secure_link`、`secure_link_md5 "$secure_link_expires$uri <secret>"`、Range、`Cache-Control: private, max-age=300`、`X-Content-Type-Options: nosniff`）；token=`base64url_nopad(md5(f"{exp}/media/{key} {secret}"))`；应用层强制 `ttl_s<=600`；将现有 `GET /render-jobs/{id}/download` 302 目标切到统一 `/media/` 签名（保留现有响应码与审计，可配置回退 S3 presign）。
@@ -218,6 +221,11 @@
 - 目标/范围/文件/接口：新增 `core/search.py` / `search/` 模块：Postgres 全文检索（`tsvector`/GIN）与 `pg_trgm` 模糊匹配覆盖项目、剧集、剧本、镜头、对白、资产与文字叠加；可选 `pgvector` 语义检索（资产/镜头描述 embedding，独立索引表，经 `providers/` 调用 embedding 模型）；增量索引（触发器或 outbox/异步重索引）、搜索 API（q/type/project/filter/cursor）、权限与 RLS 过滤、结果高亮与排序、性能上限/超时；不暴露跨租户结果。
 - 验收：Given 全租户搜索 Then 仅返回本租户/有权项目结果；Given 中英文关键词/模糊匹配/过滤 Then 相关结果与分页正确；Given 索引异步更新 Then 最终一致可观测；Given 新数据进入 Then 索引自动更新；Given embedding 模型不可用 Then 退化到全文检索（不阻断）；Given 大结果集 Then 有上限和超时保护。
 - 测试/风险回滚/文档：单测查询构建/权限/分页/高亮；集成索引同步/跨租户/降级；风险：索引表膨胀 → 分区/保留期与重建脚本，pgvector 成本评估后启用；回滚关闭语义检索/回退 FTS 端点（保留原 A8 列表搜索）。更新 architecture §3/§6、features、openapi、schema。
+
+**A12 内容/项目导入迁移工具** — P2 · 依赖 A10,P2,P3 · 2.5d
+- 目标/范围/文件/接口：新增 `project/import_service.py` 与 CLI/API：导入 Fountain/Final Draft/CSV/剪映（CapCut）草稿等剧本/分镜/对白/资产元数据（映射到 episode/scene/shot/dialogue/asset）；导入预览、校验报告、冲突映射与幂等重试；项目导出包（JSON/ZIP，含元数据与对象清单，可选脱媒）；竞品迁移指南；异步任务进度与审计；前端导入向导入口（FE4/项目列表扩展）。
+- 验收：Given 合法 Fountain/Final Draft/CSV 文件 Then 生成项目/剧集/场景/镜头/对白并可审阅确认；Given 非法格式/超大文件 Then 明确错误/行级报告不污染现有项目；Given 重复导入 Then 幂等或冲突提示；Given 导出包 Then 可回导且引用一致（媒体可按策略排除）；Given 跨租户 Then 拒绝；操作审计。
+- 测试/风险回滚/文档：单测解析器/映射/幂等；集成导入导出往返；风险：剪映草稿格式不稳定 → 先支持 Fountain/Final Draft/CSV，剪映标记 beta 并独立解析器；回滚停用导入入口，保留已导入数据/导出包。更新 openapi、features、architecture §6、site 迁移指南。
 
 ### 3.3 生成流水线与计费（G2–G12，含 G5a/b/c）
 
@@ -286,7 +294,7 @@
 - 验收：Given 供应商回调 succeeded Then 去重后入队 finalize 且状态只推进一次；Given 重复/重放/伪造签名 Then 401/幂等不重复扣费；Given 回调先于 submit 返回 Then 安全缓存或忽略并可被轮询兜底；Given 无 webhook 配置 Then 轮询行为不变；Given 并发回调与 poll 同时发生 Then 终态一致不双结算。
 - 测试/风险回滚/文档：单测验签/时间戳/去重/状态映射；集成回调→finalize 幂等 + 与 poll 竞争；风险：供应商签名协议差异 → 每 provider 独立签名策略；回滚关闭 webhook 路由，轮询兜底。更新 architecture §4/§5/§12、celery-tasks、model-gateway、deploy docker（webhook 配置/暴露）。
 
-### 3.4 审片与渲染（R1–R14，含 R5b/R6a/R6b）
+### 3.4 审片与渲染（R1–R15，含 R5b/R6a/R6b）
 
 **R1 审片流程（提交/队列/通过/驳回/需修改）** — P0 · 依赖 G3,G8,G1,F9 · 3.0d
 - 目标/范围/文件/接口：新建 `review/_service.py`、`review/router.py`、`review/schemas.py`（models 已有）。`submit_review` 要求未删未锁 `video_ready` 且 current 非空 → `video_ready→review_pending` + 建 review + notify reviewer/producer + event；端点 `POST /shots/{id}/submit-review`、`GET /reviews?status=&project_id=&target_type=`、`GET /reviews/{id}`、`POST /reviews/{id}/approve`、`/reject {comment?, reason_code, back_to}`、`/request-changes {…}`；`reason_code ∈ {consistency,quality,content,other}` 必填 422；`back_to ∈ {storyboard,keyframe,video}` → 回对应状态；非 pending 再操作 409；权限 `project:review`；通知创建者。
@@ -366,7 +374,12 @@
 - 验收：Given 配置渠道 Then 测试发送成功、失败重试并可观测；Given 事件触发 Then 按偏好与限额发送且幂等；Given 未授权/关闭渠道 Then 不发送；Given 跨租户配置 Then 隔离且密钥只写不读；Given 日志/审计 Then 无密钥/完整手机号泄漏。
 - 测试/风险回滚/文档：mock 渠道单测+集成重试/死信；风险：第三方渠道限流/审核模板 → 频率限制与模板审批说明；回滚关闭渠道按 R7 站内/邮件兜底。更新 openapi、features、architecture §7、deploy docker/env。
 
-### 3.5 运营后台、运维与安全（O1a/O1b、O2–O14、O5a/O5b）
+**R15 实时协作与在线状态** — P2 · 依赖 R3,R13,FE3 · 2.5d
+- 目标/范围/文件/接口：基于 Redis pub/sub/SSE 的项目在线状态与协作事件：在线用户/当前编辑镜头/选择/输入状态（轻量 presence）；评论/审批/锁定变更的实时广播；编辑冲突提示 UX（继续以 shot.rev 乐观锁为权威）；活动流/“正在查看”指示；断线重连/权限校验/去重；前端 composable + 组件（FE5/FE8 扩展）。
+- 验收：Given 两用户打开同一项目 Then 互相看到在线状态/焦点镜头；Given 一方编辑锁定/驳回/评论 Then 另一方实时收到并可刷新；Given 并发编辑冲突 Then 乐观锁仍拒绝旧 rev 并给用户明确提示，不静默覆盖；Given 跨项目/跨租户 Then 不串数据；Given 断线重连 Then 状态恢复且无重复事件。
+- 测试/风险回滚/文档：presence 事件权限/去重/重连单测+集成；风险：SSE 连接放大 → 复用 G8 ticket/连接上限与降级轮询；回滚关闭 presence，乐观锁与 REST 保持不变。更新 architecture §4/§7、features、openapi、FE 文档。
+
+### 3.5 运营后台、运维与安全（O1a/O1b、O2–O15、O5a/O5b）
 
 **O1a 运营后台 API：租户/冻结/break-glass/审计/成本** — P0 · 依赖 M2,G1,G2,F11,F9 · 2.5d
 - 目标/范围/文件/接口：新建 `modules/v1/admin/{__init__,service,router}.py`；`core/permissions.py` 支持 break-glass 下平台管理员带 `X-Tenant-Id`；`main.py` 注册。`GET /admin/tenants?q=`、`GET /admin/tenants/{id}/usage`、`POST /admin/tenants/{id}/freeze|unfreeze`（tenant.status=suspended/active + audit）、`POST /admin/tenants/{id}/break-glass {reason, ttl_minutes<=60}`（Redis `bg:{admin}:{tenant}` TTL + audit `admin.break_glass`；有效期内访问写 audit；缺失 → 403 `BREAK_GLASS_REQUIRED`）、`GET /admin/audit-logs?action=&target_type=&target_id=&from=&to=`（cursor 只读）、`GET /admin/costs?from=&to=`（按日/供应商/模型汇总 cost_amount/credits/margin）；全部 `require_platform_admin`；复用 v1.3.1 `/admin/switches`。
@@ -442,6 +455,11 @@
 - 目标/范围/文件/接口：`docs/ops/pilot.md` 与运营脚本/模板：试点客户选择标准与 onboarding SOP、UAT 用例/反馈收集表与问题分类（阻断/高/中/低）、试点支持值班表与升级路径、状态页/公告/事故通知模板、demo 数据与账号准备、试点 KPI 周报模板（Px8 指标）、退出标准与签收单；发布/回滚/应急演练清单；与 O13 工单、R14 通知渠道联动。
 - 验收：Given 试点启动 Then 客户完成 onboarding、账号/样本项目就绪、UAT 责任人已签认；Given 试点反馈 Then 全部进入问题清单并按 SLA 跟踪；Given 严重故障 Then 公告/升级路径可执行；Given 试点结束 Then 出口标准与签收记录齐全；Given 周报 Then KPI 可从 Px8/账本/任务数据获取。
 - 测试/风险回滚/文档：运营文档走查与演练；集成 UAT 用例执行记录；风险：试点客户延期 → 先内部 dogfood + 备选客户名单；回滚无（文档/流程资产）。更新 docs/ops/、README、site 试用/试点说明。
+
+**O15 租户自定义审批流与检查点配置** — P2 · 依赖 F9,P7,R1 · 2.0d
+- 目标/范围/文件/接口：扩展 `erik_tenant.settings.flow` 配置模型与校验：审批链/检查点（script_confirm/storyboard_confirm/keyframe_review/video_review/final_review）可启停、审批人角色/指定成员、串行/并行与阈值（all/any）；审批/驳回状态机与 R1 审片集成；`GET/PUT /tenants/current/workflow`（owner/admin）与校验/预览/审计；套餐允许范围内可配；默认值沿用 plan；前端审批流配置 UI（FE10c/FE9 扩展，可后置）。
+- 验收：Given 启用两级审批 Then 提交审片后需按顺序/规则通过才到 approved，缺级不可跳过；Given 角色/成员无权限 Then 403；Given 配置非法（未知检查点/循环/空审批人）Then 422；Given 套餐不允许自定义 Then 403 并回退默认；Given 配置变更 Then 新任务按新流程、进行中实例保持原快照并审计。
+- 测试/风险回滚/文档：状态机/配置校验/权限集成测试；风险：流程配置复杂导致死锁/无人可审 → 校验至少一个 owner/admin 可审批 + 超时提醒/管理员兜底；回滚恢复默认 plan flow（保留历史配置快照）。更新 openapi、features、schema、architecture §3。
 
 ### 3.6 前端工作台（FE1–FE11，含 FE10a/b/c）
 
@@ -604,7 +622,7 @@
 - 验收：Given 标记模型 deprecated Then 管理端/通知告警，新任务按策略提示或切换替代候选；Given sunset 到期 Then 不再允许新路由/新任务，历史任务快照可读；Given 价格变更 Then 历史账本不重算、未来计价按 effective_from 生效并记录审计；Given 数据政策字段缺失 Then 试点/企业租户告警；Given 迁移 dry-run Then 展示受影响路由/租户清单。
 - 测试/风险回滚/文档：单测状态机/迁移候选/价格生效；集成路由阻断/通知/审计；风险：误停用模型 → 二次确认+延迟生效窗口；回滚恢复 active 状态，保留历史。更新 model-gateway、architecture §5、deploy docker、openapi。
 
-### 3.9 存储与基础设施（T1–T8）
+### 3.9 存储与基础设施（T1–T9）
 
 **T1 Compose worker 扩容与队列/资源** — P0 · 依赖 F2,A2,v1.3.0（已部分交付） · 1.5d
 - 目标/范围/文件/接口：在现有 14 服务（已含 `worker-audio`、`worker-render -c 1`）基础上，`deploy/compose/docker-compose.yml` 增 `worker-image`(-Q image)、`worker-video`(-Q video)、`worker-check`(-Q check)、`worker-media`(-Q media)，与 api 共镜像、非 root、健康检查、`depends_on healthy`；为 `worker-render` 配置无外网网络（仅 app/data）与 CPU/内存限额；同步 `docker-compose.test.yml`；`tests/architecture/test_compose.py` 更新为 9 队列均有 worker、render worker 网络隔离、无 `:latest`、测试端口仅 loopback。
@@ -646,7 +664,12 @@
 - 验收：Given 大租户 20 个并发渲染 Then 小租户任务仍在 SLO 内被调度、无饥饿；Given 租户超额 Then 被限流/排队并返回可读状态，不挤占其他租户；Given 管理员调整权重/上限 Then 生效并审计；Given 长任务取消/租约回收 Then 配额释放正确；Given 指标 Then 可按租户观测队列等待。
 - 测试/风险回滚/文档：并发/公平性集成（多租户线程/mock worker）；单测令牌桶/权重；风险：Celery 公平性实现复杂 → 先 per-tenant Redis 信号量+路由，再评估独立队列/worker；回滚切回全局 FIFO（保留配额配置）。更新 architecture §4、celery-tasks、O3 指标、runbook。
 
-### 3.10 平台体验、文档、站点与发布（Px1–Px10）
+**T9 数据仓库/BI/成本预测** — P2 · 依赖 O1a,Px8,O3,T6 · 2.5d
+- 目标/范围/文件/接口：分析数据层：只读副本或 ETL 到独立 analytics schema/ClickHouse（按 architecture §12 阈值触发）；日/周 ETL（任务/账本/用量/成本/失败/延迟）；成本预测与趋势/异常检测、租户/项目毛利看板、容量预测（存储/队列/DB 增长）；管理员/租户报表导出（CSV/API）与定时快照；数据保留与权限（脱敏）。
+- 验收：Given ETL 运行 Then 与主库源数据对账一致（任务/账本/成本误差在容忍范围）；Given 成本预测/异常 Then 能输出趋势与阈值告警；Given 容量增长 Then 预测触达 architecture §12 阈值并告警；Given 租户报表 Then 仅本租户数据；Given 主库不可用 Then 不影响核心业务（异步/只读）。
+- 测试/风险回滚/文档：ETL 单测/集成对账/预测边界；风险：引入 ClickHouse/OLAP 复杂度 → 先只读副本+物化视图，超过阈值再迁 OLAP；回滚停 ETL 不影响主库。更新 architecture §8/§12、deploy docker、docs/ops/runbook、site。
+
+### 3.10 平台体验、文档、站点与发布（Px1–Px13）
 
 **Px1 OpenAPI SDK/TS 类型生成与契约校验** — P1 · 依赖 F12,FE1,O5b · 2.0d
 - 目标/范围/文件/接口：新建 `scripts/gen_sdk.sh` 或 CI job：`openapi-typescript docs/openapi.json -o frontend/src/api/schema.d.ts` 并 diff 校验；生成轻量 Python SDK 到 `docs/sdk/python/`（或 `sdk/python/`）；`tests/architecture/test_sdk_contract.py`；README/site 链接。
@@ -698,7 +721,22 @@
 - 验收：Given 公开站点/产品 Then 隐私政策/条款/DPA/子处理者清单可访问且版本可追溯；Given DSR 请求 Then 有流程、SLA、执行记录（导出/删除）与审计；Given 新第三方依赖/模型/素材 Then 许可与数据处理登记完成；Given 数据泄露演练 Then 通知与升级流程可执行；Given 安全披露渠道 Then security.txt 可达。
 - 测试/风险回滚/文档：文档/链接检查（纳入 docs 校验）+ DSR/泄露流程演练记录；风险：法律意见需外部律师审阅 → 标记模板需法务签核，不替代法律意见；回滚保留版本记录；更新 site 法律页、README、docs/compliance/、architecture §7。
 
-### 3.11 商业化（B1–B4）
+**Px11 多语言与本地化（I18N）** — P2 · 依赖 FE1,R7,S4,Px10 · 2.5d
+- 目标/范围/文件/接口：后端消息/错误码文案、邮件/通知模板（注册、验证/重置、邀请、审片/失败/告警、计费）多语言（zh-CN/en-US 及可扩展语言包），用户/租户 locale 偏好；日期/时间/货币/时区格式化与模板渲染；前端 i18n 词条与语言切换对齐；内容字段（错误消息、通知、帮助中心）翻译流程与覆盖检查；不翻译用户内容（剧本/对白/资产名）除非显式翻译任务（L5/R12）。
+- 验收：Given 用户 locale=en-US Then 邮件/通知/API 消息/时间/金额为英文格式；Given 缺翻译键 Then 回退默认语言并记录告警，不返回空串；Given 中英文切换 Then 前端/邮件/通知一致；Given 新增语言包 Then 无需改代码（配置加载）；Given 通知/邮件模板变量渲染失败 Then 安全失败并告警。
+- 测试/风险回滚/文档：模板/格式化/回退单测；集成 locale 切换邮件/通知；风险：模板与代码不同步 → Px2 键覆盖检查；回滚仅启用 zh/en 并保留提取的键。更新 features、architecture §7、docs/i18n、deploy docker（默认语言）。
+
+**Px12 白标与自定义域名/品牌** — P2 · 依赖 Px10,FE1,T6 · 2.0d
+- 目标/范围/文件/接口：租户/企业白标：自定义域名（CNAME 校验、TLS 证书签发/挂载、路由到静态前端/API）、Logo/favicon/主题色 tokens、邮件发送品牌（From 名称/模板抬头）、登录/门户页面品牌；`erik_tenant_branding` 配置/RLS 与平台审核；域名校验与审计；套餐/enterprise 才可用；不开放任意 JS/HTML 注入（防 XSS）并保留平台 AI 标识与审计。
+- 验收：Given 绑定域名并完成 CNAME/HTTP 校验 Then TLS 就绪、登录/前端/邮件按品牌展示；Given 未验证/冲突域名 Then 拒绝且不改变线上；Given 主题色配置 Then 对比度/a11y 校验通过；Given 跨租户配置 Then 404/403；Given 品牌自定义 Then 平台合规标识/AI 标识不可隐藏；审计记录。
+- 测试/风险回滚/文档：域名校验/品牌配置/主题/a11y/审计测试；风险：证书管理/多域名复杂度 → 先支持 1 个自定义域/租户与自动续期监控，失败回退平台域名；回滚禁用自定义域（保留配置）。更新 architecture §7/§9、features、deploy docker（Caddy/nginx/ACME 方案）、site。
+
+**Px13 开发者门户/SDK/沙箱** — P2 · 依赖 S9,Px1,Px3 · 2.0d
+- 目标/范围/文件/接口：开发者门户（静态站新增页面或独立子域）：OpenAPI 浏览、API Key 快速开始、Python/TypeScript SDK 示例与发布说明、Webhook 文档/测试控制台（收件箱/重放/签名验证示例）、沙箱租户/mock 模式（一键 seed 演示数据）、状态页/变更日志链接；SDK 生成（Px1）与版本化；访问统计/反馈。
+- 验收：Given 新开发者 Then 15 分钟内按快速开始创建 API Key、上传文件并调用示例；Given Webhook 测试 Then 可发送测试事件并查看签名/重试/响应；Given 文档示例 Then 可直接复制运行（沙箱）；Given SDK 版本与 OpenAPI 同步；Given 敏感信息 Then 文档/沙箱不暴露生产数据。
+- 测试/风险回滚/文档：文档链接/示例 smoke（CI 文档校验）、沙箱权限测试；风险：沙箱与生产数据隔离 → 独立租户/mock 路由与只读限制；回滚下线门户保留 API 文档。更新 docs/README、site 开发者页、README、Px1/Px2 联动。
+
+### 3.11 商业化（B1–B5）
 
 **B1 套餐/订阅生命周期与月度 credits 发放** — P1 · 依赖 G1,O2,F9 · 2.5d
 - 目标/范围/文件/接口：扩展 `tenant/service.py`、`billing/service.py`、`modules/v1/admin/`；`GET/POST/PATCH /admin/plans`（features/limits/flow/moderation/ui 校验与审计、内置 plan 保护）；租户订阅 `GET /tenants/current/subscription`、`POST /admin/tenants/{id}/subscription`（变更套餐/周期/状态，审计）；`billing.grant_monthly_credits(session, now)`：active/trialing 且 `period_end<=now` → 滚动周期 + ledger(kind=grant, note=`period:{start}`) + 加余额 + quota_usage 重置；幂等（唯一约束/note 检查）；权益缓存失效；`erik_subscription` 正式写入；O2 beat 每日调度；事件/通知（续费/发放/到期）。
@@ -719,6 +757,11 @@
 - 目标/范围/文件/接口：试用生命周期（trial 申请/资格/到期转换/召回通知）、年付/席位制/阶梯与按量叠加定价、企业报价/合同记录与私有优惠审批（audit）、渠道/推荐码（partner/reseller 归因与结算明细）、多品牌工作区（一个 owner 关联多个租户/品牌切换）、营收/续费/流失/ARPU/毛利看板接口（与 ledger/cost 对齐）；与 B1/B3/FE9/FE10c 联动。
 - 验收：Given 试用到期 Then 自动转换/降级/通知且账本一致；Given 年付/席位/渠道码 Then 价格与归因计算正确、退款/调整审计；Given 多品牌切换 Then 数据严格隔离；Given 营收看板 Then 与账本/成本对账一致；Given 企业报价 Then 需权限与审批留痕。
 - 测试/风险回滚/文档：单测计价/试用状态机/归因；集成多品牌隔离/看板；风险：定价策略未定 → 配置化+默认不启用新定价；回滚停用渠道/试用入口，保留数据。更新 openapi、features §8、architecture §3、FE 运营台（P2 可后置）、site。
+
+**B5 财务自动化（电子发票/税务/收入确认/对账）** — P2 · 依赖 B2,B3 · 2.0d
+- 目标/范围/文件/接口：财务模块扩展：中国电子发票/国际发票（VAT/GST）开票模板与外部开票接口（可配置 provider/mock）、税号/税率/免税规则、收入确认/递延收入计划（订阅周期/年付/信用包）、支付渠道结算报告与会计科目映射、月结/对账导出（CSV/API）与差异告警、审计与权限（财务角色）；与 B2/B3/ledger 对齐。
+- 验收：Given 已支付订单 Then 按规则生成合规发票/税行并可下载/推送，幂等；Given 跨期订阅/年付 Then 收入确认计划正确生成并可按月出报表；Given 渠道结算单与账本差异 Then 报告并告警；Given 退款/红冲 Then 发票/收入/ledger 一致冲正且审计；Given 非财务角色 Then 403。
+- 测试/风险回滚/文档：税率/舍入/收入确认单测+集成对账（mock 开票/支付）；风险：各地税务法规差异 → 配置化+法务/财务确认，先支持中国/美国/欧盟基础规则；回滚关闭自动开票改人工导出，保留账务记录。更新 openapi、features §8、architecture §3、deploy docker、site。
 
 ### 3.12 遗留债务清理（D1–D9）
 
@@ -767,24 +810,37 @@
 - 验收：Given 发布新版本 Then 零停机切换或滚动，失败自动/手动回滚且健康检查恢复；Given expand-contract 迁移 Then 旧版本代码仍可运行（向后兼容）并可回滚；Given 分区/归档迁移 Then 预演通过并有备份/回滚记录；Given 发布后指标超阈 Then 按 runbook 回滚；Given 变更冻结期 Then 普通发布被流程阻断。
 - 测试/风险回滚/文档：staging 演练记录/脚本 bash -n/架构测试；风险：双写/迁移不可逆 → 先备份、expand-contract 分阶段、禁止破坏性迁移一步到位；回滚保留上一版本镜像/静态包与数据库备份。更新 architecture §8、docs/ops/runbook、deploy docker、site 运维页。
 
-### 3.13 任务统计
+### 3.13 执行与治理（X1–X2）
+
+**X1 SPIKE-0：Walking Skeleton 与技术验证** — P0 · 依赖 当前代码基线 · 5.0d
+- 目标/范围/文件/接口：Iter 0（1–2 周）：用现有基础设施 + mock provider + 真实 FFmpeg 跑通单租户垂直切片：上传 → 资产/版本 → 关键帧(mock) → 视频两段式(mock) → 导出/下载；同时验证 RLS + PgBouncer + Celery + SSE 并发、一次 8K 导出实测（CPU/内存/耗时/存储/成本）、真实图像/视频/审核供应商 API 契约与限额调研、HLS/CDN/ASR 技术验证；产出 `docs/ops/spike-0-report.md`（实测基线、风险、排期修正建议）并同步更新 Px5/Px7 基线；实现代码落在临时 spike 分支/可复用原型，不作为正式功能验收。
+- 验收：Given Iter 0 完成 Then 垂直切片在一套本地 Compose 环境可复现跑通并附命令/耗时/资源数据；Given 8K 导出 Then 记录真实 ffprobe 输出、耗时、峰值内存、临时/最终存储大小；Given 真实供应商评估 Then 至少 2 家（图像/视频/审核）给出契约、价格、限流、合规结论；Given SSE/RLS/Celery 压测 Then 给出实测数字与瓶颈；Given 产出 Then 更新后续任务估算并识别必须前置的阻塞项。
+- 测试/风险回滚/文档：spike 原型与报告；风险：spike 范围膨胀 → 严格单链路 1–2 周 timebox，超时立即砍细节只交结论；回滚丢弃 spike 分支，不影响 main。更新 docs/ops/spike-0-report.md、architecture §12、development-plan 估算。
+
+**X2 GOV-0：Iter 0 启动包与交付治理** — P0 · 依赖 无 · 2.5d
+- 目标/范围/文件/接口：冻结 v1.6 承诺范围（目标 ≈200–210 人日/保留 20–30% buffer；23 项 backlog 标记未立项/未预算）；确认团队实际 FTE/预算/首发区域/定价策略；指定 Design/UX、Legal/Compliance、Procurement、Pilot Ops 四类 owner；建立外部依赖 RAID 台账（供应商/支付/平台资质/合规评审/oss/ClamAV 等负责人+截止日+备选）；KPI/OKR 基线（北极星、质量/成本/时延/留存）与周报/月度评审机制；ADR/变更控制（新任务须等量替换已排期项）；确定 1–2 家试点客户候选与验收签署人；创建 `feat/v1.4`、SDD 台账、Iter 0/1 任务 brief。
+- 验收：Given X2 完成 Then 有一页式 v1.6 承诺范围与 backlog 清单、负责人签认；Given 外部依赖清单 Then 每项有 owner/截止日/状态/备选方案；Given KPI 基线 Then 可在 Px8/Px5 中测算；Given 变更申请 Then 按变更控制流程记录/替换；Given 试点客户 Then 至少 1 家意向确认与验收人；Given Iter 0 启动物料 Then worktree/台账/brief 齐备。
+- 测试/风险回滚/文档：管理产物走查（范围/RAID/KPI/ADR 模板）；风险：管理层未确认 FTE/预算 → 以保守范围启动并记录假设；回滚无（治理文件保留版本）。更新 docs/ops/iter0.md、development-plan §7、README 运营说明。
+
+### 3.14 任务统计
 
 | 轨 | 任务 | 数量 | 人日 | P0 | P1 | P2 |
 |---|---|---|---|---|---|---|
-| A 资产 | A3–A11 | 9 | 22.0 | 4 | 3 | 2 |
+| A 资产 | A3–A12 | 10 | 24.5 | 4 | 3 | 3 |
 | G 生成/计费 | G2–G4,G5a–c,G6–G12 | 13 | 30.0 | 9 | 4 | 0 |
-| R 审片/渲染 | R1–R4,R5b,R6a,R6b,R7–R14 | 15 | 34.5 | 5 | 4 | 6 |
-| O 运营/运维 | O1a,O1b,O2–O11,O13,O14,O5a,O5b | 15 | 33.5 | 4 | 8 | 3 |
+| R 审片/渲染 | R1–R4,R5b,R6a,R6b,R7–R15 | 16 | 37.0 | 5 | 4 | 7 |
+| O 运营/运维 | O1a,O1b,O2–O11,O13–O15,O5a,O5b | 16 | 35.5 | 4 | 8 | 4 |
 | FE 前端 | FE1–FE9,FE10a–c,FE11 | 13 | 31.0 | 11 | 2 | 0 |
 | S 安全增强 | S1–S4,S6–S11 | 10 | 26.0 | 0 | 8 | 2 |
 | L 适配器 | L1–L8 | 8 | 21.0 | 3 | 2 | 3 |
-| T 存储/基础设施 | T1–T8 | 8 | 20.5 | 2 | 5 | 1 |
-| Px 平台/文档/站点 | Px1–Px10 | 10 | 22.5 | 1 | 6 | 3 |
+| T 存储/基础设施 | T1–T9 | 9 | 23.0 | 2 | 5 | 2 |
+| Px 平台/文档/站点 | Px1–Px13 | 13 | 29.0 | 1 | 6 | 6 |
 | D 债务 | D1–D9 | 9 | 16.5 | 0 | 2 | 7 |
-| B 商业化 | B1–B4 | 4 | 10.0 | 0 | 2 | 2 |
-| **合计** | | **114** | **267.5** | **39** | **46** | **29** |
+| B 商业化 | B1–B5 | 5 | 12.0 | 0 | 2 | 3 |
+| X 执行/治理 | X1–X2 | 2 | 7.5 | 2 | 0 | 0 |
+| **合计** | | **124** | **293.0** | **41** | **46** | **37** |
 
-> 校验：39+46+29=114；各轨人日合计 267.5。v1.6 主线为 99 项/≈229 人日（含第四轮 P1：Px10/O14 与 R14 前移），P2 backlog 15 项/≈38.5 人日（O13、R10–R13、A10、B4、D6、L7、S11、D7、D8、D9、L8、A11）不阻塞 v1.6.0。已交付基线：F1–F12、M1–M6、P1–P7、A1–A2、G1、R5a、S5（`/me` 平台管理员标记归 FE10b），不计入上表。总人日 267.5（不含评审/等待），按 4.5–5 FTE × 12 周（+缓冲）≈270 可用人日：主线余量约 41 人日/≈15%；含 backlog 仅余约 2.5 人日——**必须冻结 v1.6 主线、backlog 不纳入承诺范围**。
+> 校验：41+46+37=124；各轨人日合计 293.0。v1.6 主线为 101 项/≈236.5 人日（含 X1/X2 与第四轮 P1），P2 backlog 23 项/≈56.5 人日（O13、R10–R13、A10、B4、D6、L7、S11、D7–D9、L8、A11、Px11、A12、R15、Px12、O15、Px13、B5、T9）不阻塞 v1.6.0。已交付基线：F1–F12、M1–M6、P1–P7、A1–A2、G1、R5a、S5（`/me` 平台管理员标记归 FE10b），不计入上表。总人日 293.0（不含评审/等待），按 4.5–5 FTE × 12 周（+缓冲）≈270 可用人日：主线余量约 33.5 人日/≈12.4%（健康缓冲应 ≥20–30%）；含 backlog 超出 23 人日、无法在 12 周内完成——**必须冻结 v1.6 主线、backlog 不纳入承诺；若纳入需增加 0.5–1 FTE 或延长 1.5–2 迭代**。
 
 ---
 
@@ -795,7 +851,7 @@
 ```mermaid
 graph LR
   subgraph 资产
-    A3; A4-->A5-->A6; A4-->A7; A4-->A8; A1done[A1 已交付]-->A9; A3-->A9; A4-->A10; A8-->A10; R8-->A10; A4-->A11; A8-->A11; G7-->A11
+    A3; A4-->A5-->A6; A4-->A7; A4-->A8; A1done[A1 已交付]-->A9; A3-->A9; A4-->A10; A8-->A10; R8-->A10; A4-->A11; A8-->A11; G7-->A11; P2done[P2 已交付]-->A12; A10-->A12
   end
   subgraph 计费与任务
     G1done[G1 已交付]-->G2-->G3; G1done-->G10; G1done-->G11; A5-->G10; A6-->G10; G2-->G10
@@ -820,6 +876,7 @@ graph LR
     G1done-->R7; R6b-->R8
     R4-->R10; G4-->R11; G5a-->R11; R6b-->R12; R8-->R12; G6-->R12
     R3-->R13; R7-->R13; R7-->R14; S9-->R14
+    R3-->R15; R13-->R15; FE3-->R15
   end
   subgraph 运营
     G1done-->O1a; G2-->O1a-->O1b
@@ -833,6 +890,7 @@ graph LR
     O1a-->O13; R7-->O13; Px8-->O13
     B3-->B4
     O7-->O14; Px9-->O14; O13-->O14; R7-->O14
+    P7done[P7 已交付]-->O15; R1-->O15
   end
   subgraph 前端
     FE1-->FE2; FE1-->FE3-->FE4; FE3-->FE5; A4-->FE6; G1done-->FE7; G3-->FE7; R1-->FE8; R6a-->FE8; FE10a-->FE10b; O1a-->FE10a; B1-->FE10c; FE10a-->FE10c
@@ -855,23 +913,30 @@ graph LR
     O5a-->D8; Px9-->D8; O7-->D8
     Px7-->D9; T5-->D9; D7-->D9
     S10-->Px10; O8-->Px10; O9-->Px10
+    R7-->Px11; S4-->Px11; Px10-->Px11
+    Px10-->Px12; T6-->Px12
+    S9-->Px13; Px1-->Px13
+    B2-->B5; B3-->B5
+    O1a-->T9; Px8-->T9; O3-->T9
+    X1; X2
   end
 ```
 
-> 注：`F*`/`M*`/`P*`/`A1`/`A2`/`G1`/`R5a` 已交付，视作已完成节点；第二轮新增以 A9/G12/L6/O9/O10/O11/Px7/Px8/T6/B3/S9 加入图中；第三轮新增以 S10/T7/T8/Px9/O13/R10–R14/A10/B4/D6/L7 加入图中；第四轮新增以 S11/D7/D8/D9/Px10/L8/A11/O14 加入图中（R14 前移 P1）；未画出的次要边见各任务「依赖」字段。
+> 注：`F*`/`M*`/`P*`/`A1`/`A2`/`G1`/`R5a` 已交付，视作已完成节点；第二轮新增以 A9/G12/L6/O9/O10/O11/Px7/Px8/T6/B3/S9 加入图中；第三轮新增以 S10/T7/T8/Px9/O13/R10–R14/A10/B4/D6/L7 加入图中；第四轮新增以 S11/D7/D8/D9/Px10/L8/A11/O14 加入图中（R14 前移 P1）；第五轮新增以 X1/X2/Px11/A12/R15/Px12/O15/Px13/B5/T9 加入图中；未画出的次要边见各任务「依赖」字段。
 
 ### 4.2 并行泳道（按角色）
 
 | 时间窗 | 后端-生成/计费（Backend A） | 后端-审片/运营/安全（Backend B） | 前端（FE） | QA/安全 | DevOps/基础设施 | 文档/站点 |
 |---|---|---|---|---|---|---|
-| Iter 1 | G2→G3、A3/A9 支援 | A4/A5/A6/A8,A7 | FE1→FE2→FE3、Px7/Px9 协同 | D1,D5 | T1、Px7 staging/CI | 文档基线维护（本轮 114 项已更新） |
+| Iter 0 | X1 Walking Skeleton/8K 实测 | X2 治理/范围冻结/RAID | Px7/Px9 预研 | X1 验证 | X1 staging/CI 基线 | 文档基线（124 项） |
+| Iter 1 | G2→G3、A3/A9 支援 | A4/A5/A6/A8,A7 | FE1→FE2→FE3、Px7/Px9 协同 | D1,D5 | T1、Px7 staging/CI | 文档基线维护（本轮 124 项已更新） |
 | Iter 2 | G4,G5a,G5b,G5c,G6,G7,G10,G11、L6/A9 | G8,L1 预研 | FE4→FE5→FE6 | L1/L6 契约夹具（QA 起） | T1 收尾、Px7 验收 | OpenAPI/docs 同步→**v1.4.0** |
 | Iter 3 | G9、R6b（与 B 协同） | R1,R2,R3,R4,R5b,R6a,R6b,R7,G12 | FE7→FE11 | L2/L3/L6 回归 | O4 脚本预研 | Px2 草案 |
 | 缓冲（春节） | 余量/返工 | O2,O3,O4、S1,S4 | 缓冲 | L1 收尾、D2/D3 | S4 预研 | site 文案 |
 | Iter 4 | O1b、O6、B1 协同 | O1a,O5a,O5b,O6,O7,O8,O10,S2,S3,B1 | FE8→FE9→FE10a→FE10b→FE10c | O5b、O7 E2E、O10 演练 | O5b CI、S7 | 发布说明→**v1.5.0** |
 | Iter 5 | L2,L3,L4 缺陷、L5、B3 | S6,S7,S10、Px10、O1b 收尾、O9 | FE 缺陷与 FE10c 收尾 | L4 契约、Px8、S8 起 | T2,T3,T4、T8、Px1/Px2/Px3 | Px3 站点同步/法务文档 |
 | Iter 6 | L5,B2 缺陷、T7、D2/D4 | S8、S9、O11、O14、R14、R8/R9 | 试点反馈修复 + UAT | Px5 基准、O7 回归 | T5,T6、Px6 | Px4,Px6、site 同步→**v1.6.0** |
-| Phase 2/3 backlog | L7/L8、D6–D9、A11（余量时） | O13、S11、R10–R13、A10、B4（按优先级） | 对应 UI 扩展 | 评估/回归 | 无阻塞任务 | 文档按需 |
+| Phase 2/3 backlog | L7/L8、D6–D9、A11、A12、T9（余量时） | O13、O15、S11、R10–R13、A10、B4、B5（按优先级） | Px11/Px12/Px13/R15 UI 扩展 | 评估/回归 | 无阻塞任务 | 文档按需 |
 
 ### 4.3 关键路径
 
@@ -879,6 +944,7 @@ graph LR
 
 - 缓冲点：A4（Iter 1 第 2 天）、G2（Iter 1 第 5 天）、G4（Iter 2 第 5 天）、R6b（Iter 3 第 8 天）、O7（Iter 4 第 8 天）。
 - 关键路径上的任务不得并行压缩：任何一天延期直接顺延里程碑；非关键任务（A3/A7/A8/A9/G6/G8/G9/G10/G11/G12/L*/O1–O4/O8–O11/S*/T*/Px*/D*/B*）应优先吸收延期。
+- Iter 0 前置：`X1 → X2 → Iter 1..6`（Walking Skeleton/技术基线与范围冻结/治理必须在 Iter 1 前完成或与首周并行）；
 - 次关键路径：`FE1 → Px7/Px9 → FE4–FE11（前端交付/CI 与设计系统/可访问性）`、`L6 → G4/G6（真实审核）`、`G5a/G5b → G12（Provider 回调）`、`L6 → S10 → 试点合规签核`、`G2/T1 → T8（公平调度）`、`R6b → T7（媒体播放）`；L6/A9/Px7/Px9 为 P0/P1 早期任务，Iter 1–2 并行且不得挤占无剩余空间。P2 backlog（O13、R10–R14、A10、B4、D6、L7）不进入关键路径。
 - 前端关键链 `FE1 → FE2 → FE3 → FE4 → FE6 → FE7 → FE8 → FE10a → FE10b` 与后端并行，接口契约以 `docs/openapi.json`+`api.md` 为准，FE 用 msw 解耦；后端端点变更须当天推送 openapi 更新（Px1 校验）；FE11（导出/字幕编辑器）依赖 v1.3.0 已交付 API，可与 Iter 2–3 并行；Px7 前端静态托管/CI/staging 随 FE1 同步启动。
 
@@ -886,6 +952,7 @@ graph LR
 
 | 迭代 | 周期 | 任务集合 | 出口判据（Exit Criteria） | Owner 角色 |
 |---|---|---|---|---|
+| **Iter 0** | 12-28–01-02（与 Iter 1 首周并行） | X1,X2 | Walking Skeleton 跑通并输出 8K 渲染/SSE/RLS/Celery 实测基线；v1.6 承诺范围冻结（目标 ≈200–210 人日）、backlog 23 项未立项、FTE/预算/owner/外部依赖 RAID/KPI/试点客户就绪 | TL + PM + DevOps + QA + Ops |
 | Iter 1 | 12-28–01-08 | A3,A4,A5,A6,A7,A8,G2,G3,T1,Px7,Px9,FE1,FE2,FE3,D1,D5 | 资产库 CRUD/版本/授权/绑定/派生/搜索集成绿；任务编排/取消/幂等、状态机/版本/stale 绿；FE 登录+会话+SSE 骨架；Px7 前端构建/静态托管/CI/staging/迁移门禁绿；Px9 设计系统/可访问性基线绿；worker 架构测试绿（9 队列） | TL + Backend A/B + FE + QA + DevOps |
 | Iter 2 | 01-11–01-22 | G4,G5a,G5b,G5c,G6,G7,G8,G10,G11,L2,L3,L6,A9,FE4,FE5,FE6 | mock 全链路（绑定→关键帧→视频→配音→SSE→版本/stale→预扣/结算/导出/ASR 计费）集成绿；FE4–FE6 可用；L2/L3/L6 适配器契约测试绿（无外呼）；A9 大文件分片/续传绿；openapi/docs/README 同步；**tag `v1.4.0`** | TL + Backend A + FE + Security |
 | Iter 3 | 01-25–02-05 | R1,R2,R3,R4,R5b,R6a,R6b,R7,G9,L4,G12,FE7,FE11 | 审片/版本/批注/连续/SRT/多镜头渲染/AI 标识/通知/e2e 子集集成绿；G12 Provider 回调验签/与轮询竞争幂等绿；ffmpeg 流水线测试绿；storage lifecycle 测试绿；FE7、FE11 可用 | Backend B + FE + QA |
@@ -893,7 +960,7 @@ graph LR
 | Iter 4 | 02-22–03-05 | O1a,O1b,O5a,O5b,O6,O7,O8,O10,S2,S3,B1,FE8,FE9,FE10a,FE10b,FE10c | 运营后台 API+UI（含开关/套餐）；安全套件+E2E 进 CI 全绿；O10 告警规则/on-call 演练；2FA/验证码；备份脚本/runbook；seed demo；套餐/月度发放；**tag `v1.5.0`** | Backend B + FE + QA + DevOps |
 | Iter 5 | 03-08–03-19 | L4 回归,L5,S6,S7,S10,T2,T3,T4,T8,Px1,Px2,Px3,Px8,Px10,O9,B2,B3 | 真实图像/视频/TTS 契约测试绿；oss 兼容报告；运行角色集成绿；缓存/限流韧性/供应链扫描上线；S10 合规备案材料评审；Px10 法务/隐私/DPA 文档与 DSR 流程评审；T8 多租户公平调度验收；SDK/文档/站点/分析自动化；O9 生命周期/租户退出；B2 支付/账单、B3 计费运营 | Backend A + Security + DevOps + Docs |
 | Iter 6 | 03-22–04-02 | T5,T6,T7,S8,S9,R14,O14,Px4,Px5,Px6,R8,R9,O11,D4,D2 收尾 | 备份/HA-DR 演练、T7 媒体播放/CDN 验收、安全预演、SLO 基准、quickstart/私有化/发布流水线完成；S9 API Key/Webhook；R14 IM 通知渠道；O14 试点运营包/UAT 签收；O11 模板/评估；BGM/平台发布等 P2 可滑；**tag `v1.6.0`**；试点就绪签收 | TL + DevOps + Security + Docs + Ops |
-| Phase 2/3 backlog | v1.6.0 后/迭代余量 | O13,R10,R11,R12,R13,A10,B4,D6,L7,S11,D7,D8,D9,L8,A11 | 不阻塞 v1.6.0；按业务优先级启动；每项独立验收（见 §3） | TL + Backend A/B + FE |
+| Phase 2/3 backlog | v1.6.0 后/迭代余量 | O13,R10,R11,R12,R13,A10,B4,D6,L7,S11,D7,D8,D9,L8,A11,Px11,A12,R15,Px12,O15,Px13,B5,T9 | 不阻塞 v1.6.0；按业务优先级启动；每项独立验收（见 §3）；**23 项不得挤占 v1.6 主线** | TL + Backend A/B + FE |
 
 ---
 
@@ -904,13 +971,14 @@ graph LR
 | 角色 | 人数 | 主责 | 关键交付 |
 |---|---|---|---|
 | Tech Lead / PM | 0.5 | 范围冻结、任务派发/验收、合并门禁、发布与版本 | 里程碑 tag、范围变更裁决、进度看板 |
-| Backend A（生成/计费/适配器） | 1 | G2–G12、L1–L7、A9–A10、S4、D6 | 生成流水线、账本、供应商/审核适配器、大文件上传、评估基准 |
-| Backend B（审片/运营/安全） | 1 | R1–R14、O1a/O1b、O2/O6/O8–O14、S2/S3/S6/S10/S11、B1–B4、D6–D9 | 审片渲染与视觉一致性、运营后台/试点、通知渠道、告警/数据生命周期、合规法与订阅计费 |
-| Frontend | 1 | FE1–FE11、Px7/Px9 协同、FE2 后端 cookie 改造、FE10b `/me` | 工作台、导出/字幕编辑器、运营后台 UI、前端 CI/staging 与设计系统 |
-| QA / Test | 0.5–1 | O5a、O7、D1、O3 回归、L1/L6/L7 契约夹具、Px5/Px8 基准 | 测试资产、E2E/安全套件、验收度量、模型评估 |
-| Security | 0.5 | S1–S10、O5a 评审、L6/S10 会签、S8 演练 | 安全基线、审核/AI 合规、整改闭环 |
-| DevOps / Infra | 0.5 | T1–T8、O3/O4/O9/O10 部署面、O5b/S7 CI、Px7 部署、Px6 | Compose/CI/备份/告警/HA/CDN/公平调度/升级脚本 |
-| Docs / Site | 0.5 | Px1–Px5、Px10、release notes、README/docs/site 同步 | 文档站点、法务合规文档与发布说明 |
+| Backend A（生成/计费/适配器） | 1 | G2–G12、L1–L8、A9–A12、S4、D6、T9 | 生成流水线、账本、供应商/审核适配器、大文件上传/导入、评估与模型生命周期 |
+| Backend B（审片/运营/安全） | 1 | R1–R15、O1a/O1b、O2/O6/O8–O15、S2/S3/S6/S10/S11、B1–B5、D6–D9 | 审片渲染/视觉一致性/实时协作、运营后台/试点、通知渠道、告警/数据生命周期、审批流、合规与订阅计费 |
+| Frontend | 1 | FE1–FE11、Px7/Px9/Px11–Px13 协同、FE2 后端 cookie 改造、FE10b `/me` | 工作台、导出/字幕编辑器、运营后台 UI、前端 CI/staging、设计与本地化/白标/门户 UI |
+| QA / Test | 0.5–1 | O5a、O7、D1、O3 回归、L1/L6/L7 契约夹具、Px5/Px8 基准、X1 验证 | 测试资产、E2E/安全套件、验收度量、模型评估、Walking Skeleton 实测 |
+| Security | 0.5 | S1–S11、O5a 评审、L6/S10/Px10 会签、S8 演练 | 安全基线、审核/AI 合规、法务治理、整改闭环 |
+| DevOps / Infra | 0.5 | T1–T9、O3/O4/O9/O10 部署面、O5b/S7 CI、Px7 部署、Px6、X1 | Compose/CI/备份/告警/HA/CDN/公平调度/升级脚本/BI 数据层 |
+| Docs / Site | 0.5 | Px1–Px5/Px10–Px13、release notes、README/docs/site 同步 | 文档站点、法务/I18N/开发者门户与发布说明 |
+| TL/PM + Governance | 0.5 | X2、范围/预算/风险/干系人治理 | v1.6 承诺冻结、RAID/KPI/变更控制、试点/验收 |
 
 ### 5.2 RACI 摘要
 
@@ -926,13 +994,14 @@ graph LR
 | 商业化 B* | A | C | R | C | C | C | I | I |
 | 文档/站点/发布 Px* | A | I | I | C | C | C | C | R |
 | 债务 D* | A | C | C | I | R | C | I | I |
+| 执行/治理 X* | R/A | C | C | C | C | C | C | C |
 | 里程碑发布 | R | C | C | C | C | C | C | C |
 
 > R=负责执行，A=最终问责（TL/PM 或域主），C=协作/评审，I=知会。安全合规模板（consent/审核/AI 标识）由 Security 会签。
 
 ### 5.3 分支、worktree 与合并策略
 
-- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `e915011` / `dev` `22fba31`（第三轮 106 项计划）；本轮 114 项计划更新后同步 `dev` 与 `site/`。
+- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `92dddd6` / `dev` `6fa4ff9`（第四轮 114 项计划）；本轮 124 项计划更新后同步 `dev` 与 `site/`。
 - **每任务一 worktree + 一分支**：`feat/v1.4-<taskid>`（如 `feat/v1.4-G4`），基于集成分支；一任务一写者；共享文件（`main.py`、`celery_app.py`、`docker-compose.yml`、`docs/openapi.json`、`pyproject.toml`）由 TL/集成 owner 合并，其他任务通过 PR 提交变更意图。
 - **合并**：PR 到 `feat/v1.4`，需 1 名评审（安全相关需 Security 评审）+ CI 全绿；迭代末 `feat/v1.4` 合入 `main`、打 tag、同步 `dev`（docs/`site/`）。禁止直接推 `main`；tag 只用 `vX.Y.Z`。
 - **SDD 流程**：每任务先写 `task-<ID>-brief.md`（或复用现有 brief）→ 实现→测试→自检→review→修复轮（≤5）→ `task-<ID>-report.md` 更新 `progress.md`；任务报告必须列出偏离、风险、测试命令结果。
@@ -956,7 +1025,7 @@ graph LR
 
 | # | 风险 | 概率 | 影响 | 缓解 | 触发条件/应对 |
 |---|---|---|---|---|---|
-| 1 | 真实视频/图像/TTS/审核/视觉模型供应商接入的不确定性（商务、配额、API 变更、内容安全与合规资质） | 高 | 高 | L2/L3/L4/L6/L7 以 mock transport+录制 fixture 先行；供应商可配置；`_mock` 永久兜底；Iter 2 前拿 L2/L3/L6 凭据/文档，Iter 5 前拿 L4 凭据；S10 合规清单提前法务评审 | 触发：Iter 2 前无 L2/L3/L6 凭据 → 以 mock 契约交付并把真实外呼冒烟降级为「试点时执行」，版本注记已知限制；L6/S10 不可用则保持 fail-closed + 人工复核并阻断试点 |
+| 1 | 真实视频/图像/TTS/审核/视觉模型供应商接入的不确定性（商务、配额、API 变更、内容安全与合规资质）与 8K 渲染成本未知 | 高 | 高 | X1 在 Iter 0 实测 8K 渲染/SSE/RLS/Celery 并调研 ≥2 家供应商；L2/L3/L4/L6/L7 以 mock transport+录制 fixture 先行；供应商可配置；`_mock` 永久兜底；Iter 2 前拿 L2/L3/L6 凭据/文档，Iter 5 前拿 L4 凭据；S10 合规清单提前法务评审 | 触发：X1 实测超限或 Iter 2 前无 L2/L3/L6 凭据 → 以 mock 契约交付并把真实外呼冒烟降级为「试点时执行」，版本注记已知限制；L6/S10 不可用则保持 fail-closed + 人工复核并阻断试点 |
 | 2 | FFmpeg 渲染稳定性/字体/CPU 资源 | 中 | 高 | 镜像固定 ffmpeg+fonts-noto-cjk；独立 render worker 限资源（T1）；分阶段产物；`@pytest.mark.ffmpeg` 集成；字体缺失退化 box 水印 | 触发：render 失败率 >10% 或 p95 >10min → 降并发/拆阶段/增 worker，必要时降级 720p 预设 |
 | 3 | 应用层加密/密钥管理导致凭据不可读或数据丢失 | 中 | 高 | 多 key 版本 `v{ver}:{key_id}:`；轮换保留旧 key；runbook 双人保管；预发演练 | 触发：解密失败告警 → 回退到上一 key 并保留新旧并存，禁止直接覆盖旧 key |
 | 4 | 生产 DB 角色收权破坏现有 superuser 旁路（auth/tenant/worker） | 中 | 高 | T4 内先盘点并改造 `SessionLocal` 旁路为 SECURITY DEFINER/`with_tenant`；全量集成在 `app_runtime` 下回归；分阶段切换 | 触发：staging 切换后 5xx/RLS 拒绝 → 立即切回旧 `DATABASE_URL`，修复后再切 |
@@ -965,7 +1034,7 @@ graph LR
 | 7 | 安全/合规缺口（2FA/验证码/加密/真实审核/AI 标识与备案/法务文档/DSR/审计 WORM 未上线，或安全套件发现高危） | 中 | 高 | S 轨排入缓冲/Iter 4–6；L6 审核、S10 AI 合规与备案、Px10 法务/隐私/DPA 文档、O9 数据生命周期、O5a/O5b 进 CI；S8 预演；合规检查点进发布清单 | 触发：安全套件红或 S8 P0/P1 或 L6/真实审核/S10/Px10 不可用 → 阻断发布/试点，修复+回归后再发 |
 | 8 | oss 实机兼容性差异（bucket policy/HEAD 404/presigned POST 不支持） | 高 | 中 | T2 实机验证；`verify_storage.sh`；runbook 给出替代方案（put 模式、公开读桶或 nginx 代理） | 触发：verify 失败 → 切 `S3_PRESIGN_MODE=put`+按 runbook 配置；仍失败则 v1.6 仅支持 MinIO 并注明 |
 | 9 | Worker/队列/资源争用与多租户噪声（RabbitMQ 积压、render CPU 抢占、poll 延迟、大租户挤占） | 中 | 中 | T1 容器隔离+资源限额；T8 多租户公平调度/配额；队列深度/轮询延迟指标（O3）；扩容阈值（architecture §12） | 触发：队列深 >100 或 poll 延迟 >30s 或租户间等待差异超 SLO → 增 worker 副本/启用 T8 加权调度/render 独立主机 |
-| 10 | 迭代范围膨胀（114 项/267.5 人日；主线 99 项/229 人日） + 春节假期造成里程碑滑坡 | 高 | 高 | 范围冻结（`scope-freeze.md`）；P2 全部可滑（R8/R9、S9、O11、Px4/Px6、T6、Px8；plus backlog O13、R10–R13、A10、B4、D6、L7、S11、D7–D9、L8、A11）；**backlog 15 项不应纳入 v1.6 承诺**；春节缓冲只排独立任务；燃尽图跟踪 | 触发：连续 2 天偏差 >20% → TL 砍 P2→P1 最低价值项并公告；若把 backlog 纳入主线则 v1.6.0 必须延后 1–2 迭代并增加人力 |
+| 10 | 迭代范围膨胀（124 项/293.0 人日；主线 101 项/236.5 人日；含 backlog 超 270 可用人日 23 人日） + 春节假期造成里程碑滑坡 | 高 | 高 | 范围冻结（`scope-freeze.md`）；P2 全部可滑（R8/R9、S9、O11、Px4/Px6、T6、Px8；plus backlog O13、R10–R13、A10、B4、D6、L7、S11、D7–D9、L8、A11、Px11、A12、R15、Px12、O15、Px13、B5、T9）；**backlog 23 项不得纳入 v1.6 承诺**；X2 在 Iter 0 冻结范围与 buffer（目标 ≤210 人日）；春节缓冲只排独立任务；燃尽图跟踪 | 触发：连续 2 天偏差 >20% 或 X1 实测显示主线超容量 → TL 砍 P2→P1 最低价值项并公告；若纳入 backlog 则 v1.6.0 必须延后 1.5–2 迭代并增加 0.5–1 FTE |
 
 ---
 
@@ -975,13 +1044,14 @@ graph LR
 
 | 阶段 | 单元 | 集成 | 架构 | 安全 | 契约 | E2E | 性能/演练 |
 |---|---|---|---|---|---|---|---|
+| Iter 0 | Spike 原型单测/基准脚本 | Walking Skeleton E2E（mock provider + ffmpeg） | X1 环境/基线证据 | — | 供应商/审核 API 调研 | ▲ 垂直切片 | 8K 渲染/SSE/RLS/Celery 实测基线；X2 范围/RAID/KPI 签认 |
 | Iter 1 | 状态机/CAS、媒体签名、账本舍入、upload composable 单测、前端构建、设计 tokens/a11y 基线 | 资产 CRUD/版本/授权/绑定/派生/搜索、任务 API、状态机 | 新模块 import 边界、RLS 覆盖、compose worker、nginx、前端 CI 流水线 | 越权/跨租户/载荷卫生用例（随任务） | openapi diff、前端类型 | — | staging 部署/回滚冒烟、a11y 扫描 |
 | Iter 2（v1.4.0） | 生成服务分支、SSE 白名单、提示词快照、导出/ASR 计费单位、分片签名 | keyframe/video 两段式/tts/rerun/batch/preflight/SSE/导出与 ASR hold 结算、A9 分片续传 | import 边界、OpenAPI 确定性、alembic 单 head | 生成权限/幂等/预扣越权/开关 503 | openapi diff、L2/L3/L6 fixture | ▲ E2E 子集（无渲染） | — |
 | Iter 3 | 连续性规则穷举、SRT 格式/解析、版本恢复、多镜头流水、G12 验签 | 审片/批注/连续性/字幕/多镜头渲染/通知/G9/G12 | worker 隔离、RLS、render 无外网 | 审片权限/通知载荷卫生/回调伪造 | — | ▲ E2E 子集（含渲染） | ffmpeg 本地基准 |
 | Iter 4（v1.5.0） | 熔断/2FA/验证码/套餐周期/导出包、O10 规则 | 运营后台、break-glass、redispatch、seed、邮件、B1 月度发放、O8 导出 | CI workflow、deploy 产物、compose | 全套 `tests/security` 进 CI | — | ✅ 全链路 `test_mvp_flow` | 备份恢复脚本冒烟、告警演练 |
 | Iter 5 | KMS 轮换、captcha、outbox、adapter 单测、支付 webhook、B3 计价、S10 标识/合规校验、T8 公平调度单测、Px10 DSR/泄露流程 | oss 实机、运行角色、邮件出箱、真实 adapter（mock transport）、缓存降级、O9 生命周期、B3 对账、Px8 指标、T8 多租户公平性、DSR 导出/删除演练 | supply-chain pin/SBOM | 安全套件回归+新用例、Prompt Injection 基线 | LLM/图像/视频/TTS/ASR/审核 契约 fixture | 回归 | oss 故障演练、生命周期 dry-run、合规/法务评审 |
 | Iter 6（v1.6.0） | 零散、S9 签名、T7 流媒体签名/防盗链、R14 渠道适配器 | 全量回归、T6 HA/DR 演练、S9 Webhook 投递、T7 HLS/DASH 转码与播放、R14 渠道发送/O14 UAT 演练 | 全部 | S8 整改项回归 | SDK/TS 类型 diff | E2E 全量 | 基准报告、备份/HA-DR 演练、SLO 基线、CDN 缓存/播放、试点 UAT |
-| Phase 2/3 backlog | R10–R13/A10/B4/D6/L7/L8/A11/S11/D7–D9 单测（按任务） | 对应功能集成（按任务） | 按需 | 按需 | 模型评估报告（L7/L8） | 按需 | 按需 |
+| Phase 2/3 backlog | Px11/A12/R15/Px12/O15/Px13/B5/T9 等单测（按任务） | 对应功能集成（按任务） | 按需 | 按需 | 模型评估报告（L7/L8） | 按需 | 按需 |
 
 > 图例：✅ 必跑且阻断发布；▲ 发布前必跑（可在分阶段 E2E 内）；— 不适用。每个任务的测试要求见 §3 各任务行。
 
@@ -1008,7 +1078,8 @@ graph LR
 - [ ] **审计只追加**：管理操作/break-glass/预算 force/冻结/密钥吊销/提权/导出下载/开关操作/数据导出均写 audit；事件/通知/审计/日志不含签名 URL/token/PII。
 - [ ] **隐私最小化**：载荷白名单（G8/R7/S9）；数据留存清理（G9/O9）；软删与回收站语义一致；错误响应不泄漏输入（422 去 ctx）；数据导出（O8）脱敏；租户注销/匿名化与留存/法律保留可执行；审计 WORM 可验证。
 - [ ] **凭证安全**：无密钥入库/入日志；凭据密文 + 轮换（S1）；SMTP/第三方/支付密钥仅 env 或加密存储 + 脱敏探测（M2/S4/B2）；企业 SSO/SCIM/租户 KMS（S11，Phase 3）。
-- [ ] **法务与数据保护文档**：隐私政策/条款/DPA/子处理者清单/RoPA/Cookie 同意/DSR 流程/数据泄露通知/许可登记/security.txt 已评审发布（Px10）；数据驻留与租户密钥方案已确认（S11，Phase 3）。
+- [ ] **法务与数据保护文档**：隐私政策/条款/DPA/子处理者清单/RoPA/Cookie 同意/DSR 流程/数据泄露通知/许可登记/security.txt 已评审发布（Px10）；数据驻留与租户密钥方案已确认（S11，Phase 3）；财务/税务规则与电子发票方案确认（B5，Phase 2）。
+- [ ] **多语言与白标合规**：邮件/通知/API 消息本地化覆盖与回退检查（Px11，Phase 2）；白标自定义域/品牌不隐藏平台合规/AI 标识且通过 XSS/a11y 校验（Px12，Phase 3）。
 - [ ] **质量与发布门禁**：覆盖率/性能/模糊/混沌/E2E 门禁（D8）；蓝绿/零停机/expand-contract 迁移演练（D9）；渐进发布/回滚演练（D7，Phase 2）。
 - [ ] **访问控制**：`/admin/*` 仅平台管理员；2FA 可强制（S3）；break-glass 带 TTL+reason+audit；跨租户 404；RLS 在运行角色下生效（T4）；业务关停开关不可关闭审核/审计/登录/读取。
 - [ ] **业务连续性**：备份/恢复演练通过（T5）；`/readyz`、指标与告警可用（O3/O10）；关停开关可运行时降级（v1.3.1）；staging 部署与回滚演练通过（Px7）；设计系统/可访问性与 UAT 基线通过（Px9）；数据生命周期/租户退出演练通过（O9）；媒体播放/CDN（T7）与多租户公平调度（T8）验收通过；试点运营包/UAT 签收（O14）；IM 通知渠道（R14）验收。
@@ -1027,13 +1098,13 @@ graph LR
 
 ---
 
-## 7. 近期 2 个迭代启动清单（Next Actions，30 项）
+## 7. 近期 2 个迭代启动清单（Next Actions，32 项）
 
-> 目标：Iter 1–2（2026-12-28 → 2027-01-22）可立即派发。每项标注理由与依赖；前 4 项为「开工前置」。
+> 目标：Iter 0–2（2026-12-28 → 2027-01-22）可立即派发。每项标注理由与依赖；#31/#32（X1/X2）为 Iter 0 开工前置。
 
 | # | 任务 | 理由 / 为何现在做 | 依赖 | 责任 | 建议起止 |
 |---|---|---|---|---|---|
-| 1 | **规划基线更新收尾**：v1.3.1 基线与 114 项 v1.4–v1.6 计划已更新至 `feature-breakdown.md`/`development-plan.md`；同步 docs/README/README*/features/architecture/deploy 中的旧计数引用；D5 的 `.env.example` 缺键需在有权限环境补（当前会话权限受限） | 前三轮 106 项基线已落地；第四轮 8 项（Px10/O14 进主线，S11/D7/D8/D9/L8/A11 进 backlog）与 R14 前移需纳入排期与依赖；**必须冻结 v1.6 主线、backlog 不纳入承诺** | 无 | TL + DevOps | 12-28（0.5d） |
+| 1 | **规划基线更新收尾**：v1.3.1 基线与 124 项 v1.4–v1.6 计划已更新至 `feature-breakdown.md`/`development-plan.md`；同步 docs/README/README*/features/architecture/deploy 中的旧计数引用；D5 的 `.env.example` 缺键需在有权限环境补（当前会话权限受限） | 前四轮 114 项基线已落地；第五轮新增 X1/X2（P0 进 Iter 0）与 8 项 P2 候选功能（Px11/A12/R15/Px12/O15/Px13/B5/T9）进 backlog；**必须冻结 v1.6 主线（X2 目标 ≤210 人日）、23 项 backlog 不纳入承诺** | 无 | TL + DevOps | 12-28（0.5d） |
 | 2 | **T1 Compose worker 扩容** | G4/G5/G6/R4/R6 本地/集成运行前提；已交付 worker-audio/render，仍缺 image/video/check/media；render 需无外网+限额 | F2/A2✓、v1.3.0 worker 部分✓ | DevOps | 12-28 → 12-30（1.5d） |
 | 3 | **A3 媒体网关** | 小体量、贯通媒体读链路；统一导出下载到 `/media/`；解锁 A7/R6/FE 预览 | F4✓/F1✓ | Backend A | 12-28 → 12-29（2d） |
 | 4 | **A4 资产/版本 CRUD** | 资产库核心，A5/A6/A7/A8/FE6/G4 的共同前置；先做可并行铺开 | A1✓/F11✓ | Backend A | 12-29 → 01-02（3d） |
@@ -1063,6 +1134,10 @@ graph LR
 | 28 | **Px10 法务合规文档与数据保护治理（前置准备）** | 隐私/DPA/RoPA/DSR/泄露响应/许可登记需与 S10 同步法务评审，不能临时补 | S10、O8、O9 | Legal + Docs + TL | 01-15 起（3d，Iter 5） |
 | 29 | **O14 试点运营包（前置准备）** | 试点客户/UAT/支持值班/状态页/公告/验收标准需在 Iter 4 前启动 | O7、Px9、O13、R7 | Ops + PM + QA | 02-01 起（2d，Iter 6 签收） |
 | 30 | **R14 通知渠道扩展选型（前移）** | 试点前至少 1–2 家 IM/短信渠道；先选定企业微信/钉钉/飞书/Slack 并申请凭据 | R7、S9 | Backend B + DevOps | 03-01 起（1.5d，Iter 6） |
+| 31 | **X1 SPIKE-0：Walking Skeleton 与技术验证（Iter 0，立即）** | 先验证未证明的架构假设/8K 成本/供应商契约，避免 236.5 人日基于未验证估算 | 当前代码基线 | TL + Backend A/B + DevOps + QA | 12-28 → 01-02（5d，Iter 0） |
+| 32 | **X2 GOV-0：Iter 0 启动包与交付治理（Iter 0，立即）** | 冻结 v1.6 承诺（目标 ≤210 人日）、backlog 23 项未立项、确认 FTE/预算/owner/外部依赖 RAID/KPI/试点客户 | 无 | TL/PM | 12-28 → 12-31（2.5d，Iter 0） |
+
+**Iter 0 验收（2027-01-02）需检查**：X1 Walking Skeleton 报告（8K/SSE/RLS/Celery 实测基线、供应商契约调研）与 X2 治理包（v1.6 承诺范围 ≤210 人日、backlog 23 项未立项、FTE/预算/owner/RAID/KPI/试点客户）全部完成并签认；若 X1 显示主线超容量，立即按 X2 规则砍范围后再启动 Iter 1。
 
 **Iter 1 验收会（2027-01-08）需检查**：A3–A8、G2、G3、FE1–FE3、T1、Px7、Px9、D1、D5 全部有报告并合入 `feat/v1.4`；§1.5 Iter 1 Exit Criteria 逐项勾选；风险登记 #4/#6 有结论；Iter 2 任务（G4–G8、G10、G11、L2、L3、L6、A9、FE4–FE6、FE11）已认领。
 
@@ -1070,7 +1145,7 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `e915011` / `dev` `22fba31`（第三轮 106 项计划）；本轮 114 项计划再次更新后待提交/同步；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
+- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）；规划文档基线 `main` `92dddd6` / `dev` `6fa4ff9`（第四轮 114 项计划）；本轮 124 项计划再次更新后待提交/同步；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
 - 代码：`docs/openapi.json` 90 paths / 119 operations（`info.version=1.3.1`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 791 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
 - v1.3.0 增量：`render/export_service.py`、`render/ffmpeg_pipeline.py`、`render/overlay_service.py`、`render/presets.py`、`workers/tasks/render.py`、`workers/tasks/captions.py`、`providers/adapters/asr.py`、迁移 `0005_video_export_captions`；v1.3.1：`core/switches.py`、`modules/v1/system/*`、11 处守卫、迁移 `0006_feature_switches`、`tests/unit/test_switches.py` + `tests/integration/test_feature_switches_*.py`。
 - 未直接核验/受限项：`.env.example` 因权限设置无法读取/修改，其缺键结论沿用历史报告与部署文档；真实供应商外呼、oss 实机、ClamAV 镜像实机未验证。
@@ -1084,3 +1159,4 @@ graph LR
 - 第二轮新增：A9、L6、Px7、G12、O9、O10、O11、T6、B3、S9、Px8（合计 92 项）。
 - 第三轮新增：S10、T7、T8、Px9、O13、R10、R11、R12、R13、R14、A10、B4、D6、L7（合计 106 项；其中 S10/T7/T8/Px9 进入 v1.6 主线，其余 10 项为 Phase 2/3 backlog）。
 - 第四轮新增：S11、D7、D8、D9、Px10、L8、A11、O14，并将 R14 由 P2 前移为 P1（合计 114 项；主线 99 项/≈229 人日，backlog 15 项/≈38.5 人日）。
+- 第五轮新增：X1、X2（P0，Iter 0）与 Px11、A12、R15、Px12、O15、Px13、B5、T9（P2，backlog）（合计 124 项；主线 101 项/≈236.5 人日，backlog 23 项/≈56.5 人日）。
