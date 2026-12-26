@@ -6,7 +6,7 @@
 
 **One production core + three workbench skins**: turn stories/scripts into structured shots, bind characters, scenes, props, costumes and other assets, then generate keyframes, videos, voice-over and subtitles through an async pipeline and compose/export the final cut — with human review, versioning, batch reruns, cost governance and multi-tenant collaboration.
 
-[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [Static Site Source](site/index.html) · [License Apache-2.0](LICENSE)
+[Erik (艾瑞可)](https://erik.xyz) · [Website / Docs](https://package.erik.xyz/ai-short-drama/) · [GitHub](https://github.com/erikwang2013/ai-short-drama) · [Docker Deployment](docs/deploy/docker.md) · [License Apache-2.0](LICENSE) · [Development branch dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## Project Overview
 
@@ -20,7 +20,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.0.14**: planning baseline (4 PM review rounds, 2 architecture review rounds, model gateway, scope freeze, 67-task breakdown), documentation (guide, architecture, features), static website, launch film, Docker deployment support and backend scaffold (W1 tasks F1–F3 delivered).
+Current version **v1.1.0**: on top of the docs, Docker deployment and launch-film baseline, the first backend production-core milestone is delivered — PostgreSQL 18 baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI architecture guardrails, model gateway (adapters, encrypted credentials, routing, calls with direct billing, model catalog & seed), projects/episodes/script structuring & confirmation, storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation with episode fan-out, preflight), and upload presigning & scanning (ClamAV, EXIF stripping, media moderation). Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Launch Film
 
@@ -71,7 +71,7 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 
 ![Model gateway](docs/assets/en/model-gateway.svg)
 
-More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md), [docs/plan.md](docs/plan.md), [docs/model-gateway.md](docs/model-gateway.md), [docs/adr/](docs/adr/).
+More design docs: [docs/README.md](docs/README.md) (documentation guide), [docs/architecture.md](docs/architecture.md), [docs/features.md](docs/features.md) and [docs/deploy/docker.md](docs/deploy/docker.md); development planning and design docs (master plan, DDL, API, model gateway, architecture reviews, ADRs, task plans) are on the [dev branch docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs).
 
 ## Project Structure
 
@@ -81,35 +81,28 @@ ai-short-drama/
 ├── assets/pet/                  # Project pet "Drama Sprite" assets (7 forms, SVG)
 ├── backend/                     # Python 3.12 + FastAPI backend (modular monolith)
 │   ├── app/
-│   │   ├── main.py              # FastAPI entry (/healthz)
-│   │   ├── core/                # Config, DB/RLS context, security, middleware (rolling out per plan)
-│   │   ├── modules/             # auth/tenant/project/script/storyboard/asset/... (planned)
-│   │   ├── providers/           # ProviderAdapter registry and adapters (planned)
-│   │   └── workers/             # Celery app and tasks (planned)
-│   ├── tests/                   # unit / architecture / integration / security / e2e
-│   ├── alembic/                 # DB migrations (planned)
+│   │   ├── main.py              # FastAPI entry (/healthz + /api/v1 business routes)
+│   │   ├── core/                # Config, DB/RLS context, security, rate limiting, middleware, storage, events, audit, soft delete
+│   │   ├── modules/v1/          # API v1 business modules: auth/tenant/project/script/storyboard/asset/moderation/generation/...
+│   │   ├── providers/           # ProviderAdapter protocol/registry/SSRF-safe HTTP client/mock & real adapter stubs
+│   │   └── workers/             # Celery app (JSON-only, acks_late, queue routing) and tasks
+│   ├── tests/                   # unit / integration / architecture
+│   ├── alembic/                 # DB migrations (baseline 0001 + 0002 invite lookup function)
+│   ├── scripts/                 # seed_models.py / export_openapi.py / importlinter_contracts.py
 │   ├── pyproject.toml           # dependency manifest (uv.lock is local-only)
-│   └── Dockerfile               # Backend image (non-root, ffmpeg + CJK fonts)
+│   └── Dockerfile               # Backend image (non-root, ffmpeg + CJK fonts + libmagic)
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example
-│   ├── nginx/                   # Media gateway secure_link config (planned)
-│   ├── site/                    # Static site image (nginx sub-path hosting)
+│   ├── nginx/                   # Media gateway secure_link config
 │   └── scripts/                 # deploy.sh and ops scripts
 ├── docs/
-│   ├── plan.md                  # Master plan and 10-week schedule
-│   ├── schema.sql               # 36 core tables DDL + RLS + partitions + seed
-│   ├── api.md                   # /api/v1 endpoint list and versioning policy
-│   ├── celery-tasks.md          # Queues / tasks / state machine / idempotent retries
-│   ├── model-gateway.md         # Multi-model integration and configuration
-│   ├── mode-config.md           # Three-mode configuration matrix
-│   ├── architecture-*.md        # Architecture review records
-│   ├── pm-additions*.md         # PM review additions (P0 merged)
-│   ├── scope-freeze.md          # Scope freeze
+│   ├── README.md                # Documentation guide
+│   ├── features.md              # Feature documentation
+│   ├── architecture.md          # Architecture and technical documentation
 │   ├── deploy/docker.md         # Docker deployment guide
-│   ├── adr/                     # Architecture Decision Records ADR-0001..0005
-│   ├── assets/                  # Architecture / pipeline diagrams
-│   └── superpowers/plans/       # 67 executable dev tasks (master + 8 sub-plans)
-├── site/                        # Static website (zh/en pages & images, three.js, search, 404)
+│   ├── openapi.json             # OpenAPI snapshot (generated by scripts/export_openapi.py)
+│   ├── media/cinetic/           # Launch film source, storyboard and output
+│   └── assets/                  # Architecture / pipeline diagrams
 └── docker-compose in deploy/compose/
 ```
 
@@ -133,7 +126,7 @@ cd ai-short-drama
 cp deploy/compose/.env.example deploy/compose/.env
 $EDITOR deploy/compose/.env
 
-# 3. Build and start the full stack (PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx)
+# 3. Build and start the full stack (PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + ClamAV + API + Worker(s) + Beat + nginx)
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 
 # 4. Check status and health
@@ -148,7 +141,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 A wrapper script is also available: `deploy/scripts/deploy.sh up|ps|logs|down|build|site`.
 
-Once the business modules land (tasks W1–W10), initialization commands (planned):
+Initialize the database and default model catalog on first deployment (delivered in W1–W2):
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
@@ -158,7 +151,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 ### Local Development
 
 ```bash
-cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
 cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
 ```
 
@@ -166,15 +159,6 @@ cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
 
 - Object storage defaults to MinIO; to use the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible), set `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` — no business code changes needed.
 - Slow builds in some networks: set `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple` in `.env` and configure a Docker registry mirror; `uv.lock` is not committed (kept local) and dependencies are resolved from `pyproject.toml` at build time.
-
-### Static Site Deployment
-
-The static website can be deployed as its own container (sub-path `/ai-short-drama/`):
-
-```bash
-docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
-docker run -d -p 8080:80 ai-short-drama-site
-```
 
 Full deployment guide, environment variable table, backup/restore and troubleshooting: [docs/deploy/docker.md](docs/deploy/docker.md).
 
@@ -188,7 +172,7 @@ Full deployment guide, environment variable table, backup/restore and troublesho
 6. **Continuity / Review**: rule checks → review queue (approve / reject / request changes) → version compare and restore.
 7. **Compose & Export**: staged FFmpeg composition (9:16 default, subtitles, loudness normalization, explicit AI watermark + implicit metadata) → download the final cut.
 
-The API follows `/api/v1` (versioning policy in [docs/api.md](docs/api.md)); per-mode checkpoints, permissions and quotas are configured via `plan.features` + `tenant.settings`.
+The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes open `/api/v2`, responses carry `X-API-Version: v1`); per-mode checkpoints, permissions and quotas are configured via `plan.features` + `tenant.settings`.
 
 ## Documentation Index
 
@@ -197,37 +181,26 @@ The API follows `/api/v1` (versioning policy in [docs/api.md](docs/api.md)); per
 | [docs/README.md](docs/README.md) | Documentation guide: reading order, document map, current delivery status, branch/version conventions |
 | [docs/features.md](docs/features.md) | Feature documentation: feature map, three modes, RBAC, production flow, state machine, consistency, billing, moderation, acceptance metrics |
 | [docs/architecture.md](docs/architecture.md) | Architecture and technical docs: system design, modules, data, async tasks, model gateway, media chain, security, deployment, tech stack, scaling thresholds |
-| [docs/plan.md](docs/plan.md) | Master plan, module boundaries, key trade-offs, 10-week schedule, acceptance metrics, roadmap |
-| [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 core-table DDL (36 tables + monthly audit partition + 28 RLS policies) + seed |
-| [docs/api.md](docs/api.md) | `/api/v1` endpoint list, versioning policy, status codes and SSE events |
-| [docs/celery-tasks.md](docs/celery-tasks.md) | Queue layout, task list, shot state machine, model-routing fallback, test gates |
-| [docs/model-gateway.md](docs/model-gateway.md) | Multi-model integration, route resolution, BYOK, pricing |
-| [docs/mode-config.md](docs/mode-config.md) | Three-mode capability matrix and config examples |
-| [docs/architecture-review.md](docs/architecture-review.md) / [docs/architecture-review-r2.md](docs/architecture-review-r2.md) | Two architecture review records |
-| [docs/architecture-readiness.md](docs/architecture-readiness.md) | Architecture readiness checklist (PoCs, scaling thresholds, CI guardrails) |
-| [docs/pm-additions.md](docs/pm-additions.md) and r2–r4 | PM review additions (security, compliance, hardening) |
-| [docs/scope-freeze.md](docs/scope-freeze.md) | Scope freeze and change control |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
-| [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, timeline, score and rebuild notes |
-| [docs/adr/](docs/adr/) | Architecture Decision Records (queue, media gateway, data layer, frontend, observability, Cinetic motion design) |
-| [docs/superpowers/plans/](docs/superpowers/plans/) | 67 executable dev tasks (master + 8 sub-plans, W1–W10) |
-| [site/](site/) | Static site source (zh/en, responsive, three.js, search, 404; deployed at https://package.erik.xyz/ai-short-drama) |
-
-## Development Tasks & Roadmap
-
-- **Phase 1 (MVP, W1–W10)**: minimal production loop + moderation gates + AI labeling + consent records + credit ledger/holds + three-level budgets + security baseline; P0 studio workbench. Task breakdown in [docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md](docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md).
-- **Phase 2**: multi-candidate generation, external review links, Lip-sync, music/SFX library, frame-level annotations, tenant BYOK / custom routing UI, payments/subscriptions, etc.
-- **Phase 3**: SSO/SCIM, multi-level approvals, Open API/Webhooks, private deployment package, SLA and other enterprise capabilities.
+| [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
+| [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
 
 ## Version & Releases
 
-- Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.0`, `v1.0.1`), with no suffix or extra text.
-- **v1.0.0 (2026-12-25)**: planning baseline (4 PM rounds + 2 architecture rounds, model gateway, scope freeze, 67-task plan), static website (zh/en, responsive, three.js, search, 404), Docker deployment (backend image + compose + static site image + docs), project pet "Drama Sprite" and this README.
-- Subsequent changes are tracked in [docs/superpowers/plans/](docs/superpowers/plans/) and release history.
+- Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
+- **v1.1.0 (2026-12-26)**: first backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2): database baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI guardrails, model gateway with catalog/seed, project/episode/script structuring & confirmation, scene/shot storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation, preflight), upload presigning & scanning (ClamAV, EXIF stripping, media moderation); docs, env docs and `docs/openapi.json` updated.
+- **v1.0.13 (2026-12-25)**: removed `site/` static website and site deployment config from `main` (kept on the `dev` branch).
+- **v1.0.12 (2026-12-25)**: added detailed installation and usage instructions to README (zh/en).
+- **v1.0.5 (2026-12-25)**: added an independent English README and language switcher links.
+- **v1.0.4 (2026-12-25)**: project pets arranged in a horizontal row with 64px README assets.
+- **v1.0.3 (2026-12-25)**: removed development tasks and planning docs from `main` (moved to `dev` branch); synced README and site copy.
+- **v1.0.2 (2026-12-25)**: added Apache-2.0 license (LICENSE, README, site license info).
+- **v1.0.1 (2026-12-25)**: moved the multi-form project pet section to the end of README.
+- **v1.0.0 (2026-12-25)**: initial release (product plan, static website, Docker deployment, project pet, README, backend scaffold).
 
 ## Project Pet: Drama Sprite (小剧灵)
 
-"Drama Sprite" is a little film-set sprite wearing a clapperboard with film reels and starlight — the project's brand mascot. A dedicated copy of the pet assets lives in `assets/pet/` (the website `site/` uses the same set).
+"Drama Sprite" is a little film-set sprite wearing a clapperboard with film reels and starlight — the project's brand mascot. A dedicated copy of the pet assets lives in `assets/pet/` (the website uses the same set).
 
 ![Drama Sprite · wave](assets/pet/readme/pet-wave.svg) ![Drama Sprite · idle](assets/pet/readme/pet-idle.svg) ![Drama Sprite · think](assets/pet/readme/pet-think.svg) ![Drama Sprite · code](assets/pet/readme/pet-code.svg) ![Drama Sprite · run](assets/pet/readme/pet-run.svg) ![Drama Sprite · celebrate](assets/pet/readme/pet-celebrate.svg) ![Drama Sprite · sleep](assets/pet/readme/pet-sleep.svg)
 

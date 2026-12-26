@@ -1,7 +1,7 @@
 # 架构与技术文档
 
-> 状态：v1.0.x（2026-12-26）。规划与架构已冻结并合入基线（见 [adr/](adr/)）；后端脚手架 F1–F3 已交付，其余模块按 [superpowers/plans/](superpowers/plans/) 的 67 项任务实施。
-> 相关文档：[features.md](features.md)（功能）、[plan.md](plan.md)（规划与排期）、[api.md](api.md)（接口）、[schema.sql](schema.sql)（DDL）、[celery-tasks.md](celery-tasks.md)（异步任务）、[model-gateway.md](model-gateway.md)（模型网关）、[deploy/docker.md](deploy/docker.md)（部署）。
+> 状态：v1.1.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，其余模块按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
+> 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
 
@@ -28,17 +28,17 @@
 backend/
 ├── app/
 │   ├── main.py                 # FastAPI 入口（当前仅 /healthz；业务路由挂 /api/v1）
-│   ├── core/                   # 配置、DB/RLS 上下文、安全、中间件、事件、存储（规划落地中）
-│   ├── modules/<module>/       # 每个模块：router.py / service.py / models.py / schemas.py
-│   ├── providers/              # ProviderAdapter 协议、注册表、适配器（base/registry/adapters）
+│   ├── core/                   # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
+│   ├── modules/v1/<module>/    # API v1 业务模块：router.py / service.py / models.py / schemas.py
+│   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
-├── tests/{unit,integration,security,architecture,e2e,contract}
-├── alembic/                    # 数据库迁移（规划）
+├── tests/{unit,integration,architecture}   # 另有安全/E2E 测试随 O5/O7 落地
+├── alembic/                    # 数据库迁移（基线 0001 + 0002 invite lookup function）
 ├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
 
-模块清单（`apps/modules/`）：
+模块清单（`app/modules/v1/`）：
 
 | 模块 | 职责 | 关键表 |
 |---|---|---|
@@ -68,7 +68,7 @@ backend/
 - **领域对象层级**：Project → Episode → Scene → Shot（聚合根）→ ShotVersion；资产 `Asset → AssetVersion`（角色/场景/道具/服装/风格）；生成 `GenerationTask → GenerationAttempt`；计费 `CreditHold / CreditLedger`。
 - **一致性快照**：`generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
 - **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
-- 完整 DDL、RLS 策略、seed 见 [schema.sql](schema.sql)。
+- 完整 DDL、RLS 策略、seed 见 [dev 分支 schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)。
 
 ## 4. 异步任务架构
 
@@ -79,7 +79,7 @@ backend/
 - **幂等与重试**：任务入口 `with_tenant` + `claim_task` CAS；`Idempotency-Key` + 请求体 hash（同 key 异 payload → 409）；失败分类 `transient`（重试）/`content`/`moderation_blocked`/`invalid`（不重试）。
 - **状态机**：`transition_shot(shot_id, expect, to, **fields)` CAS 更新；失败回退对应阶段（`failed_stage`/`last_error`）；陈旧结果 `stale=true` 不覆盖 current_version；fallback 仅 transient ≤2 次。
 - **计费**：入队前 `credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。
-- 任务细节、状态机转换表与测试门禁见 [celery-tasks.md](celery-tasks.md)。
+- 任务细节、状态机转换表与测试门禁见 [dev 分支 celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)。
 
 ## 5. 模型网关（多供应商接入）
 
@@ -87,7 +87,7 @@ backend/
 - **路由解析**：服务端在任务创建时解析候选链；参数合并 `model.defaults ← route.params ← 请求参数`（JSON Schema 白名单）+ 能力校验；候选链/合并参数/取定单价写入任务快照；客户端不能指定 provider/model。
 - **ProviderAdapter 协议**：`generate_text / generate_image / generate_tts / submit_video / poll / fetch / cancel / moderate` + `capabilities`；同步类（图/文/TTS）直接返回，异步类（视频）两段式。
 - **安全**：`base_url` 仅 https + 白名单，解析后校验所有 IP 并固定连接 IP（防 DNS rebinding）、禁重定向；API Key 存 env/KMS；prompt 不含密钥、用户文本与指令分离、输出 Schema 校验。
-- 详见 [model-gateway.md](model-gateway.md)。
+- 详见 [dev 分支 model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)。
 
 ![模型网关](assets/zh/model-gateway.svg)
 
@@ -107,11 +107,22 @@ backend/
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
 - **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计仅 INSERT；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
-- 评审记录：[pm-additions.md](pm-additions.md)（r1–r4）、[architecture-review.md](architecture-review.md)、[architecture-review-r2.md](architecture-review-r2.md)、[architecture-readiness.md](architecture-readiness.md)。
+- **v1.1.0 已落地的实现**：
+  - 认证/会话：Argon2id 密码哈希；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项。
+  - 接口防护：统一错误体（不透出内部细节，422 剥离 `input/ctx`）、`X-Request-Id` 白名单透传、安全响应头（nosniff/Referrer-Policy/CSP/生产 HSTS）、请求体大小上限（默认 1 MiB）、`X-API-Version: v1`。
+  - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）。
+  - 租户隔离与审计：RLS + `with_tenant` 事务内 `SET LOCAL ROLE app_rls` + `app.tenant_id`；审计与业务同事务、meta 只放 id/状态/字段名；软删统一 404 作用域。
+  - 缓存/限流韧性：权益与路由缓存 60s + 版本键失效，Redis 异常回退 DB（fail-open）；限流使用 Redis Lua 原子滑动窗口，Redis 不可用时 fail-open 并告警（当前策略，O5 复核）。
+- **尚待补齐（安全专项 O5 / 后续任务）**：
+  - 应用层接口字段级加解密尚未实现；当前依赖 HTTPS 传输（compose/nginx 仅 HTTP，生产必须在边缘做 TLS 终止）。
+  - 全局 API 限流与租户 RPM 配额（`PlanLimits.api_rpm`）尚未接入入口；邀请/管理类接口限流、验证码/人机校验、IP 黑名单未实现。
+  - Redis 缓存击穿/穿透/雪崩防护：尚无热点 key 互斥（singleflight）、布隆过滤器/空值缓存、TTL 抖动或多级缓存；缓存/限流在 Redis 不可用时按 fail-open 处理。
+  - 管理员 2FA、密钥轮换/外部 KMS/Vault、备份加密与恢复演练、依赖/密钥扫描等按计划实施。
+- 评审记录（dev 分支）：[pm-additions.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/pm-additions.md)（r1–r4）、[architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)。
 
 ## 8. 部署与运维
 
-- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
+- **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`clamav`、`api`、`worker-orch`、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080`）；测试 override 把端口映射到 `127.0.0.1`。
 - **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` healthcheck）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
 - **运维**：`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
 - **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 14 页 + 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
@@ -134,12 +145,12 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 工具 | uv / pnpm / pre-commit / Testcontainers | `uv.lock` 等 lock 文件不入库（本地保留） |
 | 影片 | Cinetic Studio（MIT） / Python Skia + numpy/scipy / FFmpeg | 外部技能方案 A，见 §11 与 ADR-0006 |
 
-**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-Api-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
+**API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。业务目录与 API 版本对齐：`backend/app/modules/v1/<module>/`；破坏性变更新增 `backend/app/modules/v2/<module>/` 与 `/api/v2`（可复用 v1 的模型/服务），`app/core/`、`app/providers/`、`app/workers/` 为跨版本共享层。接口契约快照见 [openapi.json](openapi.json)。
 
 ## 11. 发布影片与 motion design
 
 - **方案 A（已交付）**：使用 Cinetic Studio 技能（MIT，Leonxlnx/cinetic）由 agent 编写代码渲染 21.5s 发布片（1920×1080、30fps、原创合成配乐、无第三方素材），源码/分镜/重建说明在 [media/cinetic/](media/cinetic/README.md)；仅用 Python/Skia + FFmpeg 路径，未使用 Remotion kit（Remotion 为单独许可）。
-- **产品化路线**（记录于 [adr/0006-cinetic-motion-design.md](adr/0006-cinetic-motion-design.md)）：
+- **产品化路线**（记录于 [ADR-0006](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0006-cinetic-motion-design.md)）：
   - Phase 2 · 模板化 motion 渲染器：独立 `worker-motion` 沙箱镜像（skia/opencv/uharfbuzz/ffmpeg/CJK 字体），模板化片头/片尾/章节卡/对白金句，接入 `generation_task`/审核/AI 标识/版本/计费；纯 Python/Skia 路径规避 Remotion 许可。
   - Phase 3 · Agent Studio：沙箱内 coding agent 加载 Cinetic Studio 按 brief 生成宣传片/片头包装，产出 MP4 + 可编辑源码；严格无网络/资源限额/输出校验；音乐与 Remotion 许可需法务确认后才商业化。
 
@@ -158,4 +169,4 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 
 ## 13. 决策记录
 
-[ADR-0001 队列与两段式任务](adr/0001-queue-and-two-phase-provider-tasks.md) · [ADR-0002 媒体网关与大对象](adr/0002-media-gateway-and-large-objects.md) · [ADR-0003 数据层：PG18/UUIDv7/价格/约束](adr/0003-postgres-uuidv7-pricing-constraints.md) · [ADR-0004 前端工程](adr/0004-frontend-engineering.md) · [ADR-0005 可观测性与部署](adr/0005-observability-and-deployment.md) · [ADR-0006 Cinetic motion design](adr/0006-cinetic-motion-design.md)
+架构决策记录位于 dev 分支：\n\n- [ADR-0001 队列与两段式任务](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0001-queue-and-two-phase-provider-tasks.md)\n- [ADR-0002 媒体网关与大对象](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0002-media-gateway-and-large-objects.md)\n- [ADR-0003 数据层：PG18/UUIDv7/价格/约束](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0003-postgres-uuidv7-pricing-constraints.md)\n- [ADR-0004 前端工程](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0004-frontend-engineering.md)\n- [ADR-0005 可观测性与部署](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0005-observability-and-deployment.md)\n- [ADR-0006 Cinetic motion design](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0006-cinetic-motion-design.md)

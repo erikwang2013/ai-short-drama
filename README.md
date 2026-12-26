@@ -6,7 +6,7 @@
 
 **一套生产内核 + 三种工作台皮肤**：把故事/剧本结构化为分镜，绑定角色、场景、道具、服装等资产，通过异步流水线生成关键帧、视频、配音、字幕并合成导出；同时支持人工审核、版本管理、批量重跑、成本治理与多租户协作。
 
-[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [静态站点源码](site/index.html) · [开源协议 Apache-2.0](LICENSE)
+[艾瑞可 erik](https://erik.xyz) · [官网 / 文档站](https://package.erik.xyz/ai-short-drama/) · [GitHub 仓库](https://github.com/erikwang2013/ai-short-drama) · [Docker 部署](docs/deploy/docker.md) · [开源协议 Apache-2.0](LICENSE) · [开发分支 dev](https://github.com/erikwang2013/ai-short-drama/tree/dev)
 
 ## 项目简介
 
@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.0.14**：完成规划基线（4 轮 PM 评审、2 轮架构评审、模型网关、范围冻结、67 项开发任务拆解）、说明/架构/功能文档、静态官网、发布影片、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付）。
+当前版本 **v1.1.0**：在文档、Docker 部署与发布影片基线之上，交付后端生产内核第一阶段——PostgreSQL 18 基线迁移与 RLS、认证/租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关（适配器/凭据加密/路由/调用与直接扣费/模型目录与 seed）、项目/剧集/剧本结构化与确认、分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成与整集 fan-out/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -71,7 +71,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
-更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md)、[docs/plan.md](docs/plan.md)、[docs/model-gateway.md](docs/model-gateway.md) 与 [docs/adr/](docs/adr/)。
+更多设计见 [docs/README.md](docs/README.md)（文档导航）、[docs/architecture.md](docs/architecture.md)、[docs/features.md](docs/features.md) 与 [docs/deploy/docker.md](docs/deploy/docker.md)；开发规划与设计文档（总体规划、DDL、API、模型网关、架构评审、ADR、任务计划）见 [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs)。
 
 ## 项目结构
 
@@ -81,35 +81,28 @@ ai-short-drama/
 ├── assets/pet/                  # 项目宠物「小剧灵」独立资源（7 种形态 SVG）
 ├── backend/                     # Python 3.12 + FastAPI 后端（模块化单体）
 │   ├── app/
-│   │   ├── main.py              # FastAPI 入口（/healthz）
-│   │   ├── core/                # 配置、DB/RLS 上下文、安全、中间件（按计划逐步落地）
-│   │   ├── modules/             # auth/tenant/project/script/storyboard/asset/...（规划）
-│   │   ├── providers/           # ProviderAdapter 注册表与适配器（规划）
-│   │   └── workers/             # Celery app 与任务（规划）
-│   ├── tests/                   # unit / architecture / integration / security / e2e
-│   ├── alembic/                 # 数据库迁移（规划）
+│   │   ├── main.py              # FastAPI 入口（/healthz + /api/v1 业务路由）
+│   │   ├── core/                # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
+│   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/moderation/generation/...
+│   │   ├── providers/           # ProviderAdapter 协议/注册表/SSRF 安全 HTTP 客户端/Mock 与真实适配器占位
+│   │   └── workers/             # Celery app（JSON-only、acks_late、队列路由）与任务
+│   ├── tests/                   # unit / integration / architecture
+│   ├── alembic/                 # 数据库迁移（基线 0001 + 0002 invite lookup function）
+│   ├── scripts/                 # seed_models.py / export_openapi.py / importlinter_contracts.py
 │   ├── pyproject.toml           # 依赖声明（uv.lock 本地生成、不提交）
-│   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体）
+│   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体 + libmagic）
 ├── deploy/
 │   ├── compose/                 # docker-compose.yml + test override + .env.example
-│   ├── nginx/                   # 媒体网关 secure_link 配置（规划）
-│   ├── site/                    # 静态官网镜像（nginx 子路径托管）
+│   ├── nginx/                   # 媒体网关 secure_link 配置
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
-│   ├── plan.md                  # 总体规划与 10 周排期
-│   ├── schema.sql               # 36 张核心表 DDL + RLS + 分区 + seed
-│   ├── api.md                   # /api/v1 接口清单与版本策略
-│   ├── celery-tasks.md          # 队列 / 任务 / 状态机 / 幂等重试
-│   ├── model-gateway.md         # 多模型接入与配置
-│   ├── mode-config.md           # 三种模式配置表
-│   ├── architecture-*.md        # 架构评审记录
-│   ├── pm-additions*.md         # PM 评审补充（P0 已合入）
-│   ├── scope-freeze.md          # 范围冻结
+│   ├── README.md                # 文档导航
+│   ├── features.md              # 功能文档
+│   ├── architecture.md          # 架构与技术文档
 │   ├── deploy/docker.md         # Docker 部署与使用说明
-│   ├── adr/                     # 架构决策记录 ADR-0001..0005
-│   ├── assets/                  # 架构/流水线等示意图
-│   └── superpowers/plans/       # 67 项开发任务（总纲 + 8 份子计划）
-├── site/                        # 静态官网（中英文独立页面与图片、three.js、搜索、404）
+│   ├── openapi.json             # OpenAPI 快照（scripts/export_openapi.py 生成）
+│   ├── media/cinetic/           # 发布影片源码、分镜与成片
+│   └── assets/                  # 架构/流水线等示意图
 └── docker-compose 见 deploy/compose/
 ```
 
@@ -133,7 +126,7 @@ cd ai-short-drama
 cp deploy/compose/.env.example deploy/compose/.env
 $EDITOR deploy/compose/.env
 
-# 3. 构建并启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + API + Worker + Beat + nginx）
+# 3. 构建并启动整套栈（PostgreSQL 18 + PgBouncer + RabbitMQ + Redis + MinIO + ClamAV + API + Worker(s) + Beat + nginx）
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 
 # 4. 查看状态与健康检查
@@ -148,7 +141,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 也可使用封装脚本：`deploy/scripts/deploy.sh up|ps|logs|down|build|site`。
 
-业务模块落地后（W1–W10 任务），初始化命令（规划）：
+首次部署初始化数据库与默认模型目录（W1–W2 已落地）：
 
 ```bash
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env run --rm api uv run alembic upgrade head
@@ -158,7 +151,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 ### 本地开发
 
 ```bash
-cd backend && uv sync && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
 cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ```
 
@@ -167,18 +160,9 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 - 对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
 - 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 不入库（本地保留），镜像构建时按 `pyproject.toml` 解析依赖。
 
-### 静态官网部署
-
-静态官网可单独容器化部署（子路径 `/ai-short-drama/`）：
-
-```bash
-docker build -f deploy/site/Dockerfile -t ai-short-drama-site .
-docker run -d -p 8080:80 ai-short-drama-site
-```
-
 完整部署说明、环境变量表、备份恢复与故障排查见 [docs/deploy/docker.md](docs/deploy/docker.md)。
 
-## 使用说明（规划流程）
+## 使用说明（生产流程）
 
 1. **建项目 / 导剧本**：创建项目与剧集，导入剧本原文。
 2. **结构化确认**：异步 LLM 提取场景、角色、动作、对白 → 人工确认生成场景。
@@ -188,7 +172,7 @@ docker run -d -p 8080:80 ai-short-drama-site
 6. **连续性 / 审片**：规则校验 → 审片队列（通过 / 驳回 / 需修改）→ 版本对比与恢复。
 7. **合成导出**：FFmpeg 分阶段合成（9:16 默认、字幕、响度归一、AI 显式水印 + 隐式元数据）→ 下载成片。
 
-接口遵循 `/api/v1`（版本策略见 [docs/api.md](docs/api.md)）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
+接口遵循 `/api/v1`（`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
 
 ## 文档索引
 
@@ -197,37 +181,27 @@ docker run -d -p 8080:80 ai-short-drama-site
 | [docs/README.md](docs/README.md) | 文档导航：阅读顺序、文档地图、当前交付状态、分支/版本约定 |
 | [docs/features.md](docs/features.md) | 功能文档：功能地图、三种模式、RBAC、生产流程、状态机、一致性、计费、审核合规、验收指标 |
 | [docs/architecture.md](docs/architecture.md) | 架构与技术文档：系统架构、模块、数据、异步任务、模型网关、媒体链路、安全、部署、技术选型、扩容阈值 |
-| [docs/plan.md](docs/plan.md) | 总体规划、模块边界、关键实现取舍、10 周排期、验收指标、路线图 |
-| [docs/schema.sql](docs/schema.sql) | PostgreSQL 18 核心表 DDL（36 表 + audit_log 月分区 + 28 条 RLS）+ seed |
-| [docs/api.md](docs/api.md) | `/api/v1` 接口清单、版本策略、状态码与 SSE 事件 |
-| [docs/celery-tasks.md](docs/celery-tasks.md) | 队列划分、任务清单、镜头状态机、模型路由 fallback、测试门禁 |
-| [docs/model-gateway.md](docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
-| [docs/mode-config.md](docs/mode-config.md) | 三种模式能力矩阵与配置示例 |
-| [docs/architecture-review.md](docs/architecture-review.md) / [docs/architecture-review-r2.md](docs/architecture-review-r2.md) | 两轮架构评审记录 |
-| [docs/architecture-readiness.md](docs/architecture-readiness.md) | 架构就绪清单（PoC、扩容阈值、CI 护栏） |
-| [docs/pm-additions.md](docs/pm-additions.md) 等 r2–r4 | PM 评审补充（安全、合规、收尾加固） |
-| [docs/scope-freeze.md](docs/scope-freeze.md) | 范围冻结与变更控制 |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
 | [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
-| [docs/adr/](docs/adr/) | 架构决策记录（队列、媒体网关、数据层、前端工程、可观测性、Cinetic motion design） |
-| [docs/superpowers/plans/](docs/superpowers/plans/) | 67 项可执行开发任务（总纲 + 8 份子计划，W1–W10） |
-| [site/](site/) | 静态官网源码（中英文、响应式、three.js、搜索、404；部署于 https://package.erik.xyz/ai-short-drama） |
-
-## 开发任务与路线
-
-- **Phase 1（MVP，W1–W10）**：最小生产闭环 + 审核门禁 + AI 标识 + 授权留痕 + credit 账本/预扣 + 三级预算 + 安全基线；P0 工作室专业台。任务拆解见 [docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md](docs/superpowers/plans/2026-12-25-ai-short-drama-mvp.md)。
-- **Phase 2**：多候选抽卡、外部审片链接、对口型 Lip-sync、音乐/音效库、帧级批注、租户 BYOK/自定义路由 UI、支付/订阅等。
-- **Phase 3**：SSO/SCIM、多级审批、开放 API/Webhook、私有化部署包、SLA 等企业能力。
+| [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布
 
-- 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.0`、`v1.0.1`），不加后缀或其它文字。
-- **v1.0.0（2026-12-25）**：规划基线（PM 四轮 + 架构两轮评审、模型网关、范围冻结、67 项任务计划）、静态官网（中英文/响应式/three.js/搜索/404）、Docker 部署（后端镜像 + compose + 静态站镜像 + 文档）、项目宠物「小剧灵」及本 README。
-- 后续变更见 [docs/superpowers/plans/](docs/superpowers/plans/) 实施记录与版本日志。
+- 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
+- **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。
+- **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
+- **v1.0.12（2026-12-25）**：README 增加详细的安装与使用说明（中英文）。
+- **v1.0.5（2026-12-25）**：增加独立英文版 README（`README.en.md`）与中英文互链。
+- **v1.0.4（2026-12-25）**：README 项目宠物改为横向排列（64px 小尺寸资源）。
+- **v1.0.3（2026-12-25）**：主分支清理开发任务与规划文档（移至 `dev` 分支），README 与站点副本同步。
+- **v1.0.2（2026-12-25）**：增加 Apache-2.0 开源协议（LICENSE、README、官网许可信息）。
+- **v1.0.1（2026-12-25）**：README 项目宠物多形态移至文末。
+- **v1.0.0（2026-12-25）**：初始版本（产品方案、静态官网、Docker 部署、项目宠物、README、后端脚手架）。
 
 ## 项目宠物：小剧灵（Drama Sprite）
 
-「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网 `site/` 使用同一套）。
+「小剧灵」是一只戴着场记板、自带胶片与星光的片场小精灵，是项目的品牌形象。本仓库单独保存一套宠物资源于 `assets/pet/`（官网使用同一套）。
 
 ![小剧灵·挥手](assets/pet/readme/pet-wave.svg) ![小剧灵·待机](assets/pet/readme/pet-idle.svg) ![小剧灵·思考](assets/pet/readme/pet-think.svg) ![小剧灵·写码](assets/pet/readme/pet-code.svg) ![小剧灵·奔跑](assets/pet/readme/pet-run.svg) ![小剧灵·庆祝](assets/pet/readme/pet-celebrate.svg) ![小剧灵·睡觉](assets/pet/readme/pet-sleep.svg)
 
