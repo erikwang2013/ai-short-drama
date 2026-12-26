@@ -1,5 +1,7 @@
 """Adapter registry mapping provider adapter keys to implementation classes."""
 
+from typing import Any
+
 from app.core.errors import AppError
 from app.providers.adapters.mock import (
     MockImageAdapter,
@@ -8,7 +10,8 @@ from app.providers.adapters.mock import (
     MockTtsAdapter,
     MockVideoAdapter,
 )
-from app.providers.base import ProviderAdapter
+from app.providers.base import ProviderAdapter, ProviderRuntime
+from app.providers.http import SafeHttpClient
 
 # The *_default / openai_compatible entries point at mocks until M6 adds real adapters.
 ADAPTERS: dict[str, type[ProviderAdapter]] = {
@@ -29,3 +32,39 @@ def get_adapter_class(key: str) -> type[ProviderAdapter]:
     if adapter_cls is None:
         raise AppError("INVALID_ADAPTER", f"Unknown provider adapter: {key}", 422)
     return adapter_cls
+
+
+def build_runtime(
+    *,
+    provider_code: str,
+    adapter: str,
+    base_url: str | None,
+    config: dict[str, Any],
+    model_key: str,
+    secret: str | None,
+) -> ProviderRuntime:
+    """Assemble a SafeHttpClient-backed runtime for one adapter invocation.
+
+    The caller owns the returned client and must close ``runtime.http``.
+    """
+    timeout_s = config.get("timeout_s", 30.0)
+    if (
+        isinstance(timeout_s, bool)
+        or not isinstance(timeout_s, (int, float))
+        or timeout_s <= 0
+    ):
+        timeout_s = 30.0
+    return ProviderRuntime(
+        provider_code=provider_code,
+        adapter=adapter,
+        base_url=base_url,
+        config=dict(config),
+        model_key=model_key,
+        secret=secret,
+        http=SafeHttpClient(timeout_s=float(timeout_s)),
+    )
+
+
+def build_adapter(runtime: ProviderRuntime) -> ProviderAdapter:
+    """Instantiate the registered adapter class for a prepared runtime."""
+    return get_adapter_class(runtime.adapter)(runtime)
