@@ -8,17 +8,14 @@ import uuid
 from fastapi import APIRouter, Depends
 from fastapi.responses import RedirectResponse
 
-from app.core.audit import audit
-from app.core.db import with_tenant
 from app.core.errors import AppError
 from app.core.permissions import (
     TenantContext,
     get_tenant_context,
     get_tenant_id,
 )
-from app.core.storage import get_storage
 from app.modules.v1.project.episode_router import require_episode_permission
-from app.modules.v1.render import export_service, presets
+from app.modules.v1.render import presets
 from app.modules.v1.render.export_schemas import (
     ExportCreate,
     PlatformCategory,
@@ -54,6 +51,8 @@ def create_export(
     payload: ExportCreate,
     ctx: TenantContext = Depends(require_episode_permission("project:write")),
 ) -> RenderJobOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.render import export_service
     from app.workers.celery_app import celery_app
 
     with with_tenant(ctx.tenant_id) as session:
@@ -78,6 +77,9 @@ def list_export_jobs(
     id: uuid.UUID,
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ) -> list[RenderJobOut]:
+    from app.core.db import with_tenant
+    from app.modules.v1.render import export_service
+
     with with_tenant(tenant_id) as session:
         jobs = export_service.list_export_jobs(session, tenant_id, id)
         return [RenderJobOut.model_validate(job) for job in jobs]
@@ -88,6 +90,9 @@ def get_render_job(
     id: uuid.UUID,
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ) -> RenderJobOut:
+    from app.core.db import with_tenant
+    from app.modules.v1.render import export_service
+
     with with_tenant(tenant_id) as session:
         job = export_service.get_export_job(session, tenant_id, id)
         return RenderJobOut.model_validate(job)
@@ -98,6 +103,11 @@ def download_render_job(
     id: uuid.UUID,
     ctx: TenantContext = Depends(get_tenant_context),
 ) -> RedirectResponse:
+    from app.core.audit import audit
+    from app.core.db import with_tenant
+    from app.core.storage import get_storage
+    from app.modules.v1.render import export_service
+
     with with_tenant(ctx.tenant_id) as session:
         job = export_service.get_export_job(session, ctx.tenant_id, id)
         if job.status != "succeeded" or not job.output_url:
