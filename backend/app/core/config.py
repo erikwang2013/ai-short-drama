@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     APP_BASE_URL: str = "http://localhost:5173"
     # Comma-separated emails granted platform admin (/admin/*); empty = nobody.
     PLATFORM_ADMIN_EMAILS: str = ""
+    # Base64-encoded 32-byte AES-256 key for credential secret_cipher; empty = KMS unavailable.
+    CREDENTIAL_ENC_KEY: str = ""
 
 
 @lru_cache

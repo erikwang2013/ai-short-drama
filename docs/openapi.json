@@ -28,6 +28,75 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "CredentialCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "extra": {
+            "additionalProperties": true,
+            "title": "Extra",
+            "type": "object"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "secret": {
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider_id",
+          "name",
+          "secret"
+        ],
+        "title": "CredentialCreate",
+        "type": "object"
+      },
+      "CredentialMasked": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last4": {
+            "title": "Last4",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "provider_id": {
+            "format": "uuid",
+            "title": "Provider Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "provider_id",
+          "last4"
+        ],
+        "title": "CredentialMasked",
+        "type": "object"
+      },
       "EmailChangeConfirmRequest": {
         "properties": {
           "token": {
@@ -1577,6 +1646,106 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/credentials": {
+      "get": {
+        "operationId": "list_platform_credentials_api_v1_admin_credentials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CredentialMasked"
+                  },
+                  "title": "Response List Platform Credentials Api V1 Admin Credentials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Platform Credentials",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "operationId": "create_platform_credential_api_v1_admin_credentials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialMasked"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Platform Credential",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/credentials/{credential_id}": {
+      "delete": {
+        "operationId": "revoke_platform_credential_api_v1_admin_credentials__credential_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "credential_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Credential Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Platform Credential",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/model-prices": {
       "get": {
         "operationId": "list_model_prices_api_v1_admin_model_prices_get",
@@ -2907,6 +3076,106 @@
           }
         },
         "summary": "Update Member Role",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/v1/tenants/current/provider-credentials": {
+      "get": {
+        "operationId": "list_provider_credentials_api_v1_tenants_current_provider_credentials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CredentialMasked"
+                  },
+                  "title": "Response List Provider Credentials Api V1 Tenants Current Provider Credentials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Provider Credentials",
+        "tags": [
+          "tenant"
+        ]
+      },
+      "post": {
+        "operationId": "create_provider_credential_api_v1_tenants_current_provider_credentials_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialMasked"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Provider Credential",
+        "tags": [
+          "tenant"
+        ]
+      }
+    },
+    "/api/v1/tenants/current/provider-credentials/{credential_id}": {
+      "delete": {
+        "operationId": "revoke_provider_credential_api_v1_tenants_current_provider_credentials__credential_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "credential_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Credential Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revoke Provider Credential",
         "tags": [
           "tenant"
         ]

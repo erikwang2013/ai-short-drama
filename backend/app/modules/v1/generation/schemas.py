@@ -238,3 +238,28 @@ class ModelPriceOut(BaseModel):
     currency: str
     effective_from: datetime
     created_at: datetime
+
+
+Secret = Annotated[str, StringConstraints(min_length=1, max_length=8192)]
+
+
+class CredentialCreate(_Request):
+    provider_id: uuid.UUID
+    name: Name
+    secret: Secret
+    extra: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("secret")
+    @classmethod
+    def _non_blank_secret(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("secret must not be blank")
+        return value
+
+
+class CredentialMasked(BaseModel):
+    id: uuid.UUID
+    name: str
+    status: str
+    provider_id: uuid.UUID
+    last4: str

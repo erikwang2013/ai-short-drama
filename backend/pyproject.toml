@@ -19,6 +19,7 @@ dependencies = [
     "argon2-cffi",
     "pyjwt",
     "jsonschema>=4",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

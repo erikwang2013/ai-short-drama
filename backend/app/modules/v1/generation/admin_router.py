@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.core.deps import UserClaims
 from app.core.permissions import require_platform_admin
@@ -126,3 +126,42 @@ def update_model_price(
     from app.modules.v1.generation import service
 
     return service.update_model_price(claims.tenant_id, claims.user_id, price_id, payload)
+
+
+@router.get("/credentials", response_model=list[schemas.CredentialMasked])
+def list_platform_credentials(
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.CredentialMasked]:
+    from app.modules.v1.generation import credential_service
+
+    return [
+        schemas.CredentialMasked.model_validate(item)
+        for item in credential_service.list_platform_credentials()
+    ]
+
+
+@router.post("/credentials", response_model=schemas.CredentialMasked, status_code=201)
+def create_platform_credential(
+    payload: schemas.CredentialCreate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.CredentialMasked:
+    from app.modules.v1.generation import credential_service
+
+    return schemas.CredentialMasked.model_validate(
+        credential_service.create_platform_credential(
+            claims.tenant_id, claims.user_id, payload
+        )
+    )
+
+
+@router.delete("/credentials/{credential_id}", status_code=204)
+def revoke_platform_credential(
+    credential_id: uuid.UUID,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> Response:
+    from app.modules.v1.generation import credential_service
+
+    credential_service.revoke_platform_credential(
+        claims.tenant_id, claims.user_id, credential_id
+    )
+    return Response(status_code=204)
