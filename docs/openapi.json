@@ -44,6 +44,49 @@
         "title": "BatchUpdateRequest",
         "type": "object"
       },
+      "BillingSummaryOut": {
+        "properties": {
+          "active_holds": {
+            "title": "Active Holds",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "string"
+          },
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "daily_consumed": {
+            "title": "Daily Consumed",
+            "type": "string"
+          },
+          "daily_credit_cap": {
+            "title": "Daily Credit Cap",
+            "type": "integer"
+          },
+          "held": {
+            "title": "Held",
+            "type": "string"
+          },
+          "ledger_entries": {
+            "title": "Ledger Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balance",
+          "held",
+          "available",
+          "daily_consumed",
+          "daily_credit_cap",
+          "active_holds",
+          "ledger_entries"
+        ],
+        "title": "BillingSummaryOut",
+        "type": "object"
+      },
       "Blocker": {
         "properties": {
           "code": {
@@ -99,6 +142,41 @@
           "new_password"
         ],
         "title": "ChangePasswordRequest",
+        "type": "object"
+      },
+      "CostItemOut": {
+        "properties": {
+          "credits": {
+            "title": "Credits",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "margin": {
+            "title": "Margin",
+            "type": "string"
+          },
+          "provider_cost": {
+            "title": "Provider Cost",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "credits",
+          "provider_cost",
+          "margin"
+        ],
+        "title": "CostItemOut",
         "type": "object"
       },
       "CredentialCreate": {
@@ -627,6 +705,86 @@
         "title": "EpisodeUpdateRequest",
         "type": "object"
       },
+      "EstimateOut": {
+        "properties": {
+          "available_credits": {
+            "title": "Available Credits",
+            "type": "string"
+          },
+          "credit_rate": {
+            "title": "Credit Rate",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "estimated_credits": {
+            "title": "Estimated Credits",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "model_key": {
+            "title": "Model Key",
+            "type": "string"
+          },
+          "provider_code": {
+            "title": "Provider Code",
+            "type": "string"
+          },
+          "provider_model_id": {
+            "format": "uuid",
+            "title": "Provider Model Id",
+            "type": "string"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "route_kind": {
+            "title": "Route Kind",
+            "type": "string"
+          },
+          "shot_id": {
+            "format": "uuid",
+            "title": "Shot Id",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "unit_price": {
+            "title": "Unit Price",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shot_id",
+          "kind",
+          "route_kind",
+          "purpose",
+          "provider_model_id",
+          "provider_code",
+          "model_key",
+          "unit",
+          "units",
+          "unit_price",
+          "credit_rate",
+          "currency",
+          "estimated_credits",
+          "available_credits"
+        ],
+        "title": "EstimateOut",
+        "type": "object"
+      },
       "FlowSettings": {
         "additionalProperties": false,
         "properties": {
@@ -701,6 +859,132 @@
           "role"
         ],
         "title": "InviteAcceptOut",
+        "type": "object"
+      },
+      "LedgerItemOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "balance_after": {
+            "title": "Balance After",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "episode_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "shot_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shot Id"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "balance_after",
+          "note",
+          "task_id",
+          "project_id",
+          "episode_id",
+          "shot_id",
+          "created_at"
+        ],
+        "title": "LedgerItemOut",
+        "type": "object"
+      },
+      "LedgerListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "LedgerListOut",
         "type": "object"
       },
       "LoginRequest": {
@@ -1784,6 +2068,33 @@
           "available_credits"
         ],
         "title": "PreflightResult",
+        "type": "object"
+      },
+      "ProjectCostsOut": {
+        "properties": {
+          "group_by": {
+            "title": "Group By",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CostItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "group_by",
+          "items"
+        ],
+        "title": "ProjectCostsOut",
         "type": "object"
       },
       "ProjectCreateRequest": {
@@ -4318,6 +4629,64 @@
         "title": "UploadPresignRequest",
         "type": "object"
       },
+      "UsageItemOut": {
+        "properties": {
+          "limit_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Value"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric",
+          "period_start",
+          "used",
+          "limit_value"
+        ],
+        "title": "UsageItemOut",
+        "type": "object"
+      },
+      "UsageOut": {
+        "properties": {
+          "limits": {
+            "additionalProperties": true,
+            "title": "Limits",
+            "type": "object"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageItemOut"
+            },
+            "title": "Usage",
+            "type": "array"
+          }
+        },
+        "required": [
+          "limits",
+          "usage"
+        ],
+        "title": "UsageOut",
+        "type": "object"
+      },
       "UserOut": {
         "properties": {
           "avatar_url": {
@@ -4423,7 +4792,7 @@
   },
   "info": {
     "title": "AI Short Drama API",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5618,6 +5987,88 @@
         ]
       }
     },
+    "/api/v1/billing/ledger": {
+      "get": {
+        "operationId": "list_billing_ledger_api_v1_billing_ledger_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Billing Ledger",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/api/v1/billing/summary": {
+      "get": {
+        "operationId": "get_billing_summary_api_v1_billing_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Billing Summary",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/v1/episodes/{id}": {
       "delete": {
         "operationId": "delete_episode_api_v1_episodes__id__delete",
@@ -6045,6 +6496,7 @@
             }
           },
           {
+            "description": "Optional idempotency key for safe retries; same key and payload returns the original task, same key with a different payload returns 409 IDEMPOTENCY_CONFLICT.",
             "in": "header",
             "name": "Idempotency-Key",
             "required": false,
@@ -6058,6 +6510,7 @@
                   "type": "null"
                 }
               ],
+              "description": "Optional idempotency key for safe retries; same key and payload returns the original task, same key with a different payload returns 409 IDEMPOTENCY_CONFLICT.",
               "title": "Idempotency-Key"
             }
           }
@@ -6071,7 +6524,10 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Structuring task accepted; replaying the same Idempotency-Key with the same payload returns the original task_id."
+          },
+          "409": {
+            "description": "STATE_CONFLICT when the script is not ready, NO_ROUTE when no LLM route exists, or IDEMPOTENCY_CONFLICT when the key is reused with a different payload."
           },
           "422": {
             "content": {
@@ -6084,7 +6540,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Structure Script",
+        "summary": "Request async script structuring",
         "tags": [
           "script"
         ]
@@ -6241,7 +6697,7 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Per-scene storyboard tasks created; scenes with existing shots or an active task are skipped"
           },
           "422": {
             "content": {
@@ -6674,6 +7130,64 @@
         ]
       }
     },
+    "/api/v1/pricing/estimate": {
+      "get": {
+        "operationId": "estimate_price_api_v1_pricing_estimate_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "shot_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Shot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "keyframe",
+                "video",
+                "tts",
+                "llm"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Estimate Price",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "operationId": "list_projects_api_v1_projects_get",
@@ -6935,6 +7449,64 @@
         "summary": "Update Project",
         "tags": [
           "project"
+        ]
+      }
+    },
+    "/api/v1/projects/{id}/costs": {
+      "get": {
+        "operationId": "get_project_costs_api_v1_projects__id__costs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_by",
+            "required": false,
+            "schema": {
+              "default": "episode",
+              "enum": [
+                "episode",
+                "shot",
+                "day"
+              ],
+              "title": "Group By",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCostsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Project Costs",
+        "tags": [
+          "billing"
         ]
       }
     },
@@ -7610,7 +8182,17 @@
                 }
               }
             },
-            "description": "Successful Response"
+            "description": "Generation skipped because the scene already has shots"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryboardGenerateOut"
+                }
+              }
+            },
+            "description": "Storyboard generation task accepted"
           },
           "422": {
             "content": {
@@ -8487,6 +9069,29 @@
               ],
               "title": "Project Id"
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -8645,6 +9250,27 @@
         "summary": "Complete Upload",
         "tags": [
           "uploads"
+        ]
+      }
+    },
+    "/api/v1/usage": {
+      "get": {
+        "operationId": "get_usage_api_v1_usage_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Usage",
+        "tags": [
+          "billing"
         ]
       }
     },

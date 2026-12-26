@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-26，v1.2.0）：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图已交付；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余业务模块（A3–A8、G1–G10、R1–R7、O1–O7、FE1–FE10）继续按 67 项任务计划实施。
+> 当前状态（2026-12-26，v1.2.1）：在后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 安全加固/缓存防护、MinIO/oss 双对象存储、国内外主流大模型适配与管理端配置、SVG 架构/功能/请求周期/生命周期图基础上，v1.2.1 修复全部已识别 P1 缺陷，所有数据库表统一 `erik_` 前缀（迁移 `0004_prefix_erik`），并交付 G1 计费核心（预扣/结算/释放、三级预算、每日上限、80%/100% 告警、单位估费、成本/用量端点）；静态官网（dev 分支）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可、Cinetic 发布影片已交付；其余业务模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）继续按 67 项任务计划实施。
 
 ## 怎么读
 
@@ -34,7 +34,7 @@
 | 静态官网（dev） | [site/README.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/site/README.md) | 中英文官网（14 页、独立语言图片、three.js、搜索、灯箱、404、SEO），仅 dev 分支 |
 | 图片素材 | [assets/](assets/)、[../assets/pet/](../assets/pet/) | 中英文章节图：架构设计、功能设计、请求周期、生命周期、流水线、模型网关；项目宠物「小剧灵」7 形态 |
 
-## 当前交付状态（2026-12-26，v1.2.0）
+## 当前交付状态（2026-12-26，v1.2.1）
 
 | 交付项 | 状态 |
 |---|---|
@@ -46,9 +46,12 @@
 | **v1.2.0 安全加固与缓存防护**（全局 API 限流 IP + 租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、TTL 抖动/singleflight/负缓存、审计/XFF/request_id 修复） | ✅ 已交付 |
 | **v1.2.0 存储与模型接入**（MinIO / erikwang2013/oss 双后端、`S3_PRESIGN_MODE=post|put`、nginx :8090 S3 上传代理、`scripts/init_storage.py`；Anthropic Claude / Google Gemini 适配器 + 国内外主流大模型 Provider 预设；管理端配置接口地址与加密密钥并探测连通性） | ✅ 已交付 |
 | **v1.2.0 图示与目录**（架构设计/功能设计/请求周期/生命周期中英 SVG；README 项目功能与项目目录更新） | ✅ 已交付 |
-| 资产与上传 A3–A8（媒体网关落地、资产/版本/授权/绑定/派生/搜索）+ 生成流水线 G1–G10 + 审片/渲染 R1–R7 + 运营/安全 O1–O7 + 前端 FE1–FE10 | ⏳ 按 67 项任务计划继续实施 |
+| **v1.2.1 P1 缺陷修复**（认证/租户/项目/剧本/分镜/上传/模型网关正确性与安全加固：refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、ConsoleMailer 脱敏、settings 字段合并、邀请清理与失败补偿、项目软删级联/回收站分页、结构化幂等/失败清理/审核记录独立事务、锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match`、上传配额复核与拒绝回收/入队补偿/类型纠正扩展名、NO_PRICE 跳过/参数校验/unit 估费/`structured_output`/白名单/探测/消费幂等/attempt CAS/目录 N+1、审计授权收口、生产密钥与 ClamAV 校验） | ✅ 已交付 |
+| **v1.2.1 数据库表前缀**（迁移 `0004_prefix_erik`：36 张逻辑表 + 2 个审计分区统一 `erik_` 前缀；ORM、原生 SQL、测试与文档同步；`lookup_invite_by_hash` 更新） | ✅ 已交付 |
+| **v1.2.1 计费核心 G1**（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费；`/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage`） | ✅ 已交付 |
+| 资产与上传 A3–A8（媒体网关落地、资产/版本/授权/绑定/派生/搜索）+ 生成流水线 G2–G10 + 审片/渲染 R1–R7 + 运营/安全 O1–O7 + 前端 FE1–FE10（G1 已交付） | ⏳ 按 67 项任务计划继续实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
-| 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.2.0） |
+| 静态官网（中英文 14 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.2.1） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
 | 发布影片（Cinetic Studio 方案 A：21.5s 1080p30 原创合成配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 | OpenAPI 快照与文档同步（`docs/openapi.json`、架构/功能/部署文档、README 中英文） | ✅ 已交付 |

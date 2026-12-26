@@ -2,6 +2,7 @@
 
 > 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`22526fd`，v1.2.0 已发布 tag；初稿基于 `feat/v1.2` `28b10dc`）
 > 编制日期：2026-12-26 ｜ 性质：只读分析产出（未改动仓库代码、文档与 git 状态）
+> 更新（2026-12-26，v1.2.1）：P1 缺陷修复、`erik_` 表前缀迁移与 G1 计费核心已完成；Next Actions #1 仅剩 `.env.example` 补键；后续实施从 G2 开始。
 > 依据：README / docs（features、architecture、deploy/docker、openapi.json）、`.superpowers/sdd/` 计划与 progress 台账、dev 分支 `plan.md`/`scope-freeze.md`/`mode-config.md`/`api.md`/`celery-tasks.md`/`model-gateway.md`、v1.2 三份交付报告、当前工作树代码核验。
 > 阅读顺序：§1 目标 → §2 基线 → §3 任务（工程量主表）→ §4 排期 → §5 分工 → §6 门禁 → §7 立即开工。
 
@@ -49,7 +50,7 @@
 2. **目录与模块**：业务模块位于 `backend/app/modules/v1/<module>/`；`models` 对模块外私有；`providers` 不得 import `app.modules`；模块不得直接 import boto3/botocore（走 `core/storage.py`）。
 3. **多租户/RLS**：业务查询一律 `with_tenant`；跨租户资源返回 404；软删资源按 ID 访问返回 404（`/trash`、`restore` 例外）；audit 只追加。
 4. **合规门禁**：输入/输出内容审核（blocked → `failed moderation_blocked` + 人工复核，不自动重跑）；真人肖像/声音/版权授权校验；成片强制 AI 显式水印（可配文本）+ 隐式元数据（不可关）；独立产物写隐式元数据。
-5. **计费**：生成类任务先 `credit_hold` 预扣（available = balance − held − 预算占用），成功 settle、失败/取消/审核拦截/缓存命中 release；LLM 文本仍 `consume_direct`；所有路径记录 provider 实际成本。
+5. **计费**：生成类任务先 `erik_credit_hold` 预扣（available = balance − held − 预算占用），成功 settle、失败/取消/审核拦截/缓存命中 release；LLM 文本仍 `consume_direct`；所有路径记录 provider 实际成本。
 6. **错误契约**：`{code, message, request_id, details?}`；分页 `{items, next_cursor}`；`Idempotency-Key` 同 key 异 payload → 409 `IDEMPOTENCY_CONFLICT`；422 不泄漏输入。
 7. **工程约束**：单文件 <500 行；单写者单 worktree；不提交密钥/`.env`；新迁移必须匹配单一 alembic head 并 `GRANT` 给 `app_rls`；新增/变更端点必须重新生成 `docs/openapi.json`。
 8. **测试/CI 门禁**：`ruff`、`mypy app`、`lint-imports`、`pytest tests/unit`、`tests/integration`（compose 测试栈）、`tests/architecture`（import 边界、RLS 覆盖、OpenAPI 确定性、compose、CI workflow）全绿；新增安全相关任务同步更新 `tests/security`。
@@ -60,7 +61,7 @@
 
 | 迭代 | 日期 | 主题 | Exit Criteria（摘要） |
 |---|---|---|---|
-| Iter 1 | 2026-12-28 – 2027-01-08 | 资产库闭环 + 计费/任务底座 + 前端地基 | A3–A8 集成测试全绿；`credit_hold` 并发/差额/告警测试通过；任务 API/取消/幂等可用；FE 可登录+会话恢复+SSE 连接骨架；T1 worker 容器通过 compose 架构测试 |
+| Iter 1 | 2026-12-28 – 2027-01-08 | 资产库闭环 + 计费/任务底座 + 前端地基 | A3–A8 集成测试全绿；`erik_credit_hold` 并发/差额/告警测试通过；任务 API/取消/幂等可用；FE 可登录+会话恢复+SSE 连接骨架；T1 worker 容器通过 compose 架构测试 |
 | Iter 2 | 2027-01-11 – 2027-01-22 | 生成流水线 + 前端分镜/资产/详情 → **v1.3.0** | mock 供应商：绑定→预检→关键帧→视频两段式→配音→SSE→版本/stale→结算全链路绿；FE4–FE7 可用；openapi/docs 同步；tag `v1.3.0` |
 | Iter 3 | 2027-01-25 – 2027-02-05 | 审片/渲染/通知/连续性/字幕 + 前端审片导出 | R1–R7、G9 集成与 ffmpeg 测试绿；FE8–FE9 可用；通知载荷卫生通过；渲染输出审核阻断与 AI 标识用例通过；episode `rendering` 迁移通过 |
 | 缓冲 | 2027-02-08 – 2027-02-19（春节） | 低强度独立任务 + 假期余量 | 仅做无关键路径依赖的 O2/O3/O4、S1、L1、D2/D3 子项；不排阻塞性任务 |
@@ -134,12 +135,12 @@
 - 测试/风险回滚/文档：单测签名向量/篡改/过期/TTL 上限；集成走 nginx 8080+8090；架构测试断言 nginx 含 `secure_link` 与安全头。风险：nginx 配置错误 403/502 → 先在测试 compose 验证，保留 `/upload/` 旧路由；回滚回退 nginx.conf+media.py。更新 `docs/architecture.md` §6、`docs/deploy/docker.md`；无新端点。
 
 **A4 Asset/AssetVersion CRUD 与引用保护** — P0 · 依赖 A1,F11,F9 · 3.0d
-- 目标/范围/文件/接口：新建 `asset/_asset_service.py`；扩展 `asset/router.py`、`asset/schemas.py`。端点 `GET/POST /api/v1/assets`、`GET/PATCH/DELETE /assets/{id}`、`POST /assets/{id}/restore`、`GET/POST /assets/{id}/versions`、`POST /assets/{id}/versions/{vid}/activate`；`asset_type ∈ {character,scene,prop,costume,style}`；`create_version` 先 `SELECT … FOR UPDATE` 锁 asset 行后 `version_no=max+1`，首版自动 current；`activate_version` 返回 `{affected_shots}`（按 `character_ids/prop_ids/costume_ids/scene_asset_id` 查未删镜头）；`ref_images[].storage_key` 必须同租户且 `upload.status='ready'`，role ∈ {turnaround,front,side,face,layout,key}，否则 422 `REF_IMAGE_NOT_READY`；被未删镜头引用时 DELETE → 409 `ASSET_IN_USE`；软删/恢复写 audit。
+- 目标/范围/文件/接口：新建 `asset/_asset_service.py`；扩展 `asset/router.py`、`asset/schemas.py`。端点 `GET/POST /api/v1/assets`、`GET/PATCH/DELETE /assets/{id}`、`POST /assets/{id}/restore`、`GET/POST /assets/{id}/versions`、`POST /assets/{id}/versions/{vid}/activate`；`asset_type ∈ {character,scene,prop,costume,style}`；`create_version` 先 `SELECT … FOR UPDATE` 锁 asset 行后 `version_no=max+1`，首版自动 current；`activate_version` 返回 `{affected_shots}`（按 `character_ids/prop_ids/costume_ids/scene_asset_id` 查未删镜头）；`ref_images[].storage_key` 必须同租户且 `erik_upload.status='ready'`，role ∈ {turnaround,front,side,face,layout,key}，否则 422 `REF_IMAGE_NOT_READY`；被未删镜头引用时 DELETE → 409 `ASSET_IN_USE`；软删/恢复写 audit。
 - 验收：Given 两并发事务建版本 Then `version_no` 连续不重复；Given 未 ready/跨租户 upload 作 ref_image Then 422；Given 被镜头引用 Then DELETE 409，解除后可删；Given 激活 Then 响应含受影响镜头；跨租户/软删按 ID → 404。
 - 测试/风险回滚/文档：集成 CRUD/行锁版本号/激活影响面/删除保护/跨租户/软删恢复；全部走 `with_tenant`。风险：affected_shots 查询性能 → 依赖现有 GIN 索引；回滚仅回退服务与路由（无新迁移）。更新 openapi、`docs/features.md` 资产库状态。
 
 **A5 授权记录与生成前授权校验** — P0 · 依赖 A4,A1 · 2.0d
-- 目标/范围/文件/接口：新建 `asset/consent_service.py`；扩展 `asset/router.py`、`asset/schemas.py`。端点 `GET/POST /assets/{id}/consents`、`PATCH /assets/{id}/consents/{cid}`；`consent_type ∈ {likeness,voice,copyright}`、`status ∈ {valid,expired,revoked}`；`document_storage_key` 必须 `upload.status='ready'` 且 `purpose='license_doc'`；`has_valid_consent`（valid 且未过期，按租户日期）；`require_valid_consent` → 422 `CONSENT_REQUIRED`；`require_asset_consents_for_shot`：`real_person=True` 角色需 likeness，`licensed=True` 服装需 copyright。
+- 目标/范围/文件/接口：新建 `asset/consent_service.py`；扩展 `asset/router.py`、`asset/schemas.py`。端点 `GET/POST /assets/{id}/consents`、`PATCH /assets/{id}/consents/{cid}`；`consent_type ∈ {likeness,voice,copyright}`、`status ∈ {valid,expired,revoked}`；`document_storage_key` 必须 `erik_upload.status='ready'` 且 `purpose='license_doc'`；`has_valid_consent`（valid 且未过期，按租户日期）；`require_valid_consent` → 422 `CONSENT_REQUIRED`；`require_asset_consents_for_shot`：`real_person=True` 角色需 likeness，`licensed=True` 服装需 copyright。
 - 验收：Given 过期/撤销/缺失授权 When 绑定或生成 Then 422 `CONSENT_REQUIRED`；Given 有效授权 Then 通过；Given 授权书未 ready Then 422；状态变更写 audit；跨租户 404。
 - 测试/风险回滚/文档：集成 CRUD/过期判定（单测当天边界）/document 校验/绑定前校验/跨租户。风险：授权到期后任务被阻断属预期，文案需明确；回滚回退 consent_service 与路由。更新 openapi、features 合规。
 
@@ -149,7 +150,7 @@
 - 测试/风险回滚/文档：集成状态矩阵+CAS 并发单测；`transition_shot` 为 G3 共享入口，G3 只扩展 ALLOWED 表不动签名。风险：CAS 与并发 PATCH 冲突 → 返回 409 可重试；回滚仅回退路由/服务。更新 openapi、features 状态机。
 
 **A7 media.derive 派生媒体与隐式元数据** — P1 · 依赖 A1,F6,A4 · 2.5d
-- 目标/范围/文件/接口：新建 `core/ffmpeg.py`（`run_ffmpeg(args, timeout_s)` 参数列表、无 shell、`-protocol_whitelist file,pipe`、`FFMPEG_BIN`、`has_ffmpeg()`）、`asset/derive_service.py`、`workers/tasks/media.py`、`tests/fixtures/mock.png`。`derive_asset_version_derivatives` → `thumb`(512 webp)/`normalized`(2048)；`derive_shot_outputs` → keyframe `thumb`、video `poster`/`preview`(h264+aac 720p faststart)，写 `shot_version.outputs`；隐式 AI 元数据写 XMP/EXIF（`Software=ai-short-drama`、`Comment=task:attempt:content:`）与 mp4 `comment=`；Celery `media.derive(entity_type, entity_id)` → media 队列，失败重试 ≤2 且不阻塞主状态机。
+- 目标/范围/文件/接口：新建 `core/ffmpeg.py`（`run_ffmpeg(args, timeout_s)` 参数列表、无 shell、`-protocol_whitelist file,pipe`、`FFMPEG_BIN`、`has_ffmpeg()`）、`asset/derive_service.py`、`workers/tasks/media.py`、`tests/fixtures/mock.png`。`derive_asset_version_derivatives` → `thumb`(512 webp)/`normalized`(2048)；`derive_shot_outputs` → keyframe `thumb`、video `poster`/`preview`(h264+aac 720p faststart)，写 `erik_shot_version.outputs`；隐式 AI 元数据写 XMP/EXIF（`Software=ai-short-drama`、`Comment=task:attempt:content:`）与 mp4 `comment=`；Celery `media.derive(entity_type, entity_id)` → media 队列，失败重试 ≤2 且不阻塞主状态机。
 - 验收：Given 资产参考图 Then thumb/normalized 可由 Pillow 打开且元数据含内容编号；Given mock.mp4 shot_version Then poster/preview 存在，ffprobe 编码 h264/aac 且 metadata 含 content；Given 文件名含 `; rm` Then 仅作为参数传递；无 ffmpeg 测试 skip。
 - 测试/风险回滚/文档：`@pytest.mark.ffmpeg` 集成 + `run_ffmpeg` 注入拒绝单测。风险：镜像缺 ffmpeg/字体（render 需要）→ T1/O4 镜像检查；回滚回退任务路由，产物可重生成。更新 architecture §6、features。
 
@@ -161,7 +162,7 @@
 ### 3.3 生成流水线与计费（G1–G10，含 G5a/b/c）
 
 **G1 计费核心：预扣/结算/释放/预算/告警/成本** — P0 · 依赖 M5,F6,F9 · 3.0d
-- 目标/范围/文件/接口：扩展 `billing/service.py`（`create_hold/settle_hold/release_hold/estimate_credits/budget_remaining`）；新建 `billing/router.py`、`core/notify.py` 最小通知写入；`main.py` 注册。端点 `GET /billing/summary`、`GET /billing/ledger`、`GET /pricing/estimate?shot_id=&kind=`、`GET /projects/{id}/costs?group_by=episode|shot|day`、`GET /usage`。`create_hold` 锁 `billing_account FOR UPDATE`，校验租户 active（403 `TENANT_FROZEN`）、`amount<=available`（402 `INSUFFICIENT_AVAILABLE_CREDITS`）、`limits.daily_credit_cap`（402 `SPEND_CAP_REACHED`）、project/episode/shot 预算（409 `BUDGET_EXCEEDED`；`force=true` 需 producer+ 且写 audit `budget.force`）；`settle_hold` 幂等、实际>hold 允许差额为负、80%/100% 告警各一次；`estimate_credits` 按 `unit`（request/image/second/1k_tokens）计算；`credit_ledger (task_id) WHERE kind='consume'` 唯一。
+- 目标/范围/文件/接口：扩展 `billing/service.py`（`create_hold/settle_hold/release_hold/estimate_credits/budget_remaining`）；新建 `billing/router.py`、`core/notify.py` 最小通知写入；`main.py` 注册。端点 `GET /billing/summary`、`GET /billing/ledger`、`GET /pricing/estimate?shot_id=&kind=`、`GET /projects/{id}/costs?group_by=episode|shot|day`、`GET /usage`。`create_hold` 锁 `erik_billing_account FOR UPDATE`，校验租户 active（403 `TENANT_FROZEN`）、`amount<=available`（402 `INSUFFICIENT_AVAILABLE_CREDITS`）、`limits.daily_credit_cap`（402 `SPEND_CAP_REACHED`）、project/episode/shot 预算（409 `BUDGET_EXCEEDED`；`force=true` 需 producer+ 且写 audit `budget.force`）；`settle_hold` 幂等、实际>hold 允许差额为负、80%/100% 告警各一次；`estimate_credits` 按 `unit`（request/image/second/1k_tokens）计算；`erik_credit_ledger (task_id) WHERE kind='consume'` 唯一。
 - 验收：Given 20 并发 `create_hold` 仅够 5 个 Then 恰 5 成功 15 个 402；Given hold=10 实际=15 Then 余额 −5 且后续 402；Given 失败/取消 Then release 恢复 available；Given 重复 settle Then 仅一条 consume 且幂等；Given 跨 80%/100% Then 各通知一次；Given group_by Then credits/provider_cost/margin 与 attempts 一致。
 - 测试/风险回滚/文档：集成并发（独立连接线程）/幂等/预算/告警/估费单位/成本聚合；单测 2 位舍入。风险：与 M5 `consume_direct` 并存 → LLM 仍直扣；回滚不改表结构（F6 已建）。更新 openapi、features §8。
 
@@ -171,7 +172,7 @@
 - 测试/风险回滚/文档：集成并发配额/幂等/取消/跨租户；单测快照键。风险：并发计数需串行化 → advisory lock；回滚回退 orchestrator/router。更新 openapi、celery-tasks 文档。
 
 **G3 状态机全表、版本写入与 stale** — P0 · 依赖 A6,F6 · 2.5d
-- 目标/范围/文件/接口：补全 `generation/state_machine.py` 的 `ALLOWED` 表与 `can_transition`；新建 `generation/version_service.py`（`shot_snapshot`、`write_shot_version`、`update_current_version_outputs`）。`write_shot_version` 锁 shot 行、`stale = shot.rev != shot_rev_at_create or shot.locked`、`version_no=max+1`，非 stale 才更新 `current_version_id` 并允许推进；TTS 合并 outputs 不丢 video；失败回退边按 celery-tasks 状态表。
+- 目标/范围/文件/接口：补全 `generation/state_machine.py` 的 `ALLOWED` 表与 `can_transition`；新建 `generation/version_service.py`（`shot_snapshot`、`write_shot_version`、`update_current_version_outputs`）。`write_shot_version` 锁 shot 行、`stale = erik_shot.rev != shot_rev_at_create or erik_shot.locked`、`version_no=max+1`，非 stale 才更新 `current_version_id` 并允许推进；TTS 合并 outputs 不丢 video；失败回退边按 celery-tasks 状态表。
 - 验收：Given 遍历 ALLOWED 全表 Then 合法成功/非法拒绝；Given 两并发写版本 Then version_no 连续；Given 创建后 PATCH 或锁定 Then 新版本 stale=true、current 与状态不变；Given TTS 更新 Then 保留 keyframe/video；Given 重复 `write_shot_version` 同 task Then 幂等。
 - 测试/风险回滚/文档：单测状态表穷举+CAS；集成并发版本号/stale/locked/合并。风险：状态边与前端/文档不一致 → 状态图由 ALLOWED 生成并核对 celery-tasks；回滚回退表定义（无迁移）。更新 celery-tasks、features §6。
 
@@ -191,12 +192,12 @@
 - 测试/风险回滚/文档：集成直接调 `poll_due_attempts()`（不依赖 beat）；单测锁/截止。风险：轮询延迟 → 5s 预算+SKIP LOCKED，触达 architecture §12 阈值再拆 poller；回滚停 beat 不影响已提交作业自然到期失败。更新 celery-tasks、architecture §4。
 
 **G5c video.finalize** — P0 · 依赖 G5a,G5b,G3,G4 · 2.0d
-- 目标/范围/文件/接口：`generation/video_service.py` `finalize_video`；`workers/tasks/video.py` 路由 `video.finalize`→video。`adapter.fetch(job_id)` → 上传 `…/shots/{sid}/video/{attempt_id}.mp4` + storage usage → `guard_media(output)` blocked → task failed/回 `keyframe_ready`/release；通过 → `write_shot_version` → 非 stale 才 `video_generating→video_ready` + settle + succeed + `media.derive('shot_version')` + event；幂等（重复 finalize 不重复结算/写版本）。
+- 目标/范围/文件/接口：`generation/video_service.py` `finalize_video`；`workers/tasks/video.py` 路由 `video.finalize`→video。`adapter.fetch(job_id)` → 上传 `…/shots/{sid}/video/{attempt_id}.mp4` + storage usage → `guard_media(output)` blocked → task failed/回 `keyframe_ready`/release；通过 → `write_shot_version` → 非 stale 才 `video_generating→video_ready` + settle + succeed + `media.derive('erik_shot_version')` + event；幂等（重复 finalize 不重复结算/写版本）。
 - 验收：Given submit→poll→finalize Then `video_ready`、outputs.video 存在、attempt succeeded、hold settled、derive 入队、事件发布；Given 输出 BLOCK Then failed、回 `keyframe_ready`、release；Given 重复 finalize Then 幂等；Given stale Then 不推进但结算+通知。
 - 测试/风险回滚/文档：集成 MockVideoAdapter fetch 返回仓库已有 `mock.mp4` 夹具；风险：下载大文件 → 临时文件+大小上限；回滚停 poll 后自然消化。更新 openapi、architecture §4。
 
 **G6 tts.generate** — P0 · 依赖 G1,G2,G3,P4,A5,P5 · 2.5d
-- 目标/范围/文件/接口：新建 `generation/tts_service.py`（`build_tts_task`、`generate_tts`）、`workers/tasks/tts.py` 路由 `tts.generate`→audio。按 `shot_dialogue` 逐行（空回落 `shot.dialogue`，均空 → 422 `NO_DIALOGUE`）；`real_person`/`cloned_voice` 或带 `voice_id` 行校验 voice consent；不占状态机；每行 attempt + 上传 `…/audio/{attempt_id}.mp3` + `guard_media(output)`；全成功 `update_current_version_outputs(shot, {"audio": lines})`（无 current 则写非 stale 版本）→ settle+succeed+event；任一行 blocked/failed → 整任务失败、清理已上传对象、release。
+- 目标/范围/文件/接口：新建 `generation/tts_service.py`（`build_tts_task`、`generate_tts`）、`workers/tasks/tts.py` 路由 `tts.generate`→audio。按 `erik_shot_dialogue` 逐行（空回落 `erik_shot.dialogue`，均空 → 422 `NO_DIALOGUE`）；`real_person`/`cloned_voice` 或带 `voice_id` 行校验 voice consent；不占状态机；每行 attempt + 上传 `…/audio/{attempt_id}.mp3` + `guard_media(output)`；全成功 `update_current_version_outputs(shot, {"audio": lines})`（无 current 则写非 stale 版本）→ settle+succeed+event；任一行 blocked/failed → 整任务失败、清理已上传对象、release。
 - 验收：Given 两行不同 voice Then 2 attempt、outputs.audio 2 条（key/voice_id/character_id/duration_sec/attempt_id）、状态不变、settle；Given 无对白行 Then 回退 shot.dialogue；Given 无台词 Then 422 `NO_DIALOGUE`；Given real_person 缺 voice consent Then 422；Given 行输出 BLOCK Then failed `moderation_blocked`、release、状态不变。
 - 测试/风险回滚/文档：集成 MockTtsAdapter；风险：部分成功清理残留 → G9 兜底；回滚停端点。更新 openapi、celery-tasks。
 
@@ -248,7 +249,7 @@
 - 测试/风险回滚/文档：单测格式/切分/跨镜头；集成上传+任务记录。风险：极短台词 0 时长 → 200ms 保底；回滚 R6 `subtitle=false`。更新 features。
 
 **R6a 渲染 API、预设与 Preflight** — P0 · 依赖 G3,R1,P5,P7,G1 · 2.0d
-- 目标/范围/文件/接口：新建 `render/presets.py`（`vertical_9_16` 1080x1920@30、`preview_720` 720x1280@30）、`render/schemas.py`、`render/router.py`、`render/_service.py`；`project/preflight.py` 注册 render checks。端点 `GET /render-presets`、`POST /episodes/{id}/render {preset, subtitle?, bgm?, ai_label?}`（`validate_episode('render')`，blockers → 409 `PREFLIGHT_FAILED`；快照按 order_no 冻结 `shot_versions`；要求全 approved/rendered、有 video output、output 审核 passed；建 `render_job(queued)` + episode `rendering` + 入队 `render.episode` 202）、`GET /episodes/{id}/render-jobs`、`GET /render-jobs/{id}`、`GET /render-jobs/{id}/download`（302 到 `sign_media_url` + audit）。
+- 目标/范围/文件/接口：新建 `render/presets.py`（`vertical_9_16` 1080x1920@30、`preview_720` 720x1280@30）、`render/schemas.py`、`render/router.py`、`render/_service.py`；`project/preflight.py` 注册 render checks。端点 `GET /render-presets`、`POST /episodes/{id}/render {preset, subtitle?, bgm?, ai_label?}`（`validate_episode('render')`，blockers → 409 `PREFLIGHT_FAILED`；快照按 order_no 冻结 `shot_versions`；要求全 approved/rendered、有 video output、output 审核 passed；建 `erik_render_job(queued)` + episode `rendering` + 入队 `render.episode` 202）、`GET /episodes/{id}/render-jobs`、`GET /render-jobs/{id}`、`GET /render-jobs/{id}/download`（302 到 `sign_media_url` + audit）。
 - 验收：Given 未 approve/缺 video/缺审核/无镜头 Then blocker（`SHOT_NOT_APPROVED`/`MISSING_SHOT_OUTPUT`/`MODERATION_REQUIRED`/`NO_SHOTS`）→ 409；Given 合法 Then 202+job queued+episode rendering+快照冻结；Given 创建后改镜头 Then 快照不变；Given download Then 302 `/media/...`+审计。
 - 测试/风险回滚/文档：单测 preflight；集成 API/快照/下载。风险：episode 状态新增 `rendering` 需检查约束与既有枚举兼容（迁移 `0003`）；回滚停路由+episode 状态脚本回退。更新 openapi、features、schema 文档。
 
@@ -258,7 +259,7 @@
 - 测试/风险回滚/文档：集成 ffmpeg 全流程/审核阻断/快照/幂等（`@pytest.mark.ffmpeg`）；架构断言 render worker 无外网+资源限额。风险：字体缺失 → 镜像装 fonts-noto-cjk+box 退化；注入 → 参数列表+协议白名单；回滚停 render worker，job 可重跑。更新 architecture §6、features §9、deploy docker（ffmpeg/字体）。
 
 **R7 通知中心（站内+邮件+偏好）** — P0 · 依赖 F6,F8,G1,F9 · 2.5d
-- 目标/范围/文件/接口：新建 `notification/service.py`、`notification/router.py`、`workers/tasks/notify.py`；迁移 `0004_user_notification_prefs.py`（`app_user.notification_prefs jsonb NOT NULL DEFAULT '{"in_app":true,"email":true}'`）；`core/notify.py` 委托 `notification.service.notify` + 入队 `notifications.send_email`；各任务通知统一走 `notify`。`notify(session, tenant_id, user_ids|None, kind, payload)`（None→租户 owner/admin；payload 白名单 id/数值键，禁 URL/token/PII）写 notification + email=true 入队；端点 `GET /notifications?unread=true`（cursor）、`POST /notifications/{id}/read`、`/read-all`、`PATCH /me/notification-settings {in_app?, email?}`；worker 幂等 `SETNX email:sent:{id}` TTL 1d、失败重试 3 次。
+- 目标/范围/文件/接口：新建 `notification/service.py`、`notification/router.py`、`workers/tasks/notify.py`；迁移 `0004_user_notification_prefs.py`（`erik_app_user.notification_prefs jsonb NOT NULL DEFAULT '{"in_app":true,"email":true}'`）；`core/notify.py` 委托 `notification.service.notify` + 入队 `notifications.send_email`；各任务通知统一走 `notify`。`notify(session, tenant_id, user_ids|None, kind, payload)`（None→租户 owner/admin；payload 白名单 id/数值键，禁 URL/token/PII）写 notification + email=true 入队；端点 `GET /notifications?unread=true`（cursor）、`POST /notifications/{id}/read`、`/read-all`、`PATCH /me/notification-settings {in_app?, email?}`；worker 幂等 `SETNX email:sent:{id}` TTL 1d、失败重试 3 次。
 - 验收：Given notify Then notification 行+邮件任务入队；Given 重复 send_email Then 只发一封；Given email=false 只落站内；Given payload 含 `url/token/email` Then `ValueError`；Given unread/read/read-all Then 生效；Given reject/stale/预算告警路径 Then 各产生通知；跨租户 404。
 - 测试/风险回滚/文档：集成通知/邮件幂等/偏好/载荷卫生/业务路径；迁移 upgrade/downgrade。风险：邮件外发失败 → 重试+站内兜底，ConsoleMailer 仅 dev；回滚 drop column+停路由。更新 openapi、architecture §4/§7、deploy docker（SMTP）。
 
@@ -369,7 +370,7 @@
 ### 3.7 安全增强（S1–S8）
 
 **S1 应用层敏感字段加密、KMS/Vault 适配与密钥轮换** — P1 · 依赖 M3,G1 · 3.0d
-- 目标/范围/文件/接口：扩展 `core/kms.py` 为 `CipherBackend` 协议（本地 AES-256-GCM；可选 Vault Transit / 云 KMS，按 env 选择、惰性加载、不引 SDK 进 modules）；密文格式 `v{ver}:{key_id}:{cipher}` 支持多密钥解密；新建 `backend/scripts/rotate_secrets.py`（重加密到新 key，旧 key 保留读取）；扩展敏感列加密：`provider_credential.secret`（迁移到新格式）、`asset_consent.subject_name/note`（PII，透明加解密）、`app_user.totp_secret_enc`（S3）。明确范围决策：传输层由边缘 TLS 终止（runbook 固化），应用层负责落库敏感字段加密与轮换。
+- 目标/范围/文件/接口：扩展 `core/kms.py` 为 `CipherBackend` 协议（本地 AES-256-GCM；可选 Vault Transit / 云 KMS，按 env 选择、惰性加载、不引 SDK 进 modules）；密文格式 `v{ver}:{key_id}:{cipher}` 支持多密钥解密；新建 `backend/scripts/rotate_secrets.py`（重加密到新 key，旧 key 保留读取）；扩展敏感列加密：`erik_provider_credential.secret`（迁移到新格式）、`erik_asset_consent.subject_name/note`（PII，透明加解密）、`erik_app_user.totp_secret_enc`（S3）。明确范围决策：传输层由边缘 TLS 终止（runbook 固化），应用层负责落库敏感字段加密与轮换。
 - 验收：Given 新密文 Then 格式含 ver/key_id；Given 轮换后 Then 旧密文可读、新写入用新 key；Given 未知 key_id Then 明确错误且不泄露密文；Given Vault 未配置 Then 本地 backend 正常；Given 只读 DB dump Then 敏感列非明文。
 - 测试/风险回滚/文档：单测加解密/轮换/未知版本/KMS mock；集成 credential/consent 透明读写；风险：密钥丢失不可恢复 → 轮换保留旧 key+runbook 双人保管；回滚保留旧 key 兼容读取。更新 architecture §7、deploy docker「密钥管理」、runbook。
 
@@ -379,7 +380,7 @@
 - 测试/风险回滚/文档：单测 provider/阈值/黑名单；集成登录/注册/找回；风险：供应商不可用 → 可配 fail-open（限流兜底）或 fail-closed；回滚 `CAPTCHA_PROVIDER=off`。更新 openapi、architecture §7、deploy docker env。
 
 **S3 2FA（TOTP + 恢复码 + step-up 重认证）** — P1 · 依赖 F7,F9 · 3.0d
-- 目标/范围/文件/接口：新建 `auth/twofa.py`；扩展 `auth/router.py`；迁移 `0005_user_twofa.py`（`app_user.totp_secret_enc`、`totp_enabled_at`、`twofa_recovery_codes` 表：code_hash、used_at）。端点 `POST /me/2fa/setup`（secret+otpauth URI，加密存）、`POST /me/2fa/enable {code}`、`POST /me/2fa/disable {password, code}`、`POST /auth/2fa/verify {challenge_token, code}`、恢复码一次性使用；登录时已启用 → 返回 `mfa_required` 短期 challenge（Redis 单次），通过后发 access/refresh；`tenant.settings.security.require_2fa` 强制 owner/admin；step-up 复用 challenge 用于 break-glass/敏感变更。
+- 目标/范围/文件/接口：新建 `auth/twofa.py`；扩展 `auth/router.py`；迁移 `0005_user_twofa.py`（`erik_app_user.totp_secret_enc`、`totp_enabled_at`、`twofa_recovery_codes` 表：code_hash、used_at）。端点 `POST /me/2fa/setup`（secret+otpauth URI，加密存）、`POST /me/2fa/enable {code}`、`POST /me/2fa/disable {password, code}`、`POST /auth/2fa/verify {challenge_token, code}`、恢复码一次性使用；登录时已启用 → 返回 `mfa_required` 短期 challenge（Redis 单次），通过后发 access/refresh；`erik_tenant.settings.security.require_2fa` 强制 owner/admin；step-up 复用 challenge 用于 break-glass/敏感变更。
 - 验收：Given 启用 2FA Then 登录先 `mfa_required`；Given 正确 TOTP Then 完成登录；Given 错误/重放 code Then 401+计数限流；Given 恢复码 Then 一次性失效；Given disable 缺密码或 code Then 422；未启用用户流程不变。
 - 测试/风险回滚/文档：集成全流程/重放/恢复码/限流；单测 TOTP 窗口；迁移测试。风险：丢失设备 → 恢复码+管理员重置流程；回滚迁移 drop 列（保留备份），开关 `TWOFA_ENFORCED=false`。更新 openapi、features §3、architecture §7。
 
@@ -418,7 +419,7 @@
 **L2 真实图像生成 adapter** — P0 · 依赖 M4,G4 · 3.0d
 - 目标/范围/文件/接口：新建 `providers/adapters/image_openai.py`（Images generations/edits，b64 或 URL 经安全 HTTP 下载，size/quality/n 映射 `params_schema`，参考图 multipart）+ 至少 1 家兼容/国内实现（按商务优先级）；注册 `registry.ADAPTERS`；保留 `MockImageAdapter` 默认 dev；成本回写 `cost_amount`/`unit`（image 或 request）；`tests/unit/test_image_adapters.py`、`tests/integration/test_keyframe_real_adapter.py`。
 - 验收：Given 真实 adapter+params Then 请求 URL/headers/body 符合协议（mock transport 断言）；Given 参考图 Then 以 edit/i2i 传入；Given 429/5xx Then `ProviderError(transient)` 触发 fallback；Given content 拒绝 Then 不 fallback；Given 成功 Then 字节经 A7 上传+隐式元数据。
-- 测试/风险回滚/文档：单测（MockTransport）+契约 fixture；风险：计价单位差异 → `model_price.unit` 与 `effective_price` 对齐（含 M4 修复）；回滚路由切回 `_mock`。更新 architecture §5、deploy docker 配置示例。
+- 测试/风险回滚/文档：单测（MockTransport）+契约 fixture；风险：计价单位差异 → `erik_model_price.unit` 与 `effective_price` 对齐（含 M4 修复）；回滚路由切回 `_mock`。更新 architecture §5、deploy docker 配置示例。
 
 **L3 真实视频生成 adapter（两段式）** — P0 · 依赖 G5a/b/c,M4 · 3.0d
 - 目标/范围/文件/接口：新建 `providers/adapters/video_*.py`（按商务选定至少 1 家，如 Sora 兼容/Kling/Runway）：实现 `submit_video/poll/fetch/cancel`、状态映射 pending/running/succeeded/failed、安全 HTTP 下载、尽力取消、能力声明 `capabilities`（duration/aspect/resolution/ref_image）；`tests/unit/test_video_adapters.py`、`tests/integration/test_video_real_adapter.py`。
@@ -710,7 +711,7 @@ graph LR
 
 - [ ] **AI 标识**：成片显式水印/角标（文本可配，不可缺省关闭）+ 隐式元数据（render_job_id、content 编号）；独立产物（关键帧/视频/配音/派生图）写隐式元数据。
 - [ ] **授权留痕**：A5 consent 有效（likeness/voice/copyright）；真人肖像/声音克隆未授权时 422 `CONSENT_REQUIRED`；授权到期/撤销阻断生成。
-- [ ] **内容审核门禁**：文本/参考图/关键帧/视频/配音/成片输入输出均过 `guard_*` 并留 `moderation_record`；blocked 不自动重跑，仅人工复核。
+- [ ] **内容审核门禁**：文本/参考图/关键帧/视频/配音/成片输入输出均过 `guard_*` 并留 `erik_moderation_record`；blocked 不自动重跑，仅人工复核。
 - [ ] **审计只追加**：管理操作/break-glass/预算 force/冻结/密钥吊销/提权/导出下载均写 audit；事件/通知/审计/日志不含签名 URL/token/PII。
 - [ ] **隐私最小化**：载荷白名单（G8/R7）；数据留存清理（G9）；软删与回收站语义一致；错误响应不泄漏输入（422 去 ctx）。
 - [ ] **凭证安全**：无密钥入库/入日志；凭据密文 + 轮换（S1）；SMTP/第三方密钥仅 env 或加密存储 + 脱敏探测（M2/S4）。

@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-26，v1.2.0）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0 加固已交付：数据库迁移（`backend/alembic/`，含基线 0001 与 0002）、默认模型 seed（`backend/scripts/seed_models.py`）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation` 等 12 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
+> **当前状态（2026-12-26，v1.2.1）**：后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0004 `erik_` 表前缀）、默认模型 seed（`backend/scripts/seed_models.py`）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 媒体网关（`/media/` secure_link + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation` 等 12 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、关键帧/视频/配音/渲染、审片与运营后台仍按 67 项任务计划推进。
 
 ---
 
@@ -124,21 +124,22 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `API_RATE_LIMIT_ENABLED` | `true` | 全局 API 限流开关（`/api/v1/*`，按客户端 IP + 租户 `api_rpm`） |
 | `API_RATE_LIMIT_PER_MINUTE` | `3000` | 单客户端 IP 每分钟 `/api/v1` 请求上限（滑动窗口） |
 | `RATE_LIMIT_FAIL_CLOSED` | `false` | Redis 限流后端不可用时是否拒绝请求（`false`=fail-open 并告警；`true`=fail-closed） |
-| `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**） |
-| `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**） |
+| `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**：≥32 字符且仅 `[A-Za-z0-9._~-]`，避免 `$`/空白破坏 envsubst 与 secure_link） |
+| `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**：≥32 字节且非占位值） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
 | `TRUSTED_PROXIES` | 空 | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP） |
 | `CREDENTIAL_ENC_KEY` | 空（**生产必设**） | base64 编码的 32 字节 AES-256-GCM 密钥，用于加密 provider 凭据（BYOK/平台凭据）；为空时凭据读写返回 503 `KMS_UNAVAILABLE` |
 | `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些账号可访问 `/api/v1/admin/*` |
+| `PROVIDER_BASE_URL_ALLOWLIST` | 空 | 管理端 Provider `base_url` 主机白名单（逗号分隔精确主机或 `.suffix`；空=不限制；非空时创建/更新不匹配返回 422） |
 | `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请） |
 | `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | JSON API 请求体上限（超出 413 `PAYLOAD_TOO_LARGE`；媒体经 nginx 预签名上传，不走 API） |
-| `MODERATION_POLICY_VERSION` | `v1` | 写入 `moderation_record.policy_version` 的审核策略版本 |
+| `MODERATION_POLICY_VERSION` | `v1` | 写入 `erik_moderation_record.policy_version` 的审核策略版本 |
 | `MODERATION_BLOCKLIST` | 空 | 本地审核词表（逗号分隔，大小写不敏感，子串命中即 blocked） |
 | `CLAMAV_HOST` / `CLAMAV_PORT` | `clamav` / `3310` | clamd TCP 地址（compose 内网） |
-| `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；生产建议保持开启（clamd 不可达时上传 fail-closed 拒绝） |
+| `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；非 dev/test 环境启动校验强制为 `true`（clamd 不可达时上传 fail-closed 拒绝） |
 
-> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。
+> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。非 dev/test 环境启动校验：`JWT_SECRET` ≥32 字节且非占位、`MEDIA_SIGN_SECRET` ≥32 字符且仅 `[A-Za-z0-9._~-]`、`CREDENTIAL_ENC_KEY` 为合法 base64 32 字节、`CLAMAV_ENABLED=true`。
 
 ---
 
@@ -243,7 +244,7 @@ $DC run --rm api uv run alembic upgrade head
 $DC run --rm api alembic upgrade head
 ```
 
-镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。当前基线为 `0001_baseline`（36 张逻辑表 + 2 个审计分区 + 28 条 RLS policy + plan seed）与 `0002_invite_lookup_fn`（RLS 安全的邀请查询函数）。
+镜像内已设置 `UV_NO_DEV=1` 且 `/app/.venv` 依赖安装完成，`uv run` 离线即可工作。启动前也可查看待执行迁移：`... run --rm api alembic current`。当前迁移链为 `0001_baseline`（36 张逻辑表 + 2 个审计分区 + 28 条 RLS policy + `erik_plan` seed）、`0002_invite_lookup_fn`（RLS 安全的邀请查询函数）、`0003_fix_hardening`（镜头排序唯一、配额精度、审计授权加固）与 `0004_prefix_erik`（**全部数据库表统一 `erik_` 前缀**，含 36 张逻辑表与 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`；列名、索引、RLS 与授权随表保留，`lookup_invite_by_hash` 同步更新）。
 
 ### 6.2 初始化数据 / 种子脚本
 
@@ -252,7 +253,7 @@ $DC run --rm api python scripts/init_storage.py
 $DC run --rm api python scripts/seed_models.py
 ```
 
-`init_storage.py` 幂等创建 `S3_BUCKET` 桶并设置匿名 `GetObject` 桶策略（MinIO/oss，`--no-public-read` 可跳过策略；oss 拒绝策略时告警）。`seed_models.py` 幂等写入 4 个 provider、4 个 provider_model、7 条全局 model_route 与 4 条生效价（可重复执行，不覆盖管理员新建的价格/路由版本）。演示数据脚本 `seed_demo.py` 计划随 O6 交付。
+`init_storage.py` 幂等创建 `S3_BUCKET` 桶并设置匿名 `GetObject` 桶策略（MinIO/oss，`--no-public-read` 可跳过策略；oss 拒绝策略时告警）。`seed_models.py` 幂等写入 4 个 `erik_provider`、4 个 `erik_provider_model`、7 条全局 `erik_model_route` 与 4 条生效价（可重复执行，不覆盖管理员新建的价格/路由版本）。演示数据脚本 `seed_demo.py` 计划随 O6 交付。
 
 ### 6.8 大模型接入配置（管理端 API）
 
@@ -338,6 +339,9 @@ $DC logs -f --tail=100 api worker-orch beat nginx
 
   `erikwang2013/oss` 同理：用 `aws s3 sync --endpoint-url ... s3://media /backup/media` 或 `mc mirror`；也可停写后冷备其 `data/`、`staging/` 目录（含 `.oss.sys/`）。
 
+- **生产 RPO/RTO 建议（PITR）**：使用 pgBackRest 或 WAL-G 将每日全量 + 持续 WAL 归档到开启版本化/服务端加密的独立备份桶，`archive_timeout=60s`；目标 RPO ≤ 1 分钟、RTO ≤ 30 分钟，保留 7 日 / 4 周 / 6 月。对象存储开启桶版本化并做异地 `mc mirror`/S3 replication。
+- **恢复演练与顺序**：每月至少执行一次恢复到新实例演练并记录耗时；事故时先停 `api`/`worker-*` 写入（保留现场快照），PITR 到事故前时间点 → 校验行数/约束/RLS → 切换连接 → 对象存储对账（`storage.reconcile`）→ 重新入队未完成任务。Redis 缓存可重建，数据库与对象存储以备份/PITR 为准。
+
 ### 6.7 重置数据（危险）
 
 ```bash
@@ -372,7 +376,7 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0 hardening). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials); Alembic migrations, `scripts/seed_models.py` and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put`; `clamav`, `worker-llm` and `worker-moderation` services are included. Frontend, media generation, review/render and admin UI continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs); Alembic migrations (through `0004_prefix_erik`, all tables `erik_*`), `scripts/seed_models.py` and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put`; `clamav`, `worker-llm` and `worker-moderation` services are included. Frontend, media generation, review/render and admin UI continue with the remaining tasks.
 
 **Quick start.**
 
@@ -387,7 +391,7 @@ Or `deploy/scripts/deploy.sh up|down|ps|logs|build|site`. Only nginx publishes a
 
 **Object storage.** The app speaks the S3 API (path-style, boto3 SigV4) and selects storage purely via `S3_ENDPOINT` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` / `S3_BUCKET`. Defaults point to the bundled MinIO and fall back to `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`. To use [erikwang2013/oss](https://github.com/erikwang2013/oss), create an access key via its admin API (`POST /api/v1/login`, then `POST /api/v1/access-keys`) or console, set `S3_ENDPOINT`, `S3_UPSTREAM` (e.g. `oss:9000`), `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_PRESIGN_MODE=put` and keep `S3_PUBLIC_ORIGIN=http://localhost:8090`; then run `scripts/init_storage.py` (idempotent bucket + anonymous `GetObject` policy for the internal media gateway). Browser uploads go through nginx `:8090` with SigV4-preserving Host/URI. If official MinIO images/binaries are unreachable (dl.min.io 410 as of 2026), use a registry mirror or switch to oss.
 
-**Operations.** Migrations: `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seed: `... run --rm api python scripts/seed_models.py` and `... run --rm api python scripts/init_storage.py` (`seed_demo.py` planned with O6). Workers: `worker-orch` (`orchestration`), `worker-llm` (`llm`), `worker-moderation` (`moderation`, depends on healthy `clamav`). Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
+**Operations.** Migrations: `docker compose ... run --rm api uv run alembic upgrade head` (image sets `UV_NO_DEV=1`, so `uv run` works offline). Seed: `... run --rm api python scripts/seed_models.py` and `... run --rm api python scripts/init_storage.py` (`seed_demo.py` planned with O6). Workers: `worker-orch` (`orchestration`), `worker-llm` (`llm`), `worker-moderation` (`moderation`, depends on healthy `clamav`). Scale workers with `up -d --scale worker-orch=2`; keep `beat` at one instance. Migration `0004_prefix_erik` renames every database table (all 36 logical tables and 2 audit partitions) to the `erik_` prefix (e.g. `erik_tenant`, `erik_project`, `erik_audit_log`); columns, indexes, RLS policies and grants are preserved. Back up with `pg_dump --format=custom` inside the `postgres` container and `mc mirror` (or `aws s3 sync`) for object storage. `down -v` irreversibly deletes all named volumes.
 
 **LLM providers.** Admin APIs (`/api/v1/admin/provider-presets`, `/api/v1/admin/providers`, `/api/v1/admin/credentials`, `/api/v1/admin/providers/{id}/test`) configure provider base URLs and AES-256-GCM-encrypted keys for OpenAI-compatible providers (OpenAI/DeepSeek/Qwen/GLM/Moonshot/Doubao/MiniMax/Baidu), Anthropic Claude and Google Gemini; tenant BYOK remains available under `/api/v1/tenants/current/provider-credentials`.
 

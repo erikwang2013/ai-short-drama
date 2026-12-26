@@ -13,14 +13,14 @@
 The core of this system is not "AI video generation" — it is a **short-drama production state management system**:
 
 - **The structured Shot is the aggregate root**: shot size, camera angle, camera movement, action, dialogue, emotion, duration, asset bindings and continuity anchors are all persisted and driven by a state machine.
-- **Asset library guarantees consistency**: characters / scenes / props / costumes / styles share `asset + asset_version`; four layers of protection — reference-image injection, axis/blocking constraints, post-generation rule checks and human review.
-- **State machine + task queue make everything rerunnable**: any shot and any stage can be rerun individually or in batch; every provider call is recorded in `generation_attempt`, so failures are traceable.
+- **Asset library guarantees consistency**: characters / scenes / props / costumes / styles share `erik_asset + erik_asset_version`; four layers of protection — reference-image injection, axis/blocking constraints, post-generation rule checks and human review.
+- **State machine + task queue make everything rerunnable**: any shot and any stage can be rerun individually or in batch; every provider call is recorded in `erik_generation_attempt`, so failures are traceable.
 - **Review & versions make output deliverable**: review queue, version snapshots and restore, staged FFmpeg composition/export, explicit + implicit AI labeling.
-- **Multi-tenancy & billing serve three customer types**: one core configured into three modes and billing models via `plan + tenant.settings`.
-- **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
+- **Multi-tenancy & billing serve three customer types**: one core configured into three modes and billing models via `erik_plan + erik_tenant.settings`.
+- **Model gateway isolates providers**: `erik_provider → erik_provider_model → erik_model_route → erik_model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.2.0**: on top of the v1.1.0 backend production core, adds global API rate limiting and abuse protection plus cache breakdown/penetration/avalanche basics (per-IP + tenant `api_rpm` sliding window, TTL jitter, singleflight, negative cache), production secret validation, dual object storage (MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss)) with `post|put` presigned uploads (nginx :8090 S3 upload proxy + `scripts/init_storage.py`), mainstream LLM adapters (OpenAI-compatible / Anthropic Claude / Google Gemini with provider presets; admin can configure base URL and encrypted API keys and probe connectivity), new architecture/features/request-lifecycle/lifecycle SVG diagrams, and README feature & directory updates. Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.2.1**: on top of v1.2.0, fixes all P1 legacy defects (auth/tenant/project/script/storyboard/upload/model-gateway correctness and security hardening), prefixes every database table with `erik_` (migration `0004_prefix_erik`, 36 logical tables + 2 audit partitions), and delivers the G1 billing core (`erik_credit_hold` hold/settle/release, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates, cost/usage endpoints). v1.2.0 delivered: global API rate limiting and abuse protection plus cache breakdown/penetration/avalanche basics (per-IP + tenant `api_rpm` sliding window, TTL jitter, singleflight, negative cache), production secret validation, dual object storage (MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss)) with `post|put` presigned uploads (nginx :8090 S3 upload proxy + `scripts/init_storage.py`), mainstream LLM adapters (OpenAI-compatible / Anthropic Claude / Google Gemini with provider presets; admin can configure base URL and encrypted API keys and probe connectivity), new architecture/features/request-lifecycle/lifecycle SVG diagrams, and README feature & directory updates. Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Launch Film
 
@@ -37,7 +37,7 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 | Generation Pipeline | Keyframes, video (two-phase submit→poll→finalize), TTS (per dialogue line), SRT subtitles, continuity checks, review, staged FFmpeg render/export |
 | Consistency | Asset ID binding → reference-image injection → axis/blocking/costume continuity rules → post-generation checks + human review; stale results never overwrite the current version |
 | Model Gateway | Multi-provider/model configuration, kind × purpose priority routing, capability checks, params allow-list, transient fallback (≤ 2), circuit breaker, effective-dated pricing, tenant BYOK |
-| Billing & Cost | Credits ledger, `credit_hold` reserve/settle/release, three-level budgets (project/episode/shot), daily cap, 80%/100% alerts, cost-to-revenue margin |
+| Billing & Cost | Credits ledger, `erik_credit_hold` reserve/settle/release, three-level budgets (project/episode/shot), daily cap, 80%/100% alerts, cost-to-revenue margin |
 | Moderation & Compliance | Bidirectional input/output moderation gates + manual review queue, explicit + implicit AI labels, implicit metadata on standalone outputs, consent checks |
 | Security Baseline | RLS + object-level authz, cross-tenant 404, Argon2id + JWT rotation/reuse detection, upload scanning / EXIF stripping / bomb protection, SSRF/DNS-rebinding protection, append-only audit, secret encryption & rotation |
 | Collaboration | Review queue, timestamped comments, notification center (in-app + email), trash/restore, audit log, admin console |
@@ -63,7 +63,7 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 | Model Gateway | Provider/Model/Route/Price config, encrypted credentials & BYOK, params merge & capability checks, transient fallback, direct billing, model catalog & seed, domestic/international LLM presets | ✅ Delivered (real image/video/TTS providers pending vendor onboarding) |
 | Uploads & Assets | Presigned uploads (MinIO/oss POST/PUT), completion & quota, magic bytes/ClamAV/EXIF stripping/media moderation | 🟡 Uploads & scan delivered; asset versions/consents/binding/derive with A3–A8 |
 | Generation & Export | Keyframes, video (two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | ⏳ Planned (G/R tasks) |
-| Billing & Cost | Direct credit billing/available credits delivered; `credit_hold`, three-level budgets, alerts, cost dashboard | 🟡 Partial (G1) |
+| Billing & Cost | Direct credit billing/available credits delivered; `erik_credit_hold`, three-level budgets, alerts, cost dashboard | 🟡 Partial (G1) |
 | Platform | Multi-tenant RLS, append-only audit, soft delete, API conventions/OpenAPI, global API rate limit & cache hardening, CI guardrails, admin APIs | ✅ Delivered (frontend workbench FE planned) |
 
 ## Architecture
@@ -82,7 +82,7 @@ API requests flow through nginx → Request-Id / SecurityHeaders / BodySizeLimit
 
 ![Shot and task lifecycle](docs/assets/en/lifecycle.svg)
 
-Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`; failures roll back to the failed stage (`failed_stage` / `last_error`), patching an approved/rendered shot resets it to `storyboard_ready`, and results whose `rev` changed or shot is locked are marked `stale=true` without touching the current version. Task lifecycle: `queued → running → attempt(s) → succeeded/failed`, transient errors fall back at most twice, content/invalid errors do not fall back, and successful calls charge actual credits into `credit_ledger`.
+Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`; failures roll back to the failed stage (`failed_stage` / `last_error`), patching an approved/rendered shot resets it to `storyboard_ready`, and results whose `rev` changed or shot is locked are marked `stale=true` without touching the current version. Task lifecycle: `queued → running → attempt(s) → succeeded/failed`, transient errors fall back at most twice, content/invalid errors do not fall back, and successful calls charge actual credits into `erik_credit_ledger`.
 
 **Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (staged render, AI labeling; planned) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (planned) · OpenTelemetry + Prometheus + Sentry (planned).
 
@@ -90,9 +90,9 @@ Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_ge
 
 **Key design decisions**:
 
-- Every generation (including LLM structuring) lands in `generation_task`; every retry/fallback lands in `generation_attempt`; two-phase video polling does not occupy workers.
-- Task snapshots (`input_snapshot` / `render_job.shot_versions`) freeze inputs; config changes never affect queued tasks.
-- Model gateway: `provider → provider_model → model_route (tenant? × kind × purpose × priority) → model_price (effective_from)`; onboarding a provider = one adapter class + admin config.
+- Every generation (including LLM structuring) lands in `erik_generation_task`; every retry/fallback lands in `erik_generation_attempt`; two-phase video polling does not occupy workers.
+- Task snapshots (`input_snapshot` / `erik_render_job.shot_versions`) freeze inputs; config changes never affect queued tasks.
+- Model gateway: `erik_provider → erik_provider_model → erik_model_route (tenant? × kind × purpose × priority) → erik_model_price (effective_from)`; onboarding a provider = one adapter class + admin config.
 - Object storage uses the S3-compatible protocol: MinIO by default, switchable to `erikwang2013/oss` via `S3_ENDPOINT`; upload signing supports `S3_PRESIGN_MODE=post|put`.
 - API versioning: all business endpoints live under `/api/v1`; `v1` accepts additive changes only, breaking changes open `/api/v2`, responses carry `X-API-Version: v1`; `/healthz`, `/readyz`, `/metrics` are exempt.
 
@@ -212,7 +212,7 @@ Full deployment guide, environment variable table, backup/restore and troublesho
 6. **Continuity / Review**: rule checks → review queue (approve / reject / request changes) → version compare and restore.
 7. **Compose & Export**: staged FFmpeg composition (9:16 default, subtitles, loudness normalization, explicit AI watermark + implicit metadata) → download the final cut.
 
-The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes open `/api/v2`, responses carry `X-API-Version: v1`); per-mode checkpoints, permissions and quotas are configured via `plan.features` + `tenant.settings`.
+The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes open `/api/v2`, responses carry `X-API-Version: v1`); per-mode checkpoints, permissions and quotas are configured via `erik_plan.features` + `erik_tenant.settings`.
 
 ## Documentation Index
 
@@ -230,6 +230,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 ## Version & Releases
 
 - Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
+- **v1.2.1 (2026-12-26)**: fixed all P1 legacy defects (refresh concurrency CAS, cross-tenant logout, reset invalidates email-change tokens, ConsoleMailer body redaction, tenant settings field-level merge, invite cleanup + send-failure compensation, project soft-delete cascade/trash pagination, script structuring idempotent replay/failure cleanup/blocked moderation isolation, storyboard locked reorder guard/dialogue rev bump/`order_no` uniqueness/`replace` concurrency/direct quota lock/`If-Match` 400, upload quota recheck + reject reclaim/enqueue compensation/corrected-extension rename, NO_PRICE skip/merged-params validation/unit-aware estimate/structured_output capability/base_url allowlist/registry-based probe/consume idempotency/attempt CAS/catalog N+1, audit UPDATE/DELETE privilege revocation, production media-sign secret and ClamAV validation); added migrations `0003_fix_hardening` and `0004_prefix_erik` (all database tables prefixed `erik_`, including 36 logical tables + 2 audit partitions, with ORM/raw SQL/tests/docs synced); delivered G1 billing core (`create_hold/settle_hold/release_hold`, three-level budgets, daily cap, 80%/100% alerts, unit-aware estimates, new `/billing/summary`, `/billing/ledger`, `/pricing/estimate`, `/projects/{id}/costs`, `/usage` endpoints); docs, static site and `docs/openapi.json` updated.
 - **v1.2.0 (2026-12-26)**: security & stability hardening (global API rate limit per-IP + tenant `api_rpm`, invite/password-check limits, login timing equalization, production secret validation, rate-limit fail-closed option, cache TTL jitter/singleflight/negative cache, audit meta + XFF + error request_id fixes); MinIO / erikwang2013/oss dual object storage with `S3_PRESIGN_MODE=post|put`, nginx :8090 S3 upload proxy, `scripts/init_storage.py`; Anthropic Claude / Google Gemini adapters + mainstream LLM provider presets, admin configuration of base URL and encrypted keys with connectivity probe using stored platform credentials; new zh/en SVG diagrams for architecture/features/request lifecycle/lifecycle and README feature/directory updates; docs, static site and `docs/openapi.json` updated.
 - **v1.1.0 (2026-12-26)**: first backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2): database baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI guardrails, model gateway with catalog/seed, project/episode/script structuring & confirmation, scene/shot storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation, preflight), upload presigning & scanning (ClamAV, EXIF stripping, media moderation); docs, env docs and `docs/openapi.json` updated.
 - **v1.0.13 (2026-12-25)**: removed `site/` static website and site deployment config from `main` (kept on the `dev` branch).

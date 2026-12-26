@@ -1,16 +1,16 @@
 # 多模型接入与配置（Model Gateway）
 
 > 目标：一套 DB 驱动的模型接入/配置/路由体系 —— 支持多供应商、多模型、多用途路由、fallback、计价版本化、租户 BYOK；新增供应商只加 adapter 类 + 配置，不改业务代码。
-> 状态：已合入基线（`schema.sql` 36 表、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
+> 状态：已合入基线（`schema.sql` 36 张逻辑表（`erik_` 前缀）、`api.md`、`celery-tasks.md`、`plan.md`、`mode-config.md`）。
 
 ## 1. 分层
 
 ```
-provider（供应商实例：adapter + base_url + 平台凭据引用 + config）
-  └─ provider_model（模型目录：model_key + kind + capabilities + defaults + params_schema）
-       ├─ model_price（单价，按 provider_model + effective_from 版本化）
-       └─ model_route（按 tenant? × kind × purpose 排 priority，形成 fallback 链）
-provider_credential（平台托管 / 租户 BYOK 密钥，密文存储）
+erik_provider（供应商实例：adapter + base_url + 平台凭据引用 + config）
+  └─ erik_provider_model（模型目录：model_key + kind + capabilities + defaults + params_schema）
+       ├─ erik_model_price（单价，按 erik_provider_model + effective_from 版本化）
+       └─ erik_model_route（按 tenant? × kind × purpose 排 priority，形成 fallback 链）
+erik_provider_credential（平台托管 / 租户 BYOK 密钥，密文存储）
 ```
 
 - **kind**：`llm | keyframe | video | tts | moderation`
@@ -85,7 +85,7 @@ ADAPTERS: dict[str, type[ProviderAdapter]] = {
 
 ## 7. 对文档的影响
 
-- `schema.sql`：新增 `provider`、`provider_model`、`provider_credential`（含 `key_version`）、`generation_attempt`；`model_route` 改为引用 `provider_model_id`；`model_price` 改为引用 `provider_model_id`；seed 改为 provider → provider_model → route；`provider_credential` 加 RLS（平台 null + 租户自有）。
+- `schema.sql`：新增 `erik_provider`、`erik_provider_model`、`erik_provider_credential`（含 `key_version`）、`erik_generation_attempt`；`erik_model_route` 改为引用 `provider_model_id`；`erik_model_price` 改为引用 `provider_model_id`；seed 改为 `erik_provider` → `erik_provider_model` → `erik_model_route`；`erik_provider_credential` 加 RLS（平台 null + 租户自有）。
 - `celery-tasks.md`：新增「模型路由与 fallback（worker 侧）」；keyframe/video 按任务快照的 provider/model 构造 adapter。
 - `plan.md`：§3 / §4 / §6（W1 DDL、W4 注册表与路由 API、W5 fallback + 单价 seed、W7 配置后台）。
 - `mode-config.md`：features 增加 `byok`、`custom_model_route`。

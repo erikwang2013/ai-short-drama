@@ -24,20 +24,20 @@
 
 | 模块 | 职责 | 关键表 |
 |---|---|---|
-| auth | 注册登录、JWT 会话、邮箱验证、找回密码、邀请/重置 token、限流 | app_user, user_session, auth_token, tenant_invite |
-| tenant | 租户、成员、角色、套餐权益 | tenant, tenant_member, plan, subscription, quota_usage |
-| project | 项目、剧集、项目成员、预算 | project, episode, project_member |
-| script | 剧本导入、结构化、确认 | episode.script_raw / structured_script |
-| storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | scene, shot, shot_comment, shot_dialogue |
-| asset | 资产库、版本、参考图、标签、派生媒体、引用保护、授权记录、上传（presign + 扫描） | asset, asset_version, asset_consent, upload |
-| moderation | 内容安全审核门禁、人工复核队列 | moderation_record |
-| generation | 模型网关（多供应商接入/配置/路由/计价）、任务与调用记账、状态机、缓存复用 | generation_task, generation_attempt, provider, provider_model, provider_credential, model_route, model_price |
-| continuity | 连续性与轴线校验 | generation_task(kind=continuity_check) |
-| review | 审片队列、审批、镜头版本 | review, shot_version |
-| render | 字幕、FFmpeg 合成、AI 标识、导出 | render_job |
-| billing | credits 账本、预扣、预算、估费、配额 | billing_account, credit_ledger, credit_hold |
-| notification | 站内通知、邮件偏好 | notification |
-| audit | 审计日志（只追加） | audit_log |
+| auth | 注册登录、JWT 会话、邮箱验证、找回密码、邀请/重置 token、限流 | erik_app_user, erik_user_session, erik_auth_token, erik_tenant_invite |
+| tenant | 租户、成员、角色、套餐权益 | erik_tenant, erik_tenant_member, erik_plan, erik_subscription, erik_quota_usage |
+| project | 项目、剧集、项目成员、预算 | erik_project, erik_episode, erik_project_member |
+| script | 剧本导入、结构化、确认 | erik_episode.script_raw / structured_script |
+| storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | erik_scene, erik_shot, erik_shot_comment, erik_shot_dialogue |
+| asset | 资产库、版本、参考图、标签、派生媒体、引用保护、授权记录、上传（presign + 扫描） | erik_asset, erik_asset_version, erik_asset_consent, erik_upload |
+| moderation | 内容安全审核门禁、人工复核队列 | erik_moderation_record |
+| generation | 模型网关（多供应商接入/配置/路由/计价）、任务与调用记账、状态机、缓存复用 | erik_generation_task, erik_generation_attempt, erik_provider, erik_provider_model, erik_provider_credential, erik_model_route, erik_model_price |
+| continuity | 连续性与轴线校验 | erik_generation_task(kind=continuity_check) |
+| review | 审片队列、审批、镜头版本 | erik_review, erik_shot_version |
+| render | 字幕、FFmpeg 合成、AI 标识、导出 | erik_render_job |
+| billing | credits 账本、预扣、预算、估费、配额 | erik_billing_account, erik_credit_ledger, erik_credit_hold |
+| notification | 站内通知、邮件偏好 | erik_notification |
+| audit | 审计日志（只追加） | erik_audit_log |
 
 约束：
 
