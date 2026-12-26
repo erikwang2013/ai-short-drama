@@ -108,6 +108,46 @@ def seed_llm(app_db: ModuleType, tenant_id: str, *, second: bool = False) -> dic
     return out
 
 
+def seed_moderation(app_db: ModuleType, tenant_id: str) -> str:
+    from app.core.db import with_tenant
+    from app.modules.v1.generation.models import (
+        ModelPrice,
+        ModelRoute,
+        Provider,
+        ProviderModel,
+    )
+
+    tid = uuid.UUID(tenant_id)
+    code = f"{P5_PREFIX}mod-{uuid.uuid4().hex[:8]}"
+    with with_tenant(tid) as session:
+        provider = Provider(
+            code=code, name="P5 Moderation", adapter="moderation_mock",
+            config={"timeout_s": 5},
+        )
+        session.add(provider)
+        session.flush()
+        model = ProviderModel(
+            provider_id=provider.id, model_key="p5-mod", display_name="P5 Moderation",
+            kind="moderation", defaults={}, capabilities={},
+        )
+        session.add(model)
+        session.flush()
+        session.add(
+            ModelPrice(
+                provider_model_id=model.id, unit="request", unit_price=Decimal("0"),
+                credit_rate=Decimal("0"), currency="CNY",
+                effective_from=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            )
+        )
+        session.add(
+            ModelRoute(
+                tenant_id=tid, kind="moderation", purpose="moderation_text",
+                provider_model_id=model.id, params={}, priority=10, enabled=True,
+            )
+        )
+    return code
+
+
 def seed_episode(
     client: TestClient, app_db: ModuleType, *,
     script: str | None = "INT. ROOM - NIGHT\nA calm conversation.",
