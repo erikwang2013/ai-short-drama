@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import io
+import struct
+import threading
 import uuid
+import zlib
 from collections.abc import Iterator
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -12,6 +15,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
@@ -19,6 +23,7 @@ from redis import Redis
 from sqlalchemy import text
 from upload_test_support import S3_BUCKET, minio, put_object
 
+from app.core import storage as storage_service
 from app.core.file_validation import VirusScanResult
 
 REDIS_DB15 = "redis://127.0.0.1:6379/15"
@@ -59,6 +64,114 @@ def _zip_bytes() -> bytes:
     with zipfile.ZipFile(buf, "w") as archive:
         archive.writestr("a.txt", "hello")
     return buf.getvalue()
+
+
+def _jpeg(size: tuple[int, int] = (8, 8)) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", size, (200, 30, 40)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def _oversized_png(width: int, height: int) -> bytes:
+    data = bytearray(_png(size=(2, 2)))
+    struct.pack_into(">II", data, 16, width, height)
+    crc = zlib.crc32(bytes(data[12:29])) & 0xFFFFFFFF
+    struct.pack_into(">I", data, 29, crc)
+    return bytes(data)
+
+
+def _object_exists(key: str) -> bool:
+    try:
+        minio().head_object(Bucket=S3_BUCKET, Key=key)
+    except ClientError:
+        return False
+    return True
+
+
+def _used(app_db: ModuleType, tenant_id: str) -> Decimal:
+    rows = _rows(
+        app_db,
+        "SELECT used FROM quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
+        "AND period_start = :p",
+        t=tenant_id,
+        p=STORAGE_PERIOD,
+    )
+    return Decimal(rows[0]["used"]) if rows else Decimal(0)
+
+
+def _seed_used(app_db: ModuleType, tenant_id: str, used: Decimal | int) -> None:
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
+                "VALUES (:t, 'storage_bytes', :p, :u) "
+                "ON CONFLICT (tenant_id, metric, period_start) "
+                "DO UPDATE SET used = EXCLUDED.used"
+            ),
+            {"t": tenant_id, "p": STORAGE_PERIOD, "u": used},
+        )
+
+
+def _set_storage_gb(client: TestClient, hdrs: dict[str, str], storage_gb: int) -> None:
+    resp = client.patch(
+        "/api/v1/tenants/current",
+        json={"settings": {"limits": {"storage_gb": storage_gb}}},
+        headers=hdrs,
+    )
+    assert resp.status_code == 200, resp.text
+
+
+def _complete_in_thread(
+    tenant_id: str, actor_id: str, upload_id: str, results: list[tuple[str, Any]]
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.asset import _service
+
+    lock = threading.Lock()
+    try:
+        with with_tenant(tenant_id) as session:
+            result = _service.complete_upload(
+                session,
+                tenant_id=uuid.UUID(tenant_id),
+                actor_id=uuid.UUID(actor_id),
+                upload_id=uuid.UUID(upload_id),
+            )
+        entry: tuple[str, Any] = ("ok", result)
+    except BaseException as exc:
+        entry = ("err", exc)
+    with lock:
+        results.append(entry)
+
+
+def _concurrent_completes(
+    monkeypatch: pytest.MonkeyPatch,
+    tenant_id: str,
+    actor_id: str,
+    upload_ids: list[str],
+) -> list[tuple[str, Any]]:
+    barrier = threading.Barrier(len(upload_ids), timeout=15)
+    original_head = storage_service.Storage.head
+
+    def _synced_head(self: storage_service.Storage, key: str) -> dict[str, Any] | None:
+        meta = original_head(self, key)
+        barrier.wait()
+        return meta
+
+    monkeypatch.setattr(storage_service.Storage, "head", _synced_head)
+    results: list[tuple[str, Any]] = []
+    threads = [
+        threading.Thread(
+            target=_complete_in_thread,
+            args=(tenant_id, actor_id, upload_id, results),
+        )
+        for upload_id in upload_ids
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+    assert all(not thread.is_alive() for thread in threads)
+    return results
 
 
 def _rows(app_db: ModuleType, sql: str, **params: Any) -> list[dict[str, Any]]:

@@ -39,7 +39,7 @@ def guard_media(
         raise AppError("VALIDATION_ERROR", "Invalid moderation direction", 422)
     normalized_type = content_type.strip().lower()
     kind = "image" if normalized_type.startswith("image/") else "document"
-    decision = moderation_service._provider_decision(
+    decision = moderation_service.provider_decision(
         session,
         tenant_id,
         kind=kind,
@@ -88,7 +88,7 @@ def guard_media(
         target_id=uuid.UUID(str(target_id)),
         direction=direction,
         provider=provider,
-        policy_version=moderation_service._policy_version(),
+        policy_version=moderation_service.policy_version(),
         status=status,
         categories=categories,
         raw=raw,

@@ -41,6 +41,7 @@ def complete_upload(
     ctx: TenantContext = Depends(require_permission("project:write")),
 ) -> schemas.UploadCompleteOut:
     from app.core.db import with_tenant
+    from app.core.errors import AppError
     from app.modules.v1.asset import _service
 
     with with_tenant(ctx.tenant_id) as session:
@@ -51,7 +52,16 @@ def complete_upload(
             upload_id=id,
         )
     if result.enqueue_scan:
-        _service.enqueue_upload_scan(id)
+        try:
+            _service.enqueue_upload_scan(id)
+        except Exception as exc:
+            with with_tenant(ctx.tenant_id) as session:
+                _service.compensate_enqueue_failure(
+                    session, tenant_id=ctx.tenant_id, upload_id=id
+                )
+            raise AppError(
+                "SCAN_ENQUEUE_FAILED", "Failed to enqueue upload scan", 503
+            ) from exc
     return schemas.UploadCompleteOut(status=result.status)
 
 
