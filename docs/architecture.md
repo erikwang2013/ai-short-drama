@@ -110,9 +110,9 @@ backend/
 - **授权**：`tenant_id` 只来自认证上下文；对象级授权；RBAC 权限矩阵；跨租户 404；平台管理员与租户管理员分离 + break-glass 审计。
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
-- **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计仅 INSERT；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
+- **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计表 `app_rls` 仅保留 SELECT/INSERT（迁移 0003 回收 UPDATE/DELETE）；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
 - **v1.1.0 / v1.2.0 已落地的实现**：
-  - 认证/会话：Argon2id 密码哈希（未知邮箱登录执行 dummy Argon2 校验以对齐时序）；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`/me/password` 与 `/me/email-change` 当前密码校验 10 次/15min 限流；邀请创建/接受 60 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项（畸形项停止回退、支持 IPv4-mapped IPv6）；生产环境启动校验 `JWT_SECRET`（≥32 字节且非占位）、`CREDENTIAL_ENC_KEY`（base64 32 字节）、`MEDIA_SIGN_SECRET`（非占位）。
+  - 认证/会话：Argon2id 密码哈希（未知邮箱登录执行 dummy Argon2 校验以对齐时序）；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`/me/password` 与 `/me/email-change` 当前密码校验 10 次/15min 限流；邀请创建/接受 60 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项（畸形项停止回退、支持 IPv4-mapped IPv6）；生产环境启动校验 `JWT_SECRET`（≥32 字节且非占位）、`CREDENTIAL_ENC_KEY`（base64 32 字节）、`MEDIA_SIGN_SECRET`（≥32 字符、仅 `[A-Za-z0-9._~-]` 且非占位）、`CLAMAV_ENABLED=true`；`PROVIDER_BASE_URL_ALLOWLIST` 可选配置管理端 Provider 接口地址主机白名单。
   - 全局 API 防护（v1.2.0）：`ApiRateLimitMiddleware` 对 `/api/v1/*` 执行客户端 IP 限流（默认 3000 次/60s，`API_RATE_LIMIT_PER_MINUTE` 可配）及租户 `api_rpm` 配额（有效鉴权 token 的 `tid`，`resolve_entitlements` 获取；为 0 不额外限制）；超限返回统一 429 体 + `Retry-After` + `X-Request-Id` + `X-API-Version` + 安全头；`RATE_LIMIT_FAIL_CLOSED` 可控制 Redis 不可用时限流 fail-closed/fail-open（默认 fail-open）。
   - 接口防护：统一错误体（不透出内部细节，422 剥离 `input/ctx`）、`X-Request-Id` 白名单透传（500 日志与响应一致）、安全响应头（nosniff/Referrer-Policy/CSP/生产 HSTS）、请求体大小上限（默认 1 MiB）、`X-API-Version: v1`。
   - 数据保护：provider 凭据 AES-256-GCM 加密（`CREDENTIAL_ENC_KEY`，`v{ver}:{cipher}` 格式，密文只写不读，列表仅 `last4` 掩码）；SSRF 安全 HTTP 客户端（仅 https、全部解析 IP 必须公网、固定校验 IP 连接 + 原 Host/SNI、禁重定向）；上传预签名（类型/大小/存储配额、POST 或 PUT）+ `upload.scan`（magic bytes、ClamAV、40MP 像素上限、重编码去 EXIF、媒体审核）；审计 meta 卫生校验（拒绝 token/密码/邮箱/带 query URL/敏感键名与 camelCase 变体）。
@@ -171,6 +171,13 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 外部可靠投递需求 | — | 引入 outbox 表 |
 
 原则：先加 worker/队列 → 再分区/读副本 → 最后才拆服务。
+
+**数据增长与拆分策略**：
+- **先治理再拆分**：定期用 `pg_stat_user_tables`/`pg_total_relation_size` 监控表与索引膨胀；大对象（图片/视频/音频）只进对象存储，DB 仅存摘要与 `storage_key`；`erik_notification` 等按保留期清理，失败产物/原始报文按 TTL 归档。
+- **分区优先（时间 RANGE）**：`erik_audit_log` 已按月分区；`erik_generation_task`/`erik_generation_attempt` 单表 > 5000 万行按月分区 + 冷月 detach 归档到对象存储；`erik_credit_ledger`/`erik_notification` 达到阈值后同样按 `created_at` 月分区（分区表唯一索引需包含分区键，扣费幂等索引相应调整为 `(task_id, created_at)` 或独立幂等表）。
+- **读写分离与冷热分离**：报表 p95 > 300ms 先加只读副本；重报表/日志检索迁至 ClickHouse/数仓，避免 OLAP 拖垮主库。
+- **多租户分库（最后手段）**：所有业务表已带 `tenant_id` 且强制 RLS，具备按租户迁移条件；单库瓶颈时再按 `tenant_id` 哈希将租户迁至不同 PostgreSQL 集群（全局配置表独立/复制），应用层按租户路由。
+- **备份与恢复**：生产使用 pgBackRest/WAL-G 持续 WAL 归档 + 每日全量 + 月度恢复演练（RPO ≤ 1 分钟、RTO ≤ 30 分钟）；对象存储开启版本化与异地复制；详见 [deploy/docker.md §6.6](deploy/docker.md)。
 
 ## 13. 决策记录
 

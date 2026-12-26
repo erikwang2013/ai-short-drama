@@ -124,21 +124,22 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `API_RATE_LIMIT_ENABLED` | `true` | 全局 API 限流开关（`/api/v1/*`，按客户端 IP + 租户 `api_rpm`） |
 | `API_RATE_LIMIT_PER_MINUTE` | `3000` | 单客户端 IP 每分钟 `/api/v1` 请求上限（滑动窗口） |
 | `RATE_LIMIT_FAIL_CLOSED` | `false` | Redis 限流后端不可用时是否拒绝请求（`false`=fail-open 并告警；`true`=fail-closed） |
-| `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**） |
-| `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**） |
+| `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**：≥32 字符且仅 `[A-Za-z0-9._~-]`，避免 `$`/空白破坏 envsubst 与 secure_link） |
+| `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**：≥32 字节且非占位值） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
 | `TRUSTED_PROXIES` | 空 | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP） |
 | `CREDENTIAL_ENC_KEY` | 空（**生产必设**） | base64 编码的 32 字节 AES-256-GCM 密钥，用于加密 provider 凭据（BYOK/平台凭据）；为空时凭据读写返回 503 `KMS_UNAVAILABLE` |
 | `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些账号可访问 `/api/v1/admin/*` |
+| `PROVIDER_BASE_URL_ALLOWLIST` | 空 | 管理端 Provider `base_url` 主机白名单（逗号分隔精确主机或 `.suffix`；空=不限制；非空时创建/更新不匹配返回 422） |
 | `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请） |
 | `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | JSON API 请求体上限（超出 413 `PAYLOAD_TOO_LARGE`；媒体经 nginx 预签名上传，不走 API） |
 | `MODERATION_POLICY_VERSION` | `v1` | 写入 `erik_moderation_record.policy_version` 的审核策略版本 |
 | `MODERATION_BLOCKLIST` | 空 | 本地审核词表（逗号分隔，大小写不敏感，子串命中即 blocked） |
 | `CLAMAV_HOST` / `CLAMAV_PORT` | `clamav` / `3310` | clamd TCP 地址（compose 内网） |
-| `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；生产建议保持开启（clamd 不可达时上传 fail-closed 拒绝） |
+| `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；非 dev/test 环境启动校验强制为 `true`（clamd 不可达时上传 fail-closed 拒绝） |
 
-> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。
+> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。非 dev/test 环境启动校验：`JWT_SECRET` ≥32 字节且非占位、`MEDIA_SIGN_SECRET` ≥32 字符且仅 `[A-Za-z0-9._~-]`、`CREDENTIAL_ENC_KEY` 为合法 base64 32 字节、`CLAMAV_ENABLED=true`。
 
 ---
 
@@ -337,6 +338,9 @@ $DC logs -f --tail=100 api worker-orch beat nginx
   ```
 
   `erikwang2013/oss` 同理：用 `aws s3 sync --endpoint-url ... s3://media /backup/media` 或 `mc mirror`；也可停写后冷备其 `data/`、`staging/` 目录（含 `.oss.sys/`）。
+
+- **生产 RPO/RTO 建议（PITR）**：使用 pgBackRest 或 WAL-G 将每日全量 + 持续 WAL 归档到开启版本化/服务端加密的独立备份桶，`archive_timeout=60s`；目标 RPO ≤ 1 分钟、RTO ≤ 30 分钟，保留 7 日 / 4 周 / 6 月。对象存储开启桶版本化并做异地 `mc mirror`/S3 replication。
+- **恢复演练与顺序**：每月至少执行一次恢复到新实例演练并记录耗时；事故时先停 `api`/`worker-*` 写入（保留现场快照），PITR 到事故前时间点 → 校验行数/约束/RLS → 切换连接 → 对象存储对账（`storage.reconcile`）→ 重新入队未完成任务。Redis 缓存可重建，数据库与对象存储以备份/PITR 为准。
 
 ### 6.7 重置数据（危险）
 
