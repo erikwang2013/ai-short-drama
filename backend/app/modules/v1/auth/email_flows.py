@@ -29,6 +29,8 @@ from app.modules.v1.auth.tokens import consume_token, invalidate_tokens, issue_t
 
 TOKEN_RATE_LIMIT = 20
 TOKEN_RATE_WINDOW_S = 5 * 60
+PW_CHECK_MAX_ATTEMPTS = 10
+PW_CHECK_WINDOW_S = 15 * 60
 
 
 def _invalid_email_token() -> AppError:
@@ -189,6 +191,12 @@ def change_password(
         user = session.get(AppUser, user_id)
         if user is None or user.status != "active":
             raise _invalid_token()
+        _enforce_rate_limit(
+            f"pwcheck:{user_id}",
+            PW_CHECK_MAX_ATTEMPTS,
+            PW_CHECK_WINDOW_S,
+            "Too many password attempts",
+        )
         if not current_password or not verify_password(current_password, user.password_hash):
             raise AppError("INVALID_PASSWORD", "Current password is incorrect", 403)
         user.password_hash = hash_password(new_password)
@@ -221,6 +229,12 @@ def request_email_change(
         user = session.get(AppUser, user_id)
         if user is None or user.status != "active":
             raise _invalid_token()
+        _enforce_rate_limit(
+            f"pwcheck:{user_id}",
+            PW_CHECK_MAX_ATTEMPTS,
+            PW_CHECK_WINDOW_S,
+            "Too many password attempts",
+        )
         if not current_password or not verify_password(
             current_password, user.password_hash
         ):

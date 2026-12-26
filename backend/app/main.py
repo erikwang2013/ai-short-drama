@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.entitlements import tenant_api_rpm
 from app.core.errors import (
     AppError,
     app_error_handler,
@@ -10,10 +11,12 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.core.middleware import (
+    ApiRateLimitMiddleware,
     BodySizeLimitMiddleware,
     RequestIdMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.core.security import decode_token
 from app.modules.v1.asset.router import router as asset_router
 from app.modules.v1.auth.router import router as auth_router
 from app.modules.v1.generation.admin_router import router as generation_admin_router
@@ -36,6 +39,11 @@ def create_app() -> FastAPI:
     # add_middleware is LIFO: the last added middleware runs outermost.
     app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(
+        ApiRateLimitMiddleware,
+        tenant_limit_lookup=tenant_api_rpm,
+        token_decoder=decode_token,
+    )
     app.add_middleware(RequestIdMiddleware)
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(tenant_router, prefix="/api/v1")

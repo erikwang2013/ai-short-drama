@@ -143,9 +143,9 @@ async def validation_exception_handler(request: Request, exc: Exception) -> JSON
 
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception(
-        "unhandled exception", extra={"request_id": request_id_of(request)}
-    )
+    rid = request_id_of(request)
+    request.state.request_id = rid
+    logger.exception("unhandled exception", extra={"request_id": rid})
     return _error_response(
         request,
         status_code=500,

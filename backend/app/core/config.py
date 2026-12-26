@@ -1,6 +1,12 @@
+import base64
+import binascii
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_ENVS = {"dev", "development", "local", "test"}
+_PLACEHOLDER_SECRETS = {"change-me", "test-jwt-secret"}
 
 
 class Settings(BaseSettings):
@@ -38,6 +44,34 @@ class Settings(BaseSettings):
     CLAMAV_HOST: str = "clamav"
     CLAMAV_PORT: int = 3310
     CLAMAV_ENABLED: bool = True
+    # Global per-IP API limit; per-tenant api_rpm (plan limit) is enforced separately.
+    API_RATE_LIMIT_ENABLED: bool = True
+    API_RATE_LIMIT_PER_MINUTE: int = 3000
+    RATE_LIMIT_FAIL_CLOSED: bool = False
+
+    @model_validator(mode="after")
+    def _validate_production_secrets(self) -> "Settings":
+        if self.APP_ENV.lower() in _DEV_ENVS:
+            return self
+        if len(self.JWT_SECRET) < 32 or self.JWT_SECRET in _PLACEHOLDER_SECRETS:
+            raise ValueError(
+                "JWT_SECRET must be at least 32 characters and not a placeholder outside dev"
+            )
+        if self.MEDIA_SIGN_SECRET == "change-me" or len(self.MEDIA_SIGN_SECRET) < 8:
+            raise ValueError(
+                "MEDIA_SIGN_SECRET must be at least 8 characters and not a placeholder "
+                "outside dev"
+            )
+        raw_key = self.CREDENTIAL_ENC_KEY.strip()
+        if not raw_key:
+            raise ValueError("CREDENTIAL_ENC_KEY is required outside dev")
+        try:
+            decoded = base64.b64decode(raw_key, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("CREDENTIAL_ENC_KEY must be valid base64") from exc
+        if len(decoded) != 32:
+            raise ValueError("CREDENTIAL_ENC_KEY must decode to 32 bytes")
+        return self
 
 
 @lru_cache

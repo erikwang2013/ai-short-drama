@@ -1,5 +1,9 @@
 """API conventions: error envelope, request id, real client IP, security headers, cursors."""
 
+import asyncio
+import base64
+import json
+import logging
 import re
 import uuid
 from collections.abc import Iterator
@@ -12,7 +16,7 @@ from redis import Redis
 from starlette.requests import Request as StarletteRequest
 
 from app.core.config import get_settings
-from app.core.errors import AppError
+from app.core.errors import AppError, unhandled_exception_handler
 from app.core.middleware import client_ip
 from app.core.pagination import decode_cursor, encode_cursor
 from app.core.ratelimit import hit
@@ -43,6 +47,8 @@ def api_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("TRUSTED_PROXIES", raising=False)
     monkeypatch.delenv("MAX_REQUEST_BODY_BYTES", raising=False)
+    for key in ("API_RATE_LIMIT_ENABLED", "API_RATE_LIMIT_PER_MINUTE", "RATE_LIMIT_FAIL_CLOSED"):
+        monkeypatch.delenv(key, raising=False)
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -141,6 +147,51 @@ def test_client_ip_falls_back_when_peer_invalid(api_env: None) -> None:
     assert client_ip(StarletteRequest(scope)) == "unknown"
 
 
+def test_client_ip_malformed_xff_stops_and_falls_back(
+    api_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.0/8")
+    get_settings.cache_clear()
+
+    def _ip(peer: str, xff: str) -> str:
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": "/",
+            "headers": [(b"x-forwarded-for", xff.encode())],
+            "client": (peer, 1234),
+        }
+        return client_ip(StarletteRequest(scope))
+
+    # Rightmost hop malformed: do not keep walking left to an attacker-supplied IP.
+    assert _ip("10.1.2.3", "203.0.113.5, not-an-ip") == "10.1.2.3"
+    assert _ip("10.1.2.3", "203.0.113.5, not-an-ip, 10.0.0.7") == "10.1.2.3"
+    assert _ip("198.51.100.7", "203.0.113.5, not-an-ip") == "198.51.100.7"
+
+
+def test_client_ip_unwraps_ipv4_mapped_ipv6_for_trusted_proxy(
+    api_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.0/8")
+    get_settings.cache_clear()
+    mapped_peer = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "headers": [(b"x-forwarded-for", b"203.0.113.5")],
+        "client": ("::ffff:10.1.2.3", 1234),
+    }
+    assert client_ip(StarletteRequest(mapped_peer)) == "203.0.113.5"
+    mapped_xff = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "headers": [(b"x-forwarded-for", b"::ffff:203.0.113.5")],
+        "client": ("10.1.2.3", 1234),
+    }
+    assert client_ip(StarletteRequest(mapped_xff)) == "203.0.113.5"
+
+
 def test_forged_xff_ignored_and_rate_limit_counts_by_socket_ip(
     api_env: None, redis_db15: Redis
 ) -> None:
@@ -223,6 +274,9 @@ def test_hsts_enabled_for_production_non_localhost(
     api_env: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CREDENTIAL_ENC_KEY", base64.b64encode(bytes(range(32))).decode()
+    )
     get_settings.cache_clear()
     prod = TestClient(create_app(), base_url="https://api.example.com")
     resp = prod.get("/healthz")
@@ -271,6 +325,27 @@ def test_unhandled_exception_uses_unified_envelope(api_env: None) -> None:
     assert "secret boom detail" not in resp.text
 
 
+def test_unhandled_exception_log_and_response_share_generated_request_id(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/api/v1/_test/boom",
+        "headers": [],
+        "query_string": b"",
+        "scheme": "http",
+        "server": ("testserver", 80),
+    }
+    request = StarletteRequest(scope)
+    with caplog.at_level(logging.ERROR):
+        response = asyncio.run(unhandled_exception_handler(request, RuntimeError("boom")))
+    body = json.loads(response.body)
+    assert body["request_id"] == response.headers["x-request-id"]
+    records = [r for r in caplog.records if r.getMessage() == "unhandled exception"]
+    assert records and records[0].request_id == body["request_id"]
+
+
 def test_cursor_roundtrip_preserves_microseconds_utc() -> None:
     dt = datetime(2026, 12, 26, 8, 9, 10, 123456, tzinfo=timezone.utc)
     item_id = uuid.uuid4()
@@ -308,4 +383,4 @@ def test_invalid_cursor_raises_app_error(bad_cursor: str) -> None:
     with pytest.raises(AppError) as exc_info:
         decode_cursor(bad_cursor)
     assert exc_info.value.code == "INVALID_CURSOR"
-    assert exc_info.value.status_code in (400, 422)
+    assert exc_info.value.status_code == 400

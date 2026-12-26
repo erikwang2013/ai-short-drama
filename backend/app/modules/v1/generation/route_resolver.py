@@ -20,6 +20,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.cache import CACHE_MISS, CacheMiss, cache_aside
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.modules.v1.generation.params_merge import (
@@ -212,47 +213,59 @@ def _load_chain_rows(
     )
 
 
+def _refs_from_rows(rows: list[ModelRoute]) -> list[_RouteRef]:
+    return [
+        _RouteRef(r.id, r.tenant_id, r.provider_model_id, dict(r.params or {}), r.priority)
+        for r in rows
+    ]
+
+
 def _route_chain(
     session: Session, tenant_id: uuid.UUID | None, kind: str, purpose: str
 ) -> list[_RouteRef]:
     """Enabled route chain: tenant-only chain if the tenant has any, else global.
 
-    Only route references are cached; params validation, capabilities, pricing
-    and credential lookup always run fresh per call.
+    Only route references are cached; params/capabilities/pricing/credentials run
+    fresh. Empty chains are cached briefly as misses with the version tag checked.
     """
     client: Redis | None = None
     version: str | None = None
-    cache_key: str | None = None
-    raw: str | bytes | None = None
     try:
         client = _redis()
         version = _cache_version(client, tenant_id)
-        cache_key = _cache_key(tenant_id, kind, purpose)
-        raw = client.get(cache_key)
     except (RedisError, OSError):
         client = None
-    if raw is not None:
-        cached = _parse_cached(raw)
-        if cached is not None and cached[0] == version:
-            return cached[1]
-    rows = _load_chain_rows(session, tenant_id, kind, purpose)
-    chain = [
-        _RouteRef(
-            id=row.id,
-            tenant_id=row.tenant_id,
-            provider_model_id=row.provider_model_id,
-            params=dict(row.params or {}),
-            priority=row.priority,
-        )
-        for row in rows
-    ]
-    if client is not None and cache_key is not None and version is not None:
-        payload = json.dumps({"v": version, "routes": [_ref_json(r) for r in chain]})
+    if client is None or version is None:
+        return _refs_from_rows(_load_chain_rows(session, tenant_id, kind, purpose))
+
+    cache_key = _cache_key(tenant_id, kind, purpose)
+    version_tag = version
+
+    def _decode(raw: str) -> list[_RouteRef] | CacheMiss | None:
         try:
-            client.set(cache_key, payload, ex=CACHE_TTL_S)
-        except (RedisError, OSError):
-            logger.warning("route cache write failed")
-    return chain
+            data = json.loads(raw)
+        except (ValueError, TypeError):
+            return None
+        if isinstance(data, dict) and data.get("v") == version_tag and data.get("miss") is True:
+            return CACHE_MISS
+        cached = _parse_cached(raw)
+        return cached[1] if cached is not None and cached[0] == version_tag else None
+
+    def _encode(refs: list[_RouteRef]) -> str:
+        return json.dumps({"v": version_tag, "routes": [_ref_json(r) for r in refs]})
+
+    def _encode_miss() -> str:
+        return json.dumps({"v": version_tag, "miss": True})
+
+    def _loader() -> list[_RouteRef] | CacheMiss:
+        refs = _refs_from_rows(_load_chain_rows(session, tenant_id, kind, purpose))
+        return refs or CACHE_MISS
+
+    result = cache_aside(
+        cache_key, _loader, ttl_s=CACHE_TTL_S, redis=client,
+        decode=_decode, encode=_encode, encode_miss=_encode_miss,
+    )
+    return [] if isinstance(result, CacheMiss) else result
 
 
 # --------------------------------------------------------------------------

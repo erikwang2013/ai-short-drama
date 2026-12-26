@@ -19,6 +19,7 @@ from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 
+from app.core.cache import CACHE_MISS, CacheMiss, cache_aside
 from app.core.config import get_settings
 from app.core.errors import AppError
 
@@ -237,39 +238,66 @@ def _cache_key(tenant_id: uuid.UUID, version: str) -> str:
     return f"ent:{tenant_id}:v{version}"
 
 
-def resolve_entitlements(session: Session, tenant_id: uuid.UUID) -> Entitlements:
-    """Effective entitlements for a tenant; Redis cached 60s, DB fallback on failure."""
-    cache_key: str | None = None
-    cached: bytes | str | None = None
+def _decode_entitlements(raw: str) -> Entitlements | None:
     try:
-        client = _redis()
-        version = client.get(_version_key(tenant_id)) or "0"
-        cache_key = _cache_key(tenant_id, str(version))
-        cached = client.get(cache_key)
-    except (RedisError, OSError):
-        client = None
-        cache_key = None
-    if cached:
-        try:
-            return Entitlements.model_validate_json(cached)
-        except ValidationError:
-            logger.warning("discarding corrupt entitlements cache entry")
+        return Entitlements.model_validate_json(raw)
+    except ValidationError:
+        logger.warning("discarding corrupt entitlements cache entry")
+        return None
 
+
+def _load_entitlements(session: Session, tenant_id: uuid.UUID) -> Entitlements | CacheMiss:
     from app.modules.v1.tenant.models import Plan, Tenant
 
     tenant = session.get(Tenant, tenant_id)
     if tenant is None:
-        raise AppError("NOT_FOUND", "Tenant not found", 404)
+        return CACHE_MISS
     plan = session.get(Plan, tenant.plan_code)
     if plan is None:
-        raise AppError("NOT_FOUND", "Plan not found", 404)
-    ent = build_entitlements(plan, tenant.type, tenant.settings)
-    if cache_key is not None:
-        try:
-            _redis().set(cache_key, ent.model_dump_json(), ex=CACHE_TTL_S)
-        except (RedisError, OSError):
-            logger.warning("entitlements cache write failed")
+        return CACHE_MISS
+    return build_entitlements(plan, tenant.type, tenant.settings)
+
+
+def _encode_entitlements(ent: Entitlements) -> str:
+    return ent.model_dump_json()
+
+
+def resolve_entitlements(session: Session, tenant_id: uuid.UUID) -> Entitlements:
+    """Effective entitlements for a tenant; Redis cached 60s, DB fallback on failure."""
+    client: Redis | None = None
+    cache_key: str | None = None
+    try:
+        client = _redis()
+        version = client.get(_version_key(tenant_id)) or "0"
+        cache_key = _cache_key(tenant_id, str(version))
+    except (RedisError, OSError):
+        client = None
+    if client is None or cache_key is None:
+        ent: Entitlements | CacheMiss = _load_entitlements(session, tenant_id)
+    else:
+        ent = cache_aside(
+            cache_key,
+            lambda: _load_entitlements(session, tenant_id),
+            ttl_s=CACHE_TTL_S,
+            redis=client,
+            decode=_decode_entitlements,
+            encode=_encode_entitlements,
+        )
+    if isinstance(ent, CacheMiss):
+        raise AppError("NOT_FOUND", "Tenant not found", 404)
     return ent
+
+
+def tenant_api_rpm(tenant_id: uuid.UUID) -> int:
+    """Plan api_rpm for a tenant (0 = no tenant cap); lookup errors fall back to 0."""
+    try:
+        from app.core.db import SessionLocal
+
+        with SessionLocal() as session:
+            return int(resolve_entitlements(session, tenant_id).limits.api_rpm)
+    except Exception:
+        logger.warning("tenant api_rpm lookup failed", extra={"tenant_id": str(tenant_id)})
+        return 0
 
 
 def invalidate_entitlements(tenant_id: uuid.UUID | str) -> None:

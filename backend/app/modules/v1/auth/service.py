@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core import ratelimit
 from app.core.audit import audit
+from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
 from app.core.mail import get_mailer
@@ -38,6 +39,20 @@ logger = logging.getLogger(__name__)
 PERSONAL_PLAN_CODE = "personal_free"
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_S = 15 * 60
+_dummy_password_hash: str | None = None
+
+
+def _dummy_hash() -> str:
+    # Cached Argon2id hash so unknown-email logins do comparable verification work.
+    global _dummy_password_hash
+    if _dummy_password_hash is None:
+        _dummy_password_hash = hash_password("timing-equalization-dummy")
+    return _dummy_password_hash
+
+
+def _verify_login_password(password: str, user: AppUser | None) -> bool:
+    password_hash = user.password_hash if user is not None else _dummy_hash()
+    return verify_password(password, password_hash)
 
 
 def _now() -> datetime:
@@ -65,7 +80,9 @@ def _invalid_token() -> AppError:
 def _enforce_rate_limit(
     key: str, limit: int, window_s: int, message: str
 ) -> ratelimit.RateLimitResult:
-    result = ratelimit.hit(key, limit, window_s)
+    result = ratelimit.hit(
+        key, limit, window_s, fail_closed=get_settings().RATE_LIMIT_FAIL_CLOSED
+    )
     if not result.allowed:
         retry_after = max(1, math.ceil(result.retry_after_s))
         raise AppError(
@@ -193,7 +210,7 @@ def login(
         user = session.scalar(select(AppUser).where(AppUser.email == email))
         tenant_id = _primary_tenant_id(session, user.id) if user is not None else None
 
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None or not _verify_login_password(password, user):
         failures = max(1, LOGIN_MAX_FAILURES - limit.remaining)
         sleep(ratelimit.progressive_delay(failures))
         if user is not None and tenant_id is not None:

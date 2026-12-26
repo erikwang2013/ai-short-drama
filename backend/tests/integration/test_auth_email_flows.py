@@ -40,6 +40,7 @@ def _clear_redis_keys() -> None:
     try:
         keys = list(client.scan_iter(match="rl:token:*"))
         keys += list(client.scan_iter(match=f"rl:login:*{TEST_EMAIL_DOMAIN}*"))
+        keys += list(client.scan_iter(match="rl:pwcheck:*"))
         if keys:
             client.delete(*keys)
     finally:
@@ -391,6 +392,35 @@ def test_reset_password_revokes_sessions_and_tokens(
     meta_text = str(audits[0].meta)
     assert raw not in meta_text
     assert NEW_PASSWORD not in meta_text
+
+
+def test_password_change_rate_limited_before_password_verify(
+    email_client: TestClient,
+    capture_mailer: CaptureMailer,
+    app_db: ModuleType,
+) -> None:
+    email = _email()
+    registered = _register(email_client, email)
+    user_id = registered["id"]
+    tokens = _login(email_client, email)
+    headers = _auth_headers(tokens)
+    for _ in range(10):
+        wrong = email_client.post(
+            "/api/v1/me/password",
+            json={"current_password": "WrongPass!1", "new_password": NEW_PASSWORD},
+            headers=headers,
+        )
+        assert wrong.status_code == 403
+        assert wrong.json()["code"] == "INVALID_PASSWORD"
+    blocked = email_client.post(
+        "/api/v1/me/password",
+        json={"current_password": PASSWORD, "new_password": NEW_PASSWORD},
+        headers=headers,
+    )
+    assert blocked.status_code == 429
+    assert blocked.json()["code"] == "RATE_LIMITED"
+    assert int(blocked.headers["retry-after"]) >= 1
+    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :uid", uid=user_id) == 1
 
 
 def test_change_password_requires_current_password(

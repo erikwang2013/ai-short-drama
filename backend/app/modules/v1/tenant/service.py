@@ -1,5 +1,6 @@
 """Tenant lifecycle, member management, invites and plan catalog."""
 
+import math
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -10,6 +11,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import ratelimit
 from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
@@ -41,11 +43,24 @@ from app.modules.v1.tenant.schemas import (
 
 PLAN_BY_TYPE = {"team": "team_studio", "enterprise": "enterprise"}
 INVITE_TTL_S = 7 * 24 * 60 * 60
+INVITE_RATE_LIMIT = 60
+INVITE_RATE_WINDOW_S = 5 * 60
 ROLE_RANK = {"viewer": 0, "reviewer": 1, "editor": 2, "producer": 3, "admin": 4, "owner": 5}
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _enforce_rate_limit(key: str, limit: int, window_s: int, message: str) -> None:
+    result = ratelimit.hit(
+        key, limit, window_s, fail_closed=get_settings().RATE_LIMIT_FAIL_CLOSED
+    )
+    if not result.allowed:
+        retry_after = max(1, math.ceil(result.retry_after_s))
+        raise AppError(
+            "RATE_LIMITED", message, 429, headers={"Retry-After": str(retry_after)}
+        )
 
 
 def _tenant_out(tenant: Tenant, ent: Entitlements) -> TenantOut:
@@ -189,6 +204,12 @@ def _render_invite_email(tenant_name: str, role: str, token: str) -> tuple[str, 
 def invite_member(
     tenant_id: uuid.UUID, actor_id: uuid.UUID, email: str, role: str
 ) -> MemberInviteOut:
+    _enforce_rate_limit(
+        f"invite:{actor_id}",
+        INVITE_RATE_LIMIT,
+        INVITE_RATE_WINDOW_S,
+        "Too many invitations",
+    )
     now = _now()
     raw_token = secrets.token_urlsafe(32)
     expires_at = now + timedelta(seconds=INVITE_TTL_S)
@@ -227,7 +248,15 @@ def invite_member(
     return MemberInviteOut(id=invite_id, email=email, role=role, expires_at=expires_at)
 
 
-def accept_invite(token: str, user_id: uuid.UUID) -> InviteAcceptOut:
+def accept_invite(
+    token: str, user_id: uuid.UUID, *, ip: str | None = None
+) -> InviteAcceptOut:
+    _enforce_rate_limit(
+        f"invite_accept:{ip or 'unknown'}",
+        INVITE_RATE_LIMIT,
+        INVITE_RATE_WINDOW_S,
+        "Too many invite attempts",
+    )
     now = _now()
     token_hash = hash_token(token)
     # Invites are cross-tenant, so the tenant is unknown until lookup. Run the

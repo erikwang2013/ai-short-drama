@@ -184,6 +184,37 @@ def test_ratelimit_fails_open_when_redis_unavailable() -> None:
     assert result.retry_after_s == 0.0
 
 
+def test_ratelimit_fails_closed_when_redis_unavailable() -> None:
+    broken = Redis.from_url(
+        "redis://127.0.0.1:1/15", socket_connect_timeout=0.1, socket_timeout=0.1
+    )
+    result = hit(
+        f"unit-down-{uuid.uuid4().hex}", 5, 60, redis=broken, fail_closed=True
+    )
+    assert result.allowed is False
+    assert result.limit == 5
+    assert result.remaining == 0
+    assert result.retry_after_s == 60.0
+
+
+def test_login_unknown_email_still_verifies_dummy_argon2_hash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.modules.v1.auth import service
+
+    seen: list[str] = []
+    real_verify = service.verify_password
+
+    def spy(password: str, hash_: str) -> bool:
+        seen.append(hash_)
+        return real_verify(password, hash_)
+
+    monkeypatch.setattr(service, "verify_password", spy)
+    assert service._dummy_hash().startswith("$argon2id$")
+    assert service._verify_login_password("CorrectHorse!1", None) is False
+    assert seen and seen[0].startswith("$argon2id$")
+
+
 def test_progressive_delay_increases_and_caps() -> None:
     assert progressive_delay(0) == 0.0
     delays = [progressive_delay(n) for n in range(1, 7)]

@@ -41,6 +41,8 @@ def _clear_redis_keys() -> None:
     client = Redis.from_url(REDIS_DB15, decode_responses=True)
     try:
         keys = list(client.scan_iter(match=f"rl:login:*{TEST_EMAIL_DOMAIN}*"))
+        keys += list(client.scan_iter(match="rl:invite:*"))
+        keys += list(client.scan_iter(match="rl:invite_accept:*"))
         keys += list(client.scan_iter(match="ent:*"))
         if keys:
             client.delete(*keys)
@@ -921,3 +923,44 @@ def test_tenant_lifecycle_entitlements_and_plan_list(
     assert cleared.json()["limits"]["seats"] == 10
     assert cleared.json()["features"]["quick_mode"] is False
     assert cleared.json()["flow"]["auto_advance"] is False
+
+
+def test_invite_create_and_accept_are_rate_limited(
+    tenant_client: tuple[TestClient, CaptureMailer],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.modules.v1.tenant import service as tenant_service
+
+    client, _mailer = tenant_client
+    owner_email = _email()
+    _register(client, owner_email)
+    tokens = _login(client, owner_email)
+    team_id = _create_team(client, tokens)
+    headers = _headers(tokens, team_id)
+    monkeypatch.setattr(tenant_service, "INVITE_RATE_LIMIT", 1)
+
+    created = client.post(
+        "/api/v1/tenants/current/members",
+        json={"email": _email(), "role": "viewer"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    blocked_create = client.post(
+        "/api/v1/tenants/current/members",
+        json={"email": _email(), "role": "viewer"},
+        headers=headers,
+    )
+    assert blocked_create.status_code == 429
+    assert blocked_create.json()["code"] == "RATE_LIMITED"
+    assert int(blocked_create.headers["retry-after"]) >= 1
+
+    bad_accept = client.post(
+        "/api/v1/invites/not-a-real-token/accept", headers=_headers(tokens)
+    )
+    assert bad_accept.status_code == 404
+    blocked_accept = client.post(
+        "/api/v1/invites/not-a-real-token/accept", headers=_headers(tokens)
+    )
+    assert blocked_accept.status_code == 429
+    assert blocked_accept.json()["code"] == "RATE_LIMITED"
+    assert int(blocked_accept.headers["retry-after"]) >= 1

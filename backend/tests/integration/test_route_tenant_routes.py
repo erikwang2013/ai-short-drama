@@ -280,3 +280,39 @@ def test_route_cache_hit_invalidation_isolation_and_fail_open(
     fallback = _resolve(other, kind, purpose, {})
     assert [str(c.provider_model_id) for c in fallback] == [m1["id"]]
     route_resolver.invalidate_route_cache(None)
+
+
+def test_empty_route_chain_negative_cached_and_versioned(
+    route_client: TestClient,
+    app_db: ModuleType,
+    redis_db15: Redis,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    headers, admin = _admin(route_client)
+    tenant = _admin_tenant_id(app_db, admin["id"])
+    kind, purpose = "llm", f"empty_{uuid.uuid4().hex[:8]}"
+    real_loader = route_resolver._load_chain_rows
+    calls = 0
+
+    def _spy(session: Any, tid: Any, k: str, p: str) -> Any:
+        nonlocal calls
+        calls += 1
+        return real_loader(session, tid, k, p)
+
+    def _no_route() -> None:
+        with pytest.raises(AppError) as exc_info:
+            _resolve(tenant, kind, purpose, {})
+        assert exc_info.value.code == "NO_ROUTE"
+
+    monkeypatch.setattr(route_resolver, "_load_chain_rows", _spy)
+    _no_route()
+    cache_key = f"routes:{tenant}:{kind}:{purpose}"
+    assert redis_db15.exists(cache_key)
+    ttl = redis_db15.ttl(cache_key)
+    assert 0 < ttl <= 10
+    _no_route()
+    assert calls == 1
+    route_resolver.invalidate_route_cache(None)
+    _no_route()
+    assert calls == 2
+    route_resolver.invalidate_route_cache(None)

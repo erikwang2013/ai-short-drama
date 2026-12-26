@@ -2,9 +2,10 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.deps import UserClaims, get_current_user
+from app.core.middleware import client_ip
 from app.core.permissions import TenantContext, get_tenant_id, require_permission
 from app.modules.v1.tenant import schemas
 
@@ -92,11 +93,12 @@ def remove_member(
 @router.post("/invites/{token}/accept", response_model=schemas.InviteAcceptOut)
 def accept_invite(
     token: str,
+    request: Request,
     claims: UserClaims = Depends(get_current_user),
 ) -> schemas.InviteAcceptOut:
     from app.modules.v1.tenant import service
 
-    return service.accept_invite(token, claims.user_id)
+    return service.accept_invite(token, claims.user_id, ip=client_ip(request))
 
 
 @router.get("/plans", response_model=list[schemas.PlanOut])

@@ -1,4 +1,4 @@
-"""Redis sliding-window rate limiter with fail-open behavior."""
+"""Redis sliding-window rate limiter (fail-open by default, optional fail-closed)."""
 
 import logging
 import time
@@ -56,7 +56,14 @@ def _key(key: str) -> str:
     return f"rl:{key}"
 
 
-def hit(key: str, limit: int, window_s: int, redis: Redis | None = None) -> RateLimitResult:
+def hit(
+    key: str,
+    limit: int,
+    window_s: int,
+    redis: Redis | None = None,
+    *,
+    fail_closed: bool = False,
+) -> RateLimitResult:
     client = redis if redis is not None else _default_client()
     now = time.time()
     try:
@@ -70,6 +77,13 @@ def hit(key: str, limit: int, window_s: int, redis: Redis | None = None) -> Rate
             f"{now}:{uuid.uuid4().hex}",
         )
     except (RedisError, OSError):
+        if fail_closed:
+            logger.warning(
+                "rate limit backend unavailable, failing closed", extra={"rl_key": key}
+            )
+            return RateLimitResult(
+                allowed=False, limit=limit, remaining=0, retry_after_s=float(window_s)
+            )
         logger.warning("rate limit backend unavailable, failing open", extra={"rl_key": key})
         return RateLimitResult(allowed=True, limit=limit, remaining=limit, retry_after_s=0.0)
     allowed = bool(int(raw[0]))

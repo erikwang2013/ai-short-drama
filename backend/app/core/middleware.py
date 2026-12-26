@@ -1,19 +1,27 @@
-"""Request ID, security headers, body size limit and real client IP helpers."""
+"""Request ID, security headers, body size limit, API rate limit and client IP helpers."""
 
 import ipaddress
 import json
+import logging
+import math
 import re
 import uuid
+from collections.abc import Callable
 from contextvars import ContextVar
+from typing import Protocol
 
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core import ratelimit
 from app.core.config import Settings, get_settings
 
 DEFAULT_MAX_BODY_BYTES = 1024 * 1024
+DEFAULT_API_RATE_LIMIT_PER_MINUTE = 3000
+API_RATE_LIMIT_WINDOW_S = 60
 REQUEST_ID_HEADER = "X-Request-Id"
 API_VERSION_HEADER = "X-API-Version"
 _API_VERSION_PREFIX = "/api/v1"
@@ -28,6 +36,7 @@ _BASE_SECURITY_HEADERS = {
 _HSTS_VALUE = "max-age=31536000; includeSubDomains"
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="")
+logger = logging.getLogger(__name__)
 
 
 def _settings_or_none() -> Settings | None:
@@ -120,6 +129,123 @@ class _BodyTooLarge(Exception):
     pass
 
 
+class _TokenClaims(Protocol):
+    tid: uuid.UUID | None
+
+
+def _api_limit_retry_after(
+    request: Request,
+    settings: Settings | None,
+    tenant_limit_lookup: Callable[[uuid.UUID], int] | None,
+    token_decoder: Callable[[str, str], _TokenClaims] | None,
+) -> int | None:
+    limit = (
+        settings.API_RATE_LIMIT_PER_MINUTE
+        if settings is not None
+        else DEFAULT_API_RATE_LIMIT_PER_MINUTE
+    )
+    fail_closed = settings.RATE_LIMIT_FAIL_CLOSED if settings is not None else False
+    ip = client_ip(request)
+    result = ratelimit.hit(
+        f"api:ip:{ip}", limit, API_RATE_LIMIT_WINDOW_S, fail_closed=fail_closed
+    )
+    if not result.allowed:
+        return max(1, math.ceil(result.retry_after_s))
+
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    token = token.strip()
+    if scheme.lower() != "bearer" or not token or token_decoder is None:
+        return None
+    try:
+        payload = token_decoder(token, "access")
+    except Exception:
+        # Invalid tokens are rejected by the auth dependency; skip tenant limiting here.
+        return None
+    if payload.tid is None or tenant_limit_lookup is None:
+        return None
+    api_rpm = tenant_limit_lookup(payload.tid)
+    if api_rpm <= 0:
+        return None
+    tenant_result = ratelimit.hit(
+        f"api:tenant:{payload.tid}",
+        api_rpm,
+        API_RATE_LIMIT_WINDOW_S,
+        fail_closed=fail_closed,
+    )
+    if not tenant_result.allowed:
+        return max(1, math.ceil(tenant_result.retry_after_s))
+    return None
+
+
+class ApiRateLimitMiddleware:
+    """Global per-IP plus per-tenant api_rpm limiting for /api/v1 requests."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        tenant_limit_lookup: Callable[[uuid.UUID], int] | None = None,
+        token_decoder: Callable[[str, str], _TokenClaims] | None = None,
+    ) -> None:
+        self.app = app
+        self.tenant_limit_lookup = tenant_limit_lookup
+        self.token_decoder = token_decoder
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = scope.get("path", "")
+        if scope.get("method") == "OPTIONS" or not (
+            path == _API_VERSION_PREFIX or path.startswith(f"{_API_VERSION_PREFIX}/")
+        ):
+            await self.app(scope, receive, send)
+            return
+        settings = _settings_or_none()
+        if settings is not None and not settings.API_RATE_LIMIT_ENABLED:
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope)
+        retry_after = await run_in_threadpool(
+            _api_limit_retry_after,
+            request,
+            settings,
+            self.tenant_limit_lookup,
+            self.token_decoder,
+        )
+        if retry_after is None:
+            await self.app(scope, receive, send)
+            return
+        await self._reject(scope, request, send, retry_after)
+
+    async def _reject(
+        self, scope: Scope, request: Request, send: Send, retry_after: float
+    ) -> None:
+        state = scope.get("state") or {}
+        rid = state.get("request_id") or uuid.uuid4().hex
+        retry = max(1, math.ceil(retry_after))
+        body = json.dumps(
+            {
+                "code": "RATE_LIMITED",
+                "message": "Rate limit exceeded",
+                "request_id": rid,
+                "details": {"retry_after": retry},
+            }
+        ).encode()
+        headers: dict[str, str] = {
+            "content-type": "application/json",
+            "content-length": str(len(body)),
+            "retry-after": str(retry),
+            REQUEST_ID_HEADER: rid,
+            API_VERSION_HEADER: "v1",
+        }
+        headers.update(security_headers_for(request))
+        raw_headers = [
+            (key.lower().encode(), value.encode()) for key, value in headers.items()
+        ]
+        await send({"type": "http.response.start", "status": 429, "headers": raw_headers})
+        await send({"type": "http.response.body", "body": body})
+
+
 class BodySizeLimitMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -189,9 +315,14 @@ class BodySizeLimitMiddleware:
 
 def _parse_ip(raw: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
-        return ipaddress.ip_address(raw.strip())
+        addr: ipaddress.IPv4Address | ipaddress.IPv6Address = ipaddress.ip_address(
+            raw.strip()
+        )
     except ValueError:
         return None
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        return addr.ipv4_mapped
+    return addr
 
 
 def _trusted_networks() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
@@ -228,7 +359,9 @@ def client_ip(request: Request) -> str:
         return str(peer)
     for entry in reversed(request.headers.get("x-forwarded-for", "").split(",")):
         candidate = _parse_ip(entry)
-        if candidate is None or _is_trusted(candidate, trusted):
+        if candidate is None:
+            return str(peer)
+        if _is_trusted(candidate, trusted):
             continue
         return str(candidate)
     return str(peer)
