@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.3.0（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑）；其余模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
+> 状态：v1.3.1（2026-12-26）。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A8、G2–G10、R1–R7、O1–O7、FE1–FE10）按 [dev 分支任务计划](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans/) 的 67 项任务继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -33,7 +33,7 @@ backend/
 │   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
 ├── tests/{unit,integration,architecture}   # 另有安全/E2E 测试随 O5/O7 落地
-├── alembic/                    # 数据库迁移（0001 基线 → 0004 `erik_` 表前缀）
+├── alembic/                    # 数据库迁移（0001 基线 → 0006 业务关停开关与表前缀）
 ├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
@@ -56,6 +56,7 @@ backend/
 | billing | credits 账本、预扣、预算、估费、配额 | erik_billing_account, erik_credit_ledger, erik_credit_hold |
 | notification | 站内通知、邮件偏好 | erik_notification |
 | audit | 审计日志（只追加、按月分区） | erik_audit_log |
+| system | 业务关停开关（全局配置、管理端/租户状态 API） | erik_feature_switch |
 
 约束：模块间只通过 service 调用、不跨模块直接写表；外部模型调用只在 `providers/`；Celery task 只调 service；import-linter 在 CI 中强制边界。
 
@@ -68,7 +69,7 @@ backend/
 - **领域对象层级**：Project → Episode → Scene → Shot（聚合根）→ ShotVersion；资产 `Asset → AssetVersion`（角色/场景/道具/服装/风格）；生成 `GenerationTask → GenerationAttempt`；计费 `CreditHold / CreditLedger`。
 - **一致性快照**：`erik_generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`erik_render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
 - **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`erik_credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
-- **表命名**：所有数据库表统一使用 `erik_` 前缀（37 张逻辑表 + 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`、`erik_video_text_overlay`）；迁移 `0004_prefix_erik` 重命名存量表并同步 `lookup_invite_by_hash`，迁移 `0005_video_export_captions` 新增 `erik_video_text_overlay`（RLS 租户隔离）并把 `asr` 加入 `erik_generation_task`/`erik_provider_model`/`erik_model_route` 的 kind 约束。
+- **表命名**：所有数据库表统一使用 `erik_` 前缀（38 张逻辑表 + 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`、`erik_video_text_overlay`、`erik_feature_switch`）；迁移 `0004_prefix_erik` 重命名存量表并同步 `lookup_invite_by_hash`，迁移 `0005_video_export_captions` 新增 `erik_video_text_overlay`（RLS 租户隔离）并把 `asr` 加入 `erik_generation_task`/`erik_provider_model`/`erik_model_route` 的 kind 约束，迁移 `0006_feature_switches` 新增全局配置表 `erik_feature_switch`（无 RLS，`app_rls` 仅 `SELECT`，平台管理员经 `SessionLocal` 写入）。
 - 完整 DDL、RLS 策略、seed 见 [dev 分支 schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)。
 
 ## 4. 异步任务架构
@@ -115,6 +116,7 @@ backend/
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
 - **数据与运维**：DB/对象存储静态加密、TLS、备份加密 + 恢复演练、`storage.reconcile`；密钥加密与 `key_version` 轮换；审计表 `app_rls` 仅保留 SELECT/INSERT（迁移 0003 回收 UPDATE/DELETE）；CI 安全门禁（权限矩阵、跨租户 404、RLS 连接池泄漏、预扣并发、上传攻击、依赖/密钥扫描）。
+- **业务关停开关（v1.3.1）**：`core/switches.py` 维护 8 项业务开关定义并读取 `erik_feature_switch`；管理端 `/api/v1/admin/switches` GET/PATCH（平台管理员，写审计 `system.switch.update`），租户成员 `/api/v1/system/switches` 查询状态；守卫覆盖注册、租户创建、成员邀请、上传预签名/完成、剧本结构化/分镜生成请求与 `run_text_task`、ASR 请求与字幕 worker、导出创建与渲染 worker、`create_hold`；关闭返回 503 `FEATURE_DISABLED`（`details.switch`）。审核/审计/登录/只读接口不可关闭；租户冻结与 Provider/Model/Route `enabled` 独立保留。
 - **v1.1.0 / v1.2.0 已落地的实现**：
   - 认证/会话：Argon2id 密码哈希（未知邮箱登录执行 dummy Argon2 校验以对齐时序）；JWT access 15min + refresh 轮换/重用检测；`auth_version` 即时失效；邮箱验证/找回密码/改邮箱双验证；reset/verify/invite token 只存 SHA-256 哈希、单次、30min TTL；登录失败按「邮箱 + 客户端 IP」5 次/15min 滑动窗口 + 渐进延迟（429 + `Retry-After`）；token 流程按 IP 20 次/5min 限流；`/me/password` 与 `/me/email-change` 当前密码校验 10 次/15min 限流；邀请创建/接受 60 次/5min 限流；`TRUSTED_PROXIES` 可信代理才采信 `X-Forwarded-For` 最右非代理项（畸形项停止回退、支持 IPv4-mapped IPv6）；生产环境启动校验 `JWT_SECRET`（≥32 字节且非占位）、`CREDENTIAL_ENC_KEY`（base64 32 字节）、`MEDIA_SIGN_SECRET`（≥32 字符、仅 `[A-Za-z0-9._~-]` 且非占位）、`CLAMAV_ENABLED=true`；`PROVIDER_BASE_URL_ALLOWLIST` 可选配置管理端 Provider 接口地址主机白名单。
   - 全局 API 防护（v1.2.0）：`ApiRateLimitMiddleware` 对 `/api/v1/*` 执行客户端 IP 限流（默认 3000 次/60s，`API_RATE_LIMIT_PER_MINUTE` 可配）及租户 `api_rpm` 配额（有效鉴权 token 的 `tid`，`resolve_entitlements` 获取；为 0 不额外限制）；超限返回统一 429 体 + `Retry-After` + `X-Request-Id` + `X-API-Version` + 安全头；`RATE_LIMIT_FAIL_CLOSED` 可控制 Redis 不可用时限流 fail-closed/fail-open（默认 fail-open）。

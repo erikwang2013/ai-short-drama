@@ -1,6 +1,6 @@
 # 功能文档
 
-> 状态：v1.3.0（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
+> 状态：v1.3.1（2026-12-26）。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
 
 ## 1. 一句话定位
 
@@ -49,8 +49,9 @@
 | 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；基础邮件发送 F8 已交付） |
 | 审核与合规 | 输入/输出双向内容审核门禁、人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 | 🟡 部分交付（P5/A2：文本与媒体审核门禁、人工复核队列、审核留痕；完整 AI 标识/授权校验随 R6/A5 落地） |
 | 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0/v1.2.1：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录/找回时序对齐、refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、邮件日志脱敏、生产密钥强度/媒体签名密钥/ClamAV 校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加且 `app_rls` 仅 SELECT/INSERT；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
+| 业务关停开关 | 平台级运行时业务关停开关（注册、租户创建、成员邀请、文件上传、LLM 生成、ASR 字幕、视频导出、计费预扣）、管理端开关、审计、租户侧状态查询 | ✅ 已交付（v1.3.1：`erik_feature_switch`、`/admin/switches`、`/system/switches`、503 `FEATURE_DISABLED`；审核/审计/登录/只读不可关） |
 | 运营后台 | 租户/用量、任务失败重投、审核队列、模型路由与单价、熔断开关、break-glass、审计日志、毛利 | 规划（O1） |
-| 静态官网 | 中英文 14 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.0） |
+| 静态官网 | 中英文 14 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.1） |
 | 发布影片 | Cinetic Studio 代码渲染 21.5s 发布片（原创配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 
 ## 5. 端到端生产流程
@@ -155,3 +156,25 @@ draft → storyboard_ready → assets_bound
   - ASR 通过模型网关 `kind="asr"`、`purpose="captions"` 路由：`asr_mock`（默认 seed 免费 mock）与 `asr_openai`（OpenAI 兼容 `/audio/transcriptions`，如 Whisper；在管理端配置 Provider base_url、模型与密钥）。
 - **导出任务字段**：`erik_render_job.params` 冻结 `source`（上传 id/storage_key/content_type）、`settings`（平台、分辨率、比例、宽高、fps、帧区间、fit、码率、AI 标识、是否烧录）与 `overlays` 快照；`render_meta` 记录 `output_key`、字体、平台/分辨率等；输出 key `tenants/{tid}/projects/{pid}/episodes/{eid}/render/{job_id}/final.mp4`；成片元数据 `comment` 写入工具/render_job_id/平台信息；下载接口 302 到预签名 URL 并写审计。
 - **边界**：当前导出以单个已就绪源视频为输入（镜头合成流水线 R6 仍按计划推进）；平台预设提供规格建议与元数据标识，不包含各平台开放平台 OAuth 直传；前端可视化拖拽编辑器尚未交付，后端已提供归一化坐标 PATCH 接口。
+
+
+## 14. 业务关停开关（v1.3.1）
+
+- **目标**：平台管理员可在不改配置、不重启的情况下临时关闭高风险/高成本/依赖外部服务的业务入口；状态持久化于 `erik_feature_switch`（全局配置表，无 RLS，`app_rls` 仅需 `SELECT`），默认全部开启（无记录即启用）。
+- **开关清单（8 项）**：
+  | key | 业务 | 关闭范围 |
+  |---|---|---|
+  | `registration` | 新用户注册 | `POST /api/v1/auth/register` |
+  | `tenant_creation` | 创建团队/企业租户 | `POST /api/v1/tenants` |
+  | `member_invite` | 成员邀请 | 邀请创建（`invite_member`） |
+  | `file_upload` | 文件上传 | 上传预签名与完成确认 |
+  | `llm_generation` | LLM 剧本/分镜生成 | 剧本结构化、分镜生成（场景/整集）请求 + `run_text_task` worker |
+  | `asr_captions` | 语音识别字幕 | `POST /episodes/{id}/captions/transcribe` + `captions.transcribe` worker |
+  | `video_export` | 视频导出渲染 | `POST /episodes/{id}/exports` + `render.export` worker（已完成任务仍可下载） |
+  | `billing_hold` | 计费预扣 | `create_hold`（`settle_hold`/`release_hold`/`consume_direct` 不受限，便于在途任务结算） |
+- **行为**：关闭时接口统一返回 HTTP 503，错误体 `code="FEATURE_DISABLED"`、`details={"switch": key}`；队列中/运行中的生成、字幕、导出任务在 worker 侧被拒绝并落失败态（`feature_disabled`），不调用外部 Provider/FFmpeg；关闭期间不会产生新的业务副作用。
+- **管理 API**：
+  - `GET /api/v1/admin/switches`（平台管理员）：返回全部开关定义与当前状态、理由、更新人/时间。
+  - `PATCH /api/v1/admin/switches/{key}`：`{enabled: bool, reason?: string}` 运行时开关；写审计 `system.switch.update`（`key`、`enabled`）。
+  - `GET /api/v1/system/switches`（任意租户成员）：返回 `{switches: {key: bool}}`，供前端隐藏/提示被关闭业务。
+- **明确不可关闭**：内容审核、审计日志、登录认证与只读查询接口（合规、审计留痕与运维可恢复性要求）；租户冻结（`tenant.status != active` → `TENANT_FROZEN`）与 Provider/Model/Route 的 `enabled` 字段继续作为独立粒度控制。

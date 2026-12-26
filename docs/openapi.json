@@ -4868,6 +4868,113 @@
         "title": "StructuredScriptOut",
         "type": "object"
       },
+      "SwitchOut": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "default_enabled": {
+            "title": "Default Enabled",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "name_en",
+          "category",
+          "description",
+          "default_enabled",
+          "enabled",
+          "reason",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "SwitchOut",
+        "type": "object"
+      },
+      "SwitchUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "SwitchUpdate",
+        "type": "object"
+      },
       "TenantCreateRequest": {
         "properties": {
           "name": {
@@ -4991,6 +5098,22 @@
           }
         },
         "title": "TenantSettings",
+        "type": "object"
+      },
+      "TenantSwitchesOut": {
+        "properties": {
+          "switches": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Switches",
+            "type": "object"
+          }
+        },
+        "required": [
+          "switches"
+        ],
+        "title": "TenantSwitchesOut",
         "type": "object"
       },
       "TenantUpdateRequest": {
@@ -5871,7 +5994,7 @@
   },
   "info": {
     "title": "AI Short Drama API",
-    "version": "1.3.0"
+    "version": "1.3.1"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6690,6 +6813,83 @@
         "summary": "Test Provider",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/switches": {
+      "get": {
+        "operationId": "list_feature_switches_api_v1_admin_switches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SwitchOut"
+                  },
+                  "title": "Response List Feature Switches Api V1 Admin Switches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Feature Switches",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/admin/switches/{key}": {
+      "patch": {
+        "operationId": "update_feature_switch_api_v1_admin_switches__key__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwitchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Feature Switch",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -10250,6 +10450,27 @@
         "summary": "Unlock Shot",
         "tags": [
           "storyboard"
+        ]
+      }
+    },
+    "/api/v1/system/switches": {
+      "get": {
+        "operationId": "get_tenant_switches_api_v1_system_switches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantSwitchesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Tenant Switches",
+        "tags": [
+          "system"
         ]
       }
     },
