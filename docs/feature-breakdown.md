@@ -2,7 +2,7 @@
 
 > 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` `5b62f08` / tag `v1.3.1`，2026-12-26）
 > 编制日期：2026-12-26 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
-> 说明：本文件随 v1.3.1 重新核对并更新；开发任务规划见 [development-plan.md](development-plan.md)（92 项剩余任务，v1.4–v1.6）。
+> 说明：本文件随 v1.3.1 重新核对并更新；开发任务规划见 [development-plan.md](development-plan.md)（106 项任务，v1.4–v1.6；含 10 项 Phase 2/3 backlog）。
 > 更新（2026-12-26，v1.3.1）：新增 `erik_feature_switch`（迁移 `0006_feature_switches`，逻辑表 37→38、RLS 保持 29）与 8 项平台级业务关停开关；此前 v1.3.0 新增单源视频导出（20 平台预设、1080p–8K、7 比例、fps/帧区间、文字烧录）与 ASR 字幕/文字叠加（`erik_video_text_overlay`）；v1.2.1 修复全部 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心。
 
 ---
@@ -24,7 +24,7 @@
 | 版本口径 | README/docs 标称 **v1.3.1**；tag `v1.3.1` 已推送（指向 `5b62f08`），GitHub Release 已发布 |
 | 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关） |
 | 工作区 | 仅 `.gitignore` 修改及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `backend/.claude-flow/` `ruvector.db`）；业务改动均已提交 |
-| 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **92 项**（含第二轮新增 11 项，见 development-plan.md §3） |
+| 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **106 项**（第一轮 10 + 第二轮 11 + 第三轮 14，其中 10 项 P2 为 Phase 2/3 backlog，见 development-plan.md §3） |
 | 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关 |
 
 ### 1.3 已核实数量指标
@@ -73,7 +73,7 @@
 - **数据/API**：`erik_upload`、`erik_quota_usage`、`erik_moderation_record`；3 个 uploads 端点 + 审核队列/复核。
 - **缺口**：**无 A3 媒体签名 API**（导出下载目前 302 到 S3 预签名，未走 `/media/` 网关）；无 A4 资产 CRUD/版本/引用保护、A5 授权记录、A7 派生媒体（`media.derive` 未实现）、A8 资产搜索；`erik_asset/asset_version/asset_consent` 仅建表；无存储生命周期清理/对账（G9）；oss 实机未验证（T2）；D3 媒体遗留（bucket policy 脚本、nginx bucket 配置、ClamAV 实机、PDF 清洗）。
 
-### 2.5 模型网关（M1–M6 + v1.2 + v1.2.1，已交付；L1–L6 未交付）
+### 2.5 模型网关（M1–M6 + v1.2 + v1.2.1，已交付；L1–L7 未交付）
 
 - **能力**：DB 驱动 `erik_provider → erik_provider_model → erik_model_route → erik_model_price`；平台/租户 BYOK 凭据 AES-256-GCM（只写不读、last4 掩码）；路由解析/租户覆盖/priority fallback/参数合并白名单/能力校验；`NO_PRICE` 跳过（v1.2.1）；`input_snapshot` 快照；`erik_generation_task`/`attempt` 原语、幂等 key、活跃任务唯一约束、CAS claim；`text_call` 直接扣费（transient fallback ≤2）；管理端 provider/model/price/route/credential API 与 `/preview`、`/test` 探测、`/admin/provider-presets`（10 家国内外预设）；`GET /models/catalog`（N+1 修复）；v1.2.0 接入 OpenAI 兼容/Anthropic/Gemini 文本适配器；**v1.3.0 新增 `asr` kind、`asr_mock`/`asr_openai` 适配器与默认 seed**；v1.3.1 `llm_generation`/`asr_captions` 关停开关守卫。
 - **数据/API**：5 张模型表（`erik_provider/provider_model/provider_credential/model_route/model_price`）；admin 19 + 租户路由/凭据端点。
@@ -98,9 +98,9 @@
 ### 2.9 生成流水线、审片与渲染（G2–G10、R1–R4、R6–R7，未交付；框架/表已备）
 
 - **现状**：仅剧本结构/分镜两个 LLM 文本任务；关键帧/视频/配音/连续性/审片/版本/通知/多镜头合成均未实现；`erik_shot_version`/`erik_shot_comment`/`erik_review` 仅建表；`core/notify.py` 最小写入；`core/events.py` 仅 Redis pub/sub 占位；Preflight 仅框架；`beat_schedule={}`；`worker-image`/`worker-video`/`worker-check`/`worker-media` 未部署；`create_hold` 未接线。
-- **对应任务**：G2–G12、R1–R4、R5b、R6a/R6b、R7、G8、G9、G10、T1、L1–L6。
+- **对应任务**：G2–G12、R1–R4、R5b、R6a/R6b、R7、G8、G9、G10、T1、L1–L7。
 
-### 2.10 运营后台、运维与安全（O1–O11、S1–S9、T1–T6，未交付/部分）
+### 2.10 运营后台、运维与安全（O1–O13、S1–S10、T1–T8，未交付/部分）
 
 - **已交付基础**：4 个 CI job（lint/unit/integration/architecture，含 ruff/mypy/lint-imports/gitleaks/OpenAPI 确定性/alembic 单 head）；Compose 14 服务；nginx 媒体网关与上传代理；RLS + `with_tenant`；审计只追加且 v1.2.1 回收 `app_rls` UPDATE/DELETE；全局限流（IP + 租户 `api_rpm`）、登录/邀请/密码限流；缓存 TTL 抖动/singleflight/负缓存；SSRF 安全 HTTP；凭据加密；生产密钥/`MEDIA_SIGN_SECRET`/ClamAV 校验（启动校验）；8 项关停开关；`/healthz`。
 - **缺口**：无运营后台 API/UI（O1a/O1b、FE10a/b/c）；无任务重投/取消/熔断；无定时任务/生命周期/分区维护（O2、G9、O9）；无 `/readyz`、`/metrics`、结构化日志、trace、Sentry/OTel（O3）；无告警规则/值班/事件响应（O10）；无备份/恢复脚本与演练（O4/T5）；无 HA/DR（T6）；无测试安全套件/E2E（O5a/O5b/O7）；无数据/审计导出（O8）；无 2FA/验证码/字段加密/KMS 轮换/outbox/供应链扫描/渗透预演（S1–S8、S9 服务账号/出站 Webhook）；生产库角色仍 superuser `app`（T4）；Redis 单点（T3）；oss/ClamAV 实机未验（T2）；无性能/SLO 基准（Px5）；无产品分析埋点/模板库（Px8、O11）；`.env.example` 缺 v1.2+ 新键（D5）；前端 0 代码（FE1–FE11、Px7）。
@@ -171,6 +171,10 @@
 | Provider 异步回调/Webhook | G12 | 仅 10s 轮询，无验签/去重/回调入口 |
 | 前端交付与 CI/CD 基座 | Px7 | 无前端静态托管/CI job/staging/部署回滚/迁移门禁 |
 | 数据生命周期/租户退出 | O9 | 高增长表无分区/归档执行；无租户注销/删除/匿名化/审计 WORM |
+| 媒体播放与分发 | T7 | 仅 MP4 下载，无 HLS/DASH 转码、CDN、播放签名/防盗链 |
+| 多租户公平调度 | T8 | 只有租户任务配额，无加权队列/背压/噪声邻居防护 |
+| AI 合规与备案 | S10 | 缺 C2PA/国内标识校验、算法备案/安全评估、供应商数据条款、Prompt Injection 基线 |
+| UX 设计系统/可访问性 | Px9 | 前端 0 代码且缺设计 tokens/线框/WCAG/a11y/UAT 规范 |
 
 ### 4.2 P1（试点/上线必需）
 
@@ -195,10 +199,14 @@
 | 媒体/上传遗留收口、环境变量样例 | D3、D5 |
 | 前端通知/成本/回收站 | FE9 |
 | 前端交付与 CI/CD 基座 | Px7（P0） |
+| AI 生成内容合规与备案（C2PA/备案/供应商条款/Prompt Injection） | S10（P1） |
+| 媒体播放与分发（HLS/DASH、CDN、播放鉴权） | T7（P1） |
+| 多租户公平调度与资源隔离 | T8（P1） |
+| UX 设计系统、可访问性与试点 UAT | Px9（P1） |
 
 ### 4.3 P2（Phase 2/3 与可选增强）
 
-- BGM/多轨音频与封面模板（R8）、平台 OAuth 直传发布（R9）、ASR 多供应商/字幕多语言（L5）、支付/账单/发票（B2）、新手 seed（O6）、quickstart/私有化（Px4/Px6）、测试拆分/minor 清理/架构护栏（D1/D2/D4）、服务账号/API Key/出站 Webhook（S9）、产品分析与验收度量（Px8）、提示词/模板库与评估集（O11）、模板化 motion 渲染、多候选抽卡、外部审片链接、Lip-sync、C 端向导、SSO/SCIM、多级审批、开放 API/Webhook、视觉相似度校验（Phase 2/3）。
+- Phase 2/3 backlog（共 10 项 P2）：视觉一致性校验（R10）、多候选抽卡与对比（R11）、时间线/多轨编辑与 Lip-sync/多语言配音（R12）、协作增强（R13）、通知渠道扩展（R14）、资产/模板批量导入导出与版权库（A10）、商业运营扩展（B4）、通用幂等中间件与事务 outbox（D6）、模型质量评估基准（L7）、客户成功与运营支持（O13）；以及 R8/R9、L5、B2、O6、Px4/Px6、D1/D2/D4、模板化 motion 渲染、外部审片链接、C 端向导、SSO/SCIM、多级审批、开放 API/Webhook（Phase 2/3）。
 
 ---
 
@@ -218,21 +226,21 @@
 | 数据库/RLS | 运行库 superuser `app`；`SessionLocal` 旁路；新迁移需显式 GRANT；`erik_audit_log` 分区维护无定时任务 | T4、O2、D4 |
 | 认证/邮件 | 无 SMTP/outbox（仅 ConsoleMailer，body 已脱敏）；无 2FA/验证码/字段加密/轮换 | S1–S4 |
 | 项目/分镜/生成 | 无资产绑定/状态机/版本/stale/生成流水线；preflight 空转；SSE 占位；beat 为空；`create_hold` 未接线；`erik_shot_version`/`shot_comment`/`review` 无写入；无 Provider 回调/Webhook | A4–A6、A9、G2–G12、R1–R4、R7 |
-| 模型/计费 | 图像/视频/TTS/审核仅 mock（审核仅 moderation_mock）；ASR 仅 OpenAI 兼容；无熔断；导出/ASR 无计费；订阅/月度发放/支付/计费运营缺失 | L1–L6、O1b、G11、B1–B3 |
-| 导出/媒体 | 导出仅单源视频，无分镜合成/SRT 文件/BGM；下载未走 `/media/` 网关；无存储生命周期；8K/长源视频上传受 200MB/nginx 512m 上限；无 Provider 回调 | R5b、R6a/b、R8、R9、A3、G9、A9、G12 |
-| 安全/运维 | 无运营后台/可观测性/告警值班/备份/安全套件/E2E/数据生命周期与租户退出；Redis 单点、无 PG/RabbitMQ/对象存储跨区容灾；依赖/镜像扫描缺失；限流默认 fail-open；无产品分析埋点与模板库 | O1–O11、S6–S9、T2–T6、Px5/Px8 |
-| 前端 | 0 代码（含导出/字幕拖拽编辑器、开关/套餐 UI）；无前端静态托管/CI/staging | FE1–FE11、Px7 |
-| 配置/文档 | `.env.example` 缺 v1.2+ 新键（权限受限未改）；文档/站点/OpenAPI 人工同步 | D5、Px1–Px3 |
+| 模型/计费 | 图像/视频/TTS/审核仅 mock（审核仅 moderation_mock）；ASR 仅 OpenAI 兼容；无熔断；导出/ASR 无计费；订阅/月度发放/支付/计费运营缺失；无模型质量评估基准 | L1–L7、O1b、G11、B1–B4 |
+| 导出/媒体 | 导出仅单源视频，无分镜合成/SRT 文件/BGM；下载未走 `/media/` 网关；无 HLS/CDN 播放；无存储生命周期；8K/长源视频上传受 200MB/nginx 512m 上限；无 Provider 回调 | R5b、R6a/b、R8、R9、A3、G9、A9、G12、T7 |
+| 安全/运维 | 无运营后台/可观测性/告警值班/备份/安全套件/E2E/数据生命周期与租户退出/AI 合规备案；Redis 单点、无 PG/RabbitMQ/对象存储跨区容灾；无多租户公平调度；依赖/镜像扫描缺失；限流默认 fail-open；无产品分析埋点与模板库/客户成功工具 | O1–O13、S6–S10、T2–T8、Px5/Px8 |
+| 前端 | 0 代码（含导出/字幕拖拽编辑器、开关/套餐 UI）；无前端静态托管/CI/staging/设计系统/a11y 规范 | FE1–FE11、Px7、Px9 |
+| 配置/文档 | `.env.example` 缺 v1.2+ 新键（权限受限未改）；文档/站点/OpenAPI 人工同步；无通用幂等中间件/事务 outbox | D5、D6、Px1–Px3 |
 
 ---
 
 ## 6. 深拆结论
 
-1. **底座可信、产品闭环仍缺**：v1.3.1 已具备认证/租户/RLS、项目/分镜、上传扫描、模型网关（文本+ASR）、计费原语（G1）、视频导出（单源）与字幕/文字叠加、8 项关停开关、安全加固与 CI 架构护栏；但按生产闭环衡量，资产库、生成流水线、状态机/版本/stale、审片、多镜头合成渲染、通知、前端工作台与真实多模态适配器仍是空白，当前剩余 **92 项任务**（约 211 人日；第二轮新增 L6 真实审核、A9 大文件上传、Px7 前端交付 CI/CD、G12 回调、O9 数据生命周期、O10 告警值班、O11 模板库、T6 高可用容灾、B3 计费运营、S9 服务账号/Webhook、Px8 产品分析）。
+1. **底座可信、产品闭环仍缺**：v1.3.1 已具备认证/租户/RLS、项目/分镜、上传扫描、模型网关（文本+ASR）、计费原语（G1）、视频导出（单源）与字幕/文字叠加、8 项关停开关、安全加固与 CI 架构护栏；但按生产闭环衡量，资产库、生成流水线、状态机/版本/stale、审片、多镜头合成渲染、通知、前端工作台与真实多模态适配器仍是空白，当前剩余 **106 项任务**（约 246.5 人日；主线 96 项/约 222.5 人日 + 10 项 P2 Phase 2/3 backlog/约 24 人日；第三轮新增 S10 AI 合规备案、T7 媒体播放/CDN、T8 多租户公平调度、Px9 UX/可访问性/UAT、O13 客户成功、R10 视觉一致性、R11 多候选、R12 时间线/Lip-sync/多语言配音、R13 协作增强、R14 通知渠道、A10 资产模板导入导出/版权库、B4 商业运营扩展、D6 幂等/outbox、L7 模型质量评估）。
 2. **v1.3.x 增量能力带来配套缺口**：导出/ASR 计费接入、SRT 字幕文件、多镜头合成、前端拖拽编辑器、开关/套餐运营 UI、BGM/多轨、平台直传、ASR 多供应商与订阅/支付已全部纳入开发任务（G11、R5b、R6a/b、R8、R9、FE10c、FE11、L5、B1、B2）。
 3. **生产化与合规仍需补齐**：SMTP/outbox、可观测性/告警值班、备份/恢复与 HA/DR 演练、非特权 DB 角色、2FA/验证码/字段加密/KMS、真实内容审核、安全回归/E2E、数据与审计导出、数据生命周期/租户退出、节流韧性、Redis HA、oss/ClamAV 实机、前端 staging/CI/CD 是试点前硬门槛，归入 O/S/T/D/Px/L 轨。
 4. **建议执行顺序**：Iter 1 先做资产库 A3–A8 + 任务编排/状态机 G2–G3 + 前端地基 FE1–FE3 + Px7 前端交付基座；Iter 2 完成生成流水线 G4–G8/G10/G11 + 真实适配器契约 L2–L3/L6 + A9 大文件 + FE4–FE6 → **v1.4.0**；随后审片/多镜头渲染/通知/G12（Iter 3–4）→ **v1.5.0**；生产加固、告警/数据生命周期/计费运营/真实适配器与 HA-DR 演练（Iter 5–6）→ **v1.6.0**。
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.1 代码基线 `5b62f08` + 规划文档 `8336c48` 更新）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
+*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.1 代码基线 `5b62f08` + 规划文档 `f0df9ce` 基线，本轮 106 项计划更新）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
