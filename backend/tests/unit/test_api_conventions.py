@@ -278,6 +278,8 @@ def test_hsts_enabled_for_production_non_localhost(
     monkeypatch.setenv(
         "CREDENTIAL_ENC_KEY", base64.b64encode(bytes(range(32))).decode()
     )
+    monkeypatch.setenv("MEDIA_SIGN_SECRET", "production-sign-secret-0123456789abcdef")
+    monkeypatch.setenv("CLAMAV_ENABLED", "true")
     get_settings.cache_clear()
     prod = TestClient(create_app(), base_url="https://api.example.com")
     resp = prod.get("/healthz")

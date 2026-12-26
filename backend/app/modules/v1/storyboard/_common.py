@@ -253,8 +253,13 @@ def assert_shot_order_free(
 
 def lock_episode(session: Session, episode_id: uuid.UUID) -> None:
     """Transaction-scoped episode lock serializes quota counting and shot creation."""
+    # FOR NO KEY UPDATE still serializes quota writers with each other, while not
+    # conflicting with the FOR KEY SHARE locks held by in-flight workers referencing
+    # this episode (which would otherwise block a direct shot write for the whole
+    # duration of an LLM/video task transaction).
     row = session.execute(
-        text("SELECT id FROM episode WHERE id = :eid FOR UPDATE"), {"eid": episode_id}
+        text("SELECT id FROM episode WHERE id = :eid FOR NO KEY UPDATE"),
+        {"eid": episode_id},
     ).first()
     if row is None:
         raise AppError("NOT_FOUND", "Episode not found", 404)

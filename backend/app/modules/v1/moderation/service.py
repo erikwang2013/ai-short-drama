@@ -38,7 +38,7 @@ MODERATION_TARGET_TYPES = frozenset(
 )
 _DIRECTIONS = frozenset({"input", "output"})
 _MAX_CATEGORIES = 20
-_MAX_CATEGORY_KEYS = 10
+_CATEGORY_KEYS = frozenset({"category", "confidence"})
 _MAX_STRING = 128
 
 
@@ -65,16 +65,15 @@ def _clean_value(value: Any) -> Any:
 
 
 def _sanitize_categories(categories: list[Any]) -> list[Any]:
-    # Provider categories are shown in the review queue; keep short summaries only.
+    # Provider categories are shown in the review queue; keep whitelisted short fields only.
     cleaned: list[Any] = []
     for item in categories[:_MAX_CATEGORIES]:
         if isinstance(item, dict):
-            cleaned.append(
-                {
-                    str(key)[:64]: _clean_value(value)
-                    for key, value in list(item.items())[:_MAX_CATEGORY_KEYS]
-                }
-            )
+            entry: dict[str, Any] = {}
+            for key, value in item.items():
+                if isinstance(key, str) and key in _CATEGORY_KEYS:
+                    entry[key] = _clean_value(value)
+            cleaned.append(entry)
         elif isinstance(item, str):
             cleaned.append(item[:_MAX_STRING])
     return cleaned

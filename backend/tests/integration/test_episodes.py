@@ -352,9 +352,17 @@ def test_import_script_quota_and_script_endpoints(
         assert_clean(row.meta)
         assert "Scene" not in json.dumps(row.meta) and "aaaa" not in json.dumps(row.meta)
 
-    reset = client.patch("/api/v1/tenants/current", json={"settings": {}}, headers=hdrs)
-    expect(reset, 200)
-    assert reset.json()["limits"]["max_script_chars"] == 30000
+    preserved = client.patch("/api/v1/tenants/current", json={"settings": {}}, headers=hdrs)
+    expect(preserved, 200)
+    assert preserved.json()["limits"]["max_script_chars"] == 100
+    expect(client.post(url, json={"text": "x" * 101}, headers=hdrs), 409, "QUOTA_EXCEEDED")
+    restored = client.patch(
+        "/api/v1/tenants/current",
+        json={"settings": {"limits": {"max_script_chars": 30000}}},
+        headers=hdrs,
+    )
+    expect(restored, 200)
+    assert restored.json()["limits"]["max_script_chars"] == 30000
     expect(client.post(url, json={"text": "x" * 30001}, headers=hdrs), 409, "QUOTA_EXCEEDED")
     assert client.get(url, headers=hdrs).json()["script_raw"] == raw
 
