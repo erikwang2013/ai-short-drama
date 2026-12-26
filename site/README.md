@@ -156,6 +156,7 @@ server {
 
 - 站点内容与图表对应仓库规划文档；作者：**艾瑞可 erik**（[https://erik.xyz](https://erik.xyz)）。
 - 开源协议：**Apache License 2.0**（Copyright 2026 erikwang2013），协议原文见仓库 [`LICENSE`](https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE)；站点页脚、项目介绍（`#stack`）、使用说明 FAQ 与搜索索引均有入口。
+- 商业授权：企业授权、白标 / 私有化定制或其他条款咨询请联系 **erik@erik.xyz**（站点页脚、项目介绍 `#stack`、使用说明 FAQ 均有入口）。
 - 发布影片（`assets/media/cinetic-launch.mp4` / `cinetic-poster.png`）：画面由代码逐帧渲染（Skia），采用 Cinetic Studio「Cinetic v3」方法（作者 Leonxlnx，MIT License，© 2026 Leonxlnx，<https://github.com/Leonxlnx/cinetic>，未使用 Remotion 套件）；配乐 100% 原创合成（无采样、无第三方音频）；小剧灵取自项目自有 SVG。影片源码、分镜表与重建说明见仓库 [`docs/media/cinetic/`](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic)。首页以原生 `<video controls preload="none" playsinline poster="...">` 嵌入（约 7.1 MB 仅用户点击播放时加载，封面图约 227 KB），无自动播放。
 - 源码仓库：[https://github.com/erikwang2013/ai-short-drama](https://github.com/erikwang2013/ai-short-drama)（导航栏、页脚、安装文档快速开始、404 页与搜索索引均提供入口）。
 - `assets/vendor/three.min.js` 为 Three.js r128（MIT License，© three.js authors）。

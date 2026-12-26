@@ -218,7 +218,7 @@
     <p class="lede">以 Python 与 Vue 为主线，所有组件都能在 Docker Compose 与私有化环境中落地。</p>
   </div>
     <div class="stack-grid"><div class="stack-col" data-reveal><h3>后端</h3><ul><li>Python 3.12+（pyproject 要求 ≥ 3.12）</li><li>FastAPI · /api/v1</li><li>SQLAlchemy 2 · psycopg3</li><li>Celery · RabbitMQ</li><li>Argon2id · PyJWT</li><li>structlog · orjson · httpx · boto3</li></ul></div><div class="stack-col" data-reveal><h3>前端</h3><ul><li>Vue 3 + TypeScript</li><li>Naive UI</li><li>TanStack Query · Pinia</li><li>SSE（ticket 重连）</li><li>OpenAPI → TS client</li><li>pnpm · public/config.js 运行时配置</li></ul></div><div class="stack-col" data-reveal><h3>数据与中间件</h3><ul><li>PostgreSQL 18（uuidv7 · RLS · 月分区 · GIN）</li><li>PgBouncer（transaction pool）</li><li>Redis（缓存 · 限流 · SSE pub/sub · 锁）</li><li>RabbitMQ</li><li>MinIO 或 erikwang2013/oss（S3 兼容）</li><li>nginx（TLS · 静态站点 · 媒体网关 · S3 上传代理 :8090）</li></ul></div><div class="stack-col" data-reveal><h3>交付与质量</h3><ul><li>Docker Compose（edge / app / data 网络）</li><li>pytest + testcontainers</li><li>ruff · mypy · import-linter</li><li>OpenAPI diff · TS client 零漂移</li><li>Alembic 单头迁移</li><li>CI 安全套件 · gitleaks · 非 root 镜像</li></ul></div></div>
-    <p class="mt-2" style="color:var(--dim);font-size:.88rem">开源协议：<a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache License 2.0</a> · Copyright 2026 erikwang2013；协议原文见仓库 <code>LICENSE</code> 文件。</p>
+    <p class="mt-2" style="color:var(--dim);font-size:.88rem">开源协议：<a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache License 2.0</a> · Copyright 2026 erikwang2013；协议原文见仓库 <code>LICENSE</code> 文件；商业授权、企业授权、白标 / 私有化定制或其他条款咨询请联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a>。</p>
   </div>
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
@@ -253,7 +253,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.1 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
