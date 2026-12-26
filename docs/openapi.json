@@ -1329,6 +1329,151 @@
         "title": "ModelRouteUpdate",
         "type": "object"
       },
+      "ModerationRecordOut": {
+        "properties": {
+          "categories": {
+            "items": {},
+            "title": "Categories",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy Version"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "raw": {
+            "additionalProperties": true,
+            "title": "Raw",
+            "type": "object"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "target_type",
+          "target_id",
+          "direction",
+          "provider",
+          "policy_version",
+          "status",
+          "categories",
+          "raw",
+          "reviewed_by",
+          "review_note",
+          "created_at"
+        ],
+        "title": "ModerationRecordOut",
+        "type": "object"
+      },
+      "ModerationReviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "pass",
+              "block"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ModerationReviewRequest",
+        "type": "object"
+      },
       "ModerationSettings": {
         "additionalProperties": false,
         "properties": {
@@ -3320,6 +3465,140 @@
         "title": "ShotUpdateRequest",
         "type": "object"
       },
+      "StructureAcceptedOut": {
+        "properties": {
+          "task_id": {
+            "format": "uuid",
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "StructureAcceptedOut",
+        "type": "object"
+      },
+      "StructuredDialogue": {
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Character",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character",
+          "text"
+        ],
+        "title": "StructuredDialogue",
+        "type": "object"
+      },
+      "StructuredScene": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Actions",
+            "type": "array"
+          },
+          "characters": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Characters",
+            "type": "array"
+          },
+          "dialogues": {
+            "items": {
+              "$ref": "#/components/schemas/StructuredDialogue"
+            },
+            "maxItems": 200,
+            "title": "Dialogues",
+            "type": "array"
+          },
+          "location": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Location",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "time_of_day": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Time Of Day",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "location",
+          "time_of_day",
+          "summary"
+        ],
+        "title": "StructuredScene",
+        "type": "object"
+      },
+      "StructuredScript": {
+        "additionalProperties": false,
+        "properties": {
+          "scenes": {
+            "items": {
+              "$ref": "#/components/schemas/StructuredScene"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Scenes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scenes"
+        ],
+        "title": "StructuredScript",
+        "type": "object"
+      },
+      "StructuredScriptOut": {
+        "properties": {
+          "script_status": {
+            "title": "Script Status",
+            "type": "string"
+          },
+          "structured_script": {
+            "$ref": "#/components/schemas/StructuredScript"
+          }
+        },
+        "required": [
+          "structured_script",
+          "script_status"
+        ],
+        "title": "StructuredScriptOut",
+        "type": "object"
+      },
       "TenantCreateRequest": {
         "properties": {
           "name": {
@@ -5228,6 +5507,166 @@
         ]
       }
     },
+    "/api/v1/episodes/{id}/script/confirm": {
+      "post": {
+        "operationId": "confirm_script_api_v1_episodes__id__script_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SceneOut"
+                  },
+                  "title": "Response Confirm Script Api V1 Episodes  Id  Script Confirm Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Script",
+        "tags": [
+          "script"
+        ]
+      }
+    },
+    "/api/v1/episodes/{id}/script/structure": {
+      "post": {
+        "operationId": "structure_script_api_v1_episodes__id__script_structure_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructureAcceptedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Structure Script",
+        "tags": [
+          "script"
+        ]
+      }
+    },
+    "/api/v1/episodes/{id}/script/structured": {
+      "patch": {
+        "operationId": "update_structured_script_api_v1_episodes__id__script_structured_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuredScript"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StructuredScriptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Structured Script",
+        "tags": [
+          "script"
+        ]
+      }
+    },
     "/api/v1/episodes/{id}/shots/batch-update": {
       "post": {
         "operationId": "batch_update_shots_api_v1_episodes__id__shots_batch_update_post",
@@ -5567,6 +6006,110 @@
         "summary": "List Models Catalog",
         "tags": [
           "tenant"
+        ]
+      }
+    },
+    "/api/v1/moderation/queue": {
+      "get": {
+        "operationId": "list_moderation_queue_api_v1_moderation_queue_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "blocked",
+              "enum": [
+                "blocked",
+                "manual_review"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModerationRecordOut"
+                  },
+                  "title": "Response List Moderation Queue Api V1 Moderation Queue Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Moderation Queue",
+        "tags": [
+          "moderation"
+        ]
+      }
+    },
+    "/api/v1/moderation/{id}/review": {
+      "post": {
+        "operationId": "review_moderation_record_api_v1_moderation__id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationReviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review Moderation Record",
+        "tags": [
+          "moderation"
         ]
       }
     },

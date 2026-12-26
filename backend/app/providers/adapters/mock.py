@@ -113,20 +113,58 @@ class _MockAdapter:
         raise self._unsupported("moderate")
 
 
+def _mock_structured_script(*, blocked: bool = False) -> dict[str, Any]:
+    summary = (
+        "A BLOCK appears in structured_script mock output."
+        if blocked
+        else "Mock structured_script scene: Hero watches the city."
+    )
+    return {
+        "scenes": [
+            {
+                "title": "Rooftop at Night",
+                "location": "City rooftop",
+                "time_of_day": "night",
+                "summary": summary,
+                "characters": ["Hero"],
+                "actions": ["Hero steps toward the edge."],
+                "dialogues": [{"character": "Hero", "text": "The city never sleeps."}],
+            },
+            {
+                "title": "Morning Kitchen",
+                "location": "Small kitchen",
+                "time_of_day": "morning",
+                "summary": "Hero pours coffee and plans the day.",
+                "characters": ["Hero"],
+                "actions": ["Hero pours coffee."],
+                "dialogues": [{"character": "Hero", "text": "Let's begin."}],
+            },
+        ]
+    }
+
+
 class MockLLMAdapter(_MockAdapter):
     supported_kinds = {"llm"}
 
     def generate_text(self, req: TextReq) -> ProviderResult:
-        content = json.dumps(
-            {
-                "mock": True,
-                "model": self.runtime.model_key,
-                "prompt": req.prompt,
-                "system": req.system,
-            },
-            ensure_ascii=False,
-            sort_keys=True,
-        )
+        if "structured_script" in req.prompt:
+            payload = _mock_structured_script(blocked="BLOCK" in req.prompt)
+            content = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        elif "BLOCK" in req.prompt:
+            content = json.dumps(
+                {"mock": True, "blocked": "BLOCK"}, ensure_ascii=False, sort_keys=True
+            )
+        else:
+            content = json.dumps(
+                {
+                    "mock": True,
+                    "model": self.runtime.model_key,
+                    "prompt": req.prompt,
+                    "system": req.system,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            )
         return self._result(content, {"text": content})
 
 

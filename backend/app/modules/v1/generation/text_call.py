@@ -17,7 +17,14 @@ from app.modules.v1.generation.route_resolver import RouteCandidate, resolve_can
 from app.providers.base import ProviderError, TextReq
 from app.providers.registry import build_adapter, build_runtime
 
-__all__ = ["LLM_TASK_KINDS", "MAX_ATTEMPTS", "TextCallResult", "call_text", "run_text_task"]
+__all__ = [
+    "LLM_TASK_KINDS",
+    "MAX_ATTEMPTS",
+    "TextCallResult",
+    "call_text",
+    "run_text_task",
+    "snapshot_candidates",
+]
 
 # generation_task.kind uses workflow names; route resolution uses the provider-model kind.
 LLM_TASK_KINDS = frozenset({"script_structure", "storyboard", "subtitle", "continuity_check"})
@@ -61,7 +68,7 @@ def _result_from_task(task: GenerationTask) -> TextCallResult:
     )
 
 
-def _snapshot_candidates(task: GenerationTask) -> list[RouteCandidate]:
+def snapshot_candidates(task: GenerationTask) -> list[RouteCandidate]:
     snapshot = task.input_snapshot or {}
     entries = snapshot.get("candidates")
     if not isinstance(entries, list):
@@ -169,7 +176,7 @@ def run_text_task(session: Session, task: GenerationTask) -> TextCallResult:
     if task.status == "canceled":
         raise AppError("TASK_CANCELED", "Task was canceled", 409)
 
-    candidates = _snapshot_candidates(task)
+    candidates = snapshot_candidates(task)
     if not candidates:
         task_service.fail_task(
             session, task, error_code="invalid", error="Task has no route candidates"

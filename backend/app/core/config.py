@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     PLATFORM_ADMIN_EMAILS: str = ""
     # Base64-encoded 32-byte AES-256 key for credential secret_cipher; empty = KMS unavailable.
     CREDENTIAL_ENC_KEY: str = ""
+    MODERATION_POLICY_VERSION: str = "v1"
+    # Comma-separated case-insensitive substrings blocked locally before any provider call.
+    MODERATION_BLOCKLIST: str = ""
 
 
 @lru_cache
