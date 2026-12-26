@@ -110,7 +110,7 @@ server {
 - 如需把站点的英文 404 只在 `/en/` 下生效，请保证 nginx 对 `/ai-short-drama/en/...` 的未知路径返回 404 状态码并内部重定向到 `en/404.html`。
 - HTML 页面缓存时间建议保持较短（如 5 分钟），静态资源可 7 天；若使用 CDN，发布后请刷新 HTML。
 - 若启用 HTTPS 强制跳转，请保持相对链接即可，无需修改页面内容。
-- 所有页面 HTML 均小于 80 KB（未压缩约 12–37 KB），gzip 后更小；每张 SVG 图表均小于 30 KB。
+- 所有页面 HTML 均小于 80 KB（未压缩约 14–40 KB），gzip 后更小；每张 SVG 图表均小于 30 KB。
 
 ## 内容维护
 
@@ -118,10 +118,10 @@ server {
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
-  - 功能迭代：`#phase1 #poc #phase2 #phase3 #priorities #freeze`
-  - 版本日志：`#v100 #milestones`
+  - 功能迭代：`#status #phase1 #poc #phase2 #phase3 #priorities #freeze`
+  - 版本日志：`#v110 #v100 #milestones`
   - 安装文档：`#prerequisites #quickstart #env #structure #troubleshooting`
-  - 使用说明：`#workflow #modes #roles #billing #api #faq #readme`
+  - 使用说明：`#workflow #modes #roles #billing #endpoints #api #faq #readme`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
 - **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
@@ -141,7 +141,7 @@ server {
   - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
   - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security、roadmap）均为基于规划文档绘制的信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.0.0（2026-12-25）**：规划基线 + 静态官网 + Docker 部署支持 + 项目宠物「小剧灵」与 README；业务模块与前端工作台仍在 W1–W10 推进中。后续发版时请同步更新首页首屏徽标、版本日志、安装文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.1.0（2026-12-26）**：已交付后端生产内核第一阶段（认证/多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight、CI 护栏与 OpenAPI 快照，详见首页与版本日志）；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在推进中。后续发版时请同步更新首页首屏徽标、版本日志、功能迭代、安装/使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 

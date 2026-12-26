@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="v1.0.0 (2026-12-25): planning baseline, bilingual static site, Docker deployment support and the Drama Sprite mascot, plus five planning milestones.">
-<meta name="keywords" content="changelog, v1.0.0, planning baseline, static site, Docker deployment, milestones">
+<meta name="description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
+<meta name="keywords" content="changelog, v1.1.0, backend production core, model gateway, projects, storyboards, upload scanning, v1.0.0, planning baseline, static site, Docker deployment">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="v1.0.0 (2026-12-25): planning baseline, bilingual static site, Docker deployment support and the Drama Sprite mascot, plus five planning milestones.">
+<meta property="og:description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="v1.0.0 (2026-12-25): planning baseline, bilingual static site, Docker deployment support and the Drama Sprite mascot, plus five planning milestones.">
+<meta name="twitter:description" content="v1.1.0 (2026-12-26): first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails; plus the v1.0.0 planning baseline, bilingual static site and Docker deployment.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,22 +65,44 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and planning milestones. The current release is <strong>v1.0.0</strong> (2026-12-25): planning baseline, bilingual static site, Docker deployment support, plus the Drama Sprite mascot and README; future releases will be appended here.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.0.0 · 2026-12-25</span><span class="pill">Planning baseline</span><span class="pill">Static site</span><span class="pill">Docker deployment</span></div>
+      <p class="lede">Release history and planning milestones. The current release is <strong>v1.1.0</strong> (2026-12-26): the first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails. The historical v1.0.0 (2026-12-25) shipped the planning baseline, bilingual static site and Docker deployment support; future releases will be appended here.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.1.0 · 2026-12-26</span><span class="pill">Backend production core</span><span class="pill">Model gateway</span><span class="pill">Projects &amp; storyboards</span><span class="pill">Upload scanning</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v110" aria-labelledby="v110-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">LATEST</p>
+    <h2 id="v110-title">v1.1.0 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.1.0</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.1.0</span></div>
+      </div>
+      <div class="release__body">
+        <h3>First backend production-core milestone: auth and multi-tenancy, model gateway, projects and storyboards, upload scanning, OpenAPI and CI guardrails</h3>
+        <div class="stats-row"><div class="stat"><b>F1–F12</b><span>foundation</span></div><div class="stat"><b>M1–M6</b><span>model gateway</span></div><div class="stat"><b>P1–P7</b><span>projects &amp; storyboards</span></div><div class="stat"><b>A1–A2</b><span>uploads &amp; scanning</span></div></div>
+        <div><h4><span class="pill pill--amber">Foundation F1–F12</span></h4><ul class="ticks ticks--amber"><li><strong>PostgreSQL 18 baseline</strong>: two Alembic migrations (<code>0001_baseline</code> + <code>0002_invite_lookup_fn</code>), 36 core tables, audit partitions, 28 RLS policies and the <code>app_rls</code> role with FORCE RLS.</li><li><strong>Auth and sessions</strong>: Argon2id, 15-minute access tokens with refresh rotation and reuse detection, instant <code>auth_version</code> invalidation, email verification / password reset / email-change double verification, Redis sliding-window rate limits and progressive login delay.</li><li><strong>Tenancy and API conventions</strong>: tenants, members, invites, RBAC, plans and the <code>tenant.settings</code> whitelist override; unified error envelope <code>{code,message,request_id,details?}</code>, <code>X-Request-Id</code>, <code>X-API-Version</code>, security headers, 413 body-size limit, trusted-proxy real client IP, cursor pagination and the deterministic OpenAPI snapshot <code>docs/openapi.json</code>.</li><li><strong>Audit and CI guardrails</strong>: same-transaction audit with metadata hygiene, soft-delete base and transactional session-revocation audit; CI covers lint / unit / integration / architecture jobs (ruff, mypy, gitleaks, lint-imports, OpenAPI diff, single Alembic head) and import-linter module boundaries.</li></ul></div>
+        <div><h4><span class="pill pill--rose">Model gateway M1–M6</span></h4><ul class="ticks ticks--rose"><li><strong>Adapters and routing</strong>: <code>ProviderAdapter</code> protocol, registry, mock adapters and an SSRF-safe HTTP client; <code>resolve_candidates()</code> merges tenant routes over global ones, merges whitelisted params via JSON Schema, skips unsupported capabilities, and supports preview and route caching.</li><li><strong>Credentials and admin CRUD</strong>: Provider / ProviderModel / ModelPrice admin CRUD, AES-256-GCM encrypted credentials and tenant BYOK; an empty <code>CREDENTIAL_ENC_KEY</code> returns 503 <code>KMS_UNAVAILABLE</code>.</li><li><strong>Task primitives and billing</strong>: task/attempt primitives, <code>call_text</code> transient fallback (≤ 2) and direct credit billing (<code>consume_direct</code>); model catalog API <code>GET /api/v1/models/catalog?kind=</code> and an idempotent default seed (<code>backend/scripts/seed_models.py</code>: 4 providers, 4 provider models, 7 global routes, 4 effective prices); real adapter placeholders for text, image, video and TTS.</li></ul></div>
+        <div><h4><span class="pill pill--mint">Projects, storyboards and uploads P1–P7 / A1–A2</span></h4><ul class="ticks ticks--mint"><li><strong>Projects and episodes</strong>: projects, members, trash and restore; episode and script import; scenes / shots / dialogue-line CRUD with <code>rev</code> optimistic locking on shots (<code>If-Match</code>, 409 <code>STALE_WRITE</code>, missing header 428), lock/unlock, reorder, duplicate and batch update.</li><li><strong>Script structuring and storyboard generation</strong>: async LLM/mock structuring task (JSON validation + moderation gate), structured edit and confirm-to-scenes; per-scene storyboard generation and episode fan-out (quota guard, moderation, <code>replace</code> rebuild); preflight framework <code>POST /api/v1/episodes/{id}/preflight</code>.</li><li><strong>Uploads and scanning</strong>: presigned POST + complete + storage quota; the <code>upload.scan</code> pipeline (magic bytes, ClamAV, 40 MP cap, Pillow re-encode stripping EXIF, media moderation).</li><li><strong>Deployment and docs</strong>: Compose gains <code>clamav</code>, <code>worker-llm</code> and <code>worker-moderation</code> (12 services total) plus the nginx secure_link media gateway PoC (<code>/media/</code>, <code>/upload/</code>, <code>/healthz</code>); docs updated across README (zh/en), <code>docs/README.md</code>, <code>architecture.md</code>, <code>features.md</code>, <code>deploy/docker.md</code> and <code>docs/openapi.json</code>.</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">Being honest: this is only the first phase of the production core</div><p>v1.1.0 (2026-12-26) delivers the backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2). Still in progress: the rest of the asset library (A3–A8), credit holds and budgets (G1), the media generation pipeline for keyframes / video / TTS / subtitles / render (G4–G10), continuity / review / versions (R1–R4), notifications (R7), admin and ops hardening (O1–O7), and the frontend workbench (FE1–FE10). <code>seed_demo.py</code> and the frontend commands remain planned.</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v100" aria-labelledby="v100-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">LATEST</p>
+    <p class="kicker">HISTORY</p>
     <h2 id="v100-title">v1.0.0 — 2026-12-25</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.0.0</div>
         <div class="release__date">2026-12-25</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.0.0</span></div>
+        <div class="pills"><span class="release-tag">History · v1.0.0</span></div>
       </div>
       <div class="release__body">
         <h3>First release: planning baseline + static site + Docker deployment + the Drama Sprite mascot and README</h3>
@@ -91,6 +113,7 @@
         <div class="callout callout--amber mt-2"><div class="callout-title">Being honest: business modules and the frontend are still on the way</div><p>v1.0.0 (2026-12-25) ships the planning baseline, the static site, Docker deployment support and the backend scaffold (W1 tasks F1–F3 delivered, with <code>/healthz</code> exposed); business modules, the generation pipeline and the frontend workbench land over W1–W10 across the 67-task plan. The business commands in the install guide are the Phase 1 target baseline; for commands runnable today the repository README and <code>docs/deploy/docker.md</code> are authoritative.</p></div>
       </div>
     </article>
+    <p class="mt-2">Note: v1.0.1–v1.0.14 (2026-12-25 to 2026-12-26) were documentation, deployment, launch-film and maintenance releases and are not listed separately.</p>
   </div>
 </section><section class="section section-alt" id="milestones" aria-labelledby="milestones-title">
   <div class="wrap">
@@ -103,7 +126,7 @@
   </div>
 </section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>From v1.0.0, next comes the W1–W10 build-out</h2>
+    <h2>v1.1.0 delivers the backend production core — next come assets, generation, review/render, admin and frontend</h2>
     <p>The roadmap gives the week-by-week plan, milestones and scope freeze rules; the usage guide explains objects, roles, billing and API conventions.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">View the roadmap <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
@@ -134,7 +157,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.0.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

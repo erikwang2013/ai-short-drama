@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="v1.0.0（2026-12-25）：规划基线、中英双语静态官网、Docker 部署支持与项目宠物「小剧灵」，以及 5 个规划里程碑。">
-<meta name="keywords" content="版本日志,changelog,v1.0.0,规划基线,静态官网,Docker 部署,里程碑">
+<meta name="description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
+<meta name="keywords" content="版本日志,changelog,v1.1.0,后端生产内核,模型网关,项目与分镜,上传扫描,v1.0.0,规划基线,静态官网,Docker 部署">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="v1.0.0（2026-12-25）：规划基线、中英双语静态官网、Docker 部署支持与项目宠物「小剧灵」，以及 5 个规划里程碑。">
+<meta property="og:description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="v1.0.0（2026-12-25）：规划基线、中英双语静态官网、Docker 部署支持与项目宠物「小剧灵」，以及 5 个规划里程碑。">
+<meta name="twitter:description" content="v1.1.0（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏；以及 v1.0.0 规划基线、中英双语静态官网与 Docker 部署支持。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.svg">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,22 +65,44 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.0.0</strong>（2026-12-25）：规划基线、中英双语静态官网、Docker 部署支持，以及项目宠物「小剧灵」与 README；后续版本随仓库演进在此追加。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.0.0 · 2026-12-25</span><span class="pill">规划基线</span><span class="pill">静态官网</span><span class="pill">Docker 部署</span></div>
+      <p class="lede">记录版本发布与规划里程碑。当前版本 <strong>v1.1.0</strong>（2026-12-26）：后端生产内核第一阶段——认证与多租户 RBAC、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏。历史版本 v1.0.0（2026-12-25）为规划基线、中英双语静态官网与 Docker 部署支持；后续版本随仓库演进在此追加。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.1.0 · 2026-12-26</span><span class="pill">后端生产内核</span><span class="pill">模型网关</span><span class="pill">项目与分镜</span><span class="pill">上传扫描</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section><section class="section section--flush-top" id="v110" aria-labelledby="v110-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v110-title">v1.1.0 — 2026-12-26</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.1.0</div>
+        <div class="release__date">2026-12-26</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.1.0</span></div>
+      </div>
+      <div class="release__body">
+        <h3>后端生产内核第一阶段交付：认证与多租户、模型网关、项目与分镜、上传扫描、OpenAPI 与 CI 护栏</h3>
+        <div class="stats-row"><div class="stat"><b>F1–F12</b><span>基础底座</span></div><div class="stat"><b>M1–M6</b><span>模型网关</span></div><div class="stat"><b>P1–P7</b><span>项目与分镜</span></div><div class="stat"><b>A1–A2</b><span>上传与扫描</span></div></div>
+        <div><h4><span class="pill pill--amber">基础底座 F1–F12</span></h4><ul class="ticks ticks--amber"><li><strong>PostgreSQL 18 基线</strong>：Alembic 双迁移（<code>0001_baseline</code> + <code>0002_invite_lookup_fn</code>），36 张核心表、审计分区、28 条 RLS 策略与 <code>app_rls</code> 角色（FORCE RLS）。</li><li><strong>认证与会话</strong>：Argon2id、15 分钟访问令牌 + refresh 轮换与重用检测、<code>auth_version</code> 即时失效、邮箱验证/找回密码/改邮箱双重验证、Redis 滑动窗口限流与渐进登录延迟、会话管理。</li><li><strong>租户与 API 约定</strong>：租户/成员/邀请/RBAC，套餐与 <code>tenant.settings</code> 白名单覆盖；统一错误信封 <code>{code,message,request_id,details?}</code>、<code>X-Request-Id</code>、<code>X-API-Version</code>、安全响应头、请求体上限 413、可信代理真实客户端 IP、游标分页与确定性 OpenAPI 快照 <code>docs/openapi.json</code>。</li><li><strong>审计与 CI 护栏</strong>：同事务审计与元数据脱敏、软删除基座、事务内会话吊销审计；CI 覆盖 lint / 单元 / 集成 / 架构任务（ruff、mypy、gitleaks、lint-imports、OpenAPI diff、alembic 单头）与 import-linter 模块边界。</li></ul></div>
+        <div><h4><span class="pill pill--rose">模型网关 M1–M6</span></h4><ul class="ticks ticks--rose"><li><strong>适配器与路由</strong>：<code>ProviderAdapter</code> 协议/注册表/Mock 适配器与 SSRF 安全 HTTP 客户端；<code>resolve_candidates()</code> 租户路由覆盖全局、按 JSON Schema 合并白名单参数、能力跳过、预览与路由缓存。</li><li><strong>凭据与后台</strong>：Provider / ProviderModel / ModelPrice 后台 CRUD，AES-256-GCM 加密凭据与租户 BYOK；<code>CREDENTIAL_ENC_KEY</code> 未配置时返回 503 <code>KMS_UNAVAILABLE</code>。</li><li><strong>任务原语与计费</strong>：任务/attempt 原语、<code>call_text</code> transient fallback（≤ 2 次）与直接扣费（<code>consume_direct</code>）；模型目录 API <code>GET /api/v1/models/catalog?kind=</code> 与幂等默认 seed（<code>backend/scripts/seed_models.py</code>：4 个供应商、4 个 provider_model、7 条全局路由、4 条生效价格）；文本/图像/视频/TTS 真实适配器占位。</li></ul></div>
+        <div><h4><span class="pill pill--mint">项目、分镜与上传 P1–P7 / A1–A2</span></h4><ul class="ticks ticks--mint"><li><strong>项目与剧集</strong>：项目/成员/回收站与恢复；剧集与剧本导入；场景/分镜/镜头/对白行 CRUD，镜头 <code>rev</code> 乐观锁（<code>If-Match</code>，冲突 409 <code>STALE_WRITE</code>，缺头 428）、锁定/解锁、排序、复制、批量更新。</li><li><strong>剧本结构化与分镜生成</strong>：异步 LLM/mock 结构化任务（JSON 校验 + 审核门禁）、结构化编辑与确认生成场景；按场景生成分镜与整集 fan-out（配额守卫、审核、<code>replace</code> 重建）；Preflight 校验框架 <code>POST /api/v1/episodes/{id}/preflight</code>。</li><li><strong>上传与扫描</strong>：预签名 POST + 完成确认 + 存储配额；<code>upload.scan</code> 流水线（Magic bytes、ClamAV、4000 万像素上限、Pillow 重编码去 EXIF、媒体审核）。</li><li><strong>部署与文档</strong>：Compose 新增 <code>clamav</code>、<code>worker-llm</code>、<code>worker-moderation</code>（共 12 个服务）与 nginx secure_link 媒体网关 PoC（<code>/media/</code>、<code>/upload/</code>、<code>/healthz</code>）；文档同步更新中英文 README、<code>docs/README.md</code>、<code>architecture.md</code>、<code>features.md</code>、<code>deploy/docker.md</code> 与 <code>docs/openapi.json</code>。</li></ul></div>
+        <div class="callout callout--amber mt-2"><div class="callout-title">诚实说明：这只是生产内核的第一阶段</div><p>v1.1.0（2026-12-26）交付后端生产内核（F1–F12 / M1–M6 / P1–P7 / A1–A2）。仍需继续实施：资产库剩余部分（A3–A8）、计费预扣与预算（G1）、媒体生成流水线关键帧/视频/配音/字幕/渲染（G4–G10）、连续性/审片/版本（R1–R4）、通知（R7）、运营后台与运维加固（O1–O7）、前端工作台（FE1–FE10）；<code>seed_demo.py</code> 与前端命令仍属规划。</p></div>
+      </div>
+    </article>
   </div>
 </section><section class="section section--flush-top" id="v100" aria-labelledby="v100-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v100-title">v1.0.0 — 2026-12-25</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.0.0</div>
         <div class="release__date">2026-12-25</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.0.0</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.0.0</span></div>
       </div>
       <div class="release__body">
         <h3>首个发布：规划基线 + 静态官网 + Docker 部署 + 项目宠物「小剧灵」与 README</h3>
@@ -91,6 +113,7 @@
         <div class="callout callout--amber mt-2"><div class="callout-title">诚实说明：业务模块与前端仍在路上</div><p>v1.0.0（2026-12-25）交付的是规划基线、静态官网、Docker 部署支持与后端脚手架（W1 任务 F1–F3 已交付，<code>/healthz</code> 可用）；业务模块、生成流水线与前端工作台按 W1–W10 的 67 项任务逐步落地。安装文档中的业务命令是 Phase 1 目标基线，部署与开发命令以仓库 README 与 <code>docs/deploy/docker.md</code> 为准。</p></div>
       </div>
     </article>
+    <p class="mt-2">补充：v1.0.1–v1.0.14（2026-12-25 至 2026-12-26）为文档、部署、发布影片与维护类小版本，不单独列出。</p>
   </div>
 </section><section class="section section-alt" id="milestones" aria-labelledby="milestones-title">
   <div class="wrap">
@@ -103,7 +126,7 @@
   </div>
 </section><section class="section section--tight" aria-label="下一步"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
-    <h2>从 v1.0.0 出发，下一步是 W1–W10 的业务实现</h2>
+    <h2>v1.1.0 交付后端生产内核，下一步是资产库、生成流水线、审片渲染、运营后台与前端工作台</h2>
     <p>路线图给出逐周计划、里程碑与范围冻结规则；使用说明解释对象、角色、计费与 API 约定。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="roadmap.html">查看功能迭代 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
@@ -134,7 +157,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.0.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

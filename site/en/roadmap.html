@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmap · AI Short Drama Production System</title>
-<meta name="description" content="A three-phase roadmap: Phase 1 delivers a 30-shot single-episode loop in 10 weeks with 3 PoCs and 4 milestones; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
+<meta name="description" content="A three-phase roadmap: v1.1.0 (2026-12-26) ships the backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2), with A3–A8, G1–G10, R1–R7, O1–O7 and FE1–FE10 still in progress; Phase 1 targets a 30-shot episode loop in 10 weeks; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
 <meta name="keywords" content="roadmap, Phase 1, MVP, W1-W10, PoC, milestones, scope freeze, AI short drama">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Roadmap · AI Short Drama Production System">
-<meta property="og:description" content="A three-phase roadmap: Phase 1 delivers a 30-shot single-episode loop in 10 weeks with 3 PoCs and 4 milestones; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
+<meta property="og:description" content="A three-phase roadmap: v1.1.0 (2026-12-26) ships the backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2), with A3–A8, G1–G10, R1–R7, O1–O7 and FE1–FE10 still in progress; Phase 1 targets a 30-shot episode loop in 10 weeks; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/roadmap.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Roadmap · AI Short Drama Production System">
-<meta name="twitter:description" content="A three-phase roadmap: Phase 1 delivers a 30-shot single-episode loop in 10 weeks with 3 PoCs and 4 milestones; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
+<meta name="twitter:description" content="A three-phase roadmap: v1.1.0 (2026-12-26) ships the backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2), with A3–A8, G1–G10, R1–R7, O1–O7 and FE1–FE10 still in progress; Phase 1 targets a 30-shot episode loop in 10 weeks; Phase 2 adds Quick Creation and operations; Phase 3 covers enterprise projects and private deployment.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.svg">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,8 +65,8 @@
     <div>
       <p class="kicker">ROADMAP</p>
       <h1>From MVP to Enterprise:<br>A Three-Phase Roadmap</h1>
-      <p class="lede">Phase 1 delivers a 30-shot single-episode loop for Studio Production in 10 weeks (9 weeks of build + 1 buffer week). Phase 2 adds Quick Creation and operations; Phase 3 targets enterprise projects, private deployment and platform features.</p>
-      <div class="page-meta"><span class="pill pill--amber">Phase 1 · W1–W10</span><span class="pill">3 PoCs</span><span class="pill">67 tasks</span><span class="pill">5 ADRs</span></div>
+      <p class="lede">Phase 1 delivers a 30-shot single-episode loop for Studio Production in 10 weeks (9 weeks of build + 1 buffer week). Phase 2 adds Quick Creation and operations; Phase 3 targets enterprise projects, private deployment and platform features. The current v1.1.0 (2026-12-26) has delivered the first backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2).</p>
+      <div class="page-meta"><span class="pill pill--amber">v1.1.0 · 2026-12-26</span><span class="pill">Phase 1 · W1–W10</span><span class="pill">3 PoCs</span><span class="pill">67 tasks</span><span class="pill">5 ADRs</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-run.svg" alt="Drama Sprite running" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -84,6 +84,30 @@
     <div class="milestones"><div class="mile"><span class="tag pill pill--amber">M1 · W2</span><b>Storyboard</b><span>Script parsing, structured shot data and the storyboard table work.</span></div><div class="mile"><span class="tag pill pill--amber">M2 · W4</span><b>Keyframe loop</b><span>Model gateway + asset library + keyframe generation run end to end.</span></div><div class="mile"><span class="tag pill pill--amber">M3 · W6</span><b>Review + render</b><span>Rule checks, review queue and final render are wired up.</span></div><div class="mile"><span class="tag pill pill--amber">M4 · W9</span><b>30-shot sign-off</b><span>A 30-shot single episode passes end-to-end acceptance.</span></div></div>
     <div class="week-grid"><div class="week week--poc"><span class="wk">W1<em>POC</em></span><b>PoCs + foundations</b><span>Three PoCs (PG18+PgBouncer+asyncpg, nginx secure_link, Celery two-phase video); Compose skeleton and repo scaffolding.</span></div><div class="week"><span class="wk">W2<em>M1</em></span><b>Script → storyboard</b><span>Auth, tenants, projects, script parsing; structured shot data and storyboard table.</span></div><div class="week"><span class="wk">W3<em></em></span><b>Media gateway & assets</b><span>nginx secure_link media gateway, MinIO private buckets, asset library and versions.</span></div><div class="week"><span class="wk">W4<em>M2</em></span><b>Model gateway & keyframes</b><span>provider / route / price / credential; resolve_candidates + input_snapshot; keyframe generation.</span></div><div class="week"><span class="wk">W5<em></em></span><b>Video · voice · billing</b><span>Two-phase video jobs, voice / audio, credit_hold and idempotent settlement, three-level budgets.</span></div><div class="week"><span class="wk">W6<em>M3</em></span><b>Review · continuity · export</b><span>continuity_check rule checks, review queue, final render, AI labels and watermark, export; end-of-W6 review.</span></div><div class="week"><span class="wk">W7<em></em></span><b>Batch reruns & operations</b><span>Batch reruns (failed shots only), cost dashboard; seed MCN pilot starts.</span></div><div class="week"><span class="wk">W8<em></em></span><b>Security & compliance</b><span>Permission matrix, cross-tenant 404, RLS, two-way moderation, consent trail; security suite in CI.</span></div><div class="week"><span class="wk">W9<em>M4</em></span><b>Fix · deploy · pilot</b><span>Fixes and polish, Compose deployment, pilot feedback; 30-shot end-to-end sign-off.</span></div><div class="week week--buffer"><span class="wk">W10<em>BUFFER</em></span><b>Buffer & launch</b><span>One buffer week: fixes, launch prep and retrospective.</span></div></div>
     <div class="callout callout--amber mt-2"><div class="callout-title">Staffing assumption & pilot</div><p>Estimated for a small team of 2 backend, 1 frontend and 1 product / AI engineer; smaller teams can stretch the schedule by <strong>1.5–2×</strong>. W1 starts with three PoCs to test the riskiest assumptions; the seed MCN pilot starts in W7 and W10 is the buffer week for fixes and launch. The full 67-task breakdown lives in <code>docs/plan.md</code>.</p></div>
+  </div>
+</section><section class="section" id="status" aria-labelledby="status-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">STATUS</p>
+    <h2 id="status-title">v1.1.0 delivery status: the first backend production-core milestone has landed</h2>
+    <p class="lede">As of 2026-12-26 (v1.1.0), the backend production core F1–F12 / M1–M6 / P1–P7 / A1–A2 is delivered; the remaining tasks continue against the 67-task plan.</p>
+  </div>
+    <div class="grid grid-2">
+      <article class="card card--mint" data-reveal><h3>Delivered (v1.1.0 · 2026-12-26)</h3><ul class="ticks ticks--mint">
+        <li><strong>Foundation F1–F12</strong>: PG18 baseline (Alembic 0001/0002, 36 tables, 28 RLS policies and <code>app_rls</code>), auth/sessions/JWT/rate limits, tenants/members/invites/RBAC/entitlements, API conventions and security headers, append-only audit and soft delete, CI and import-linter guardrails.</li>
+        <li><strong>Model gateway M1–M6</strong>: ProviderAdapter and SSRF-safe HTTP, Provider/Model/Price admin CRUD, AES-256-GCM credentials and BYOK, route resolution and params merge, task/attempt primitives with <code>call_text</code> fallback, direct credit billing, model catalog API and default seed.</li>
+        <li><strong>Projects and storyboards P1–P7</strong>: projects/members/trash, episode and script import, scene/shot/dialogue-line CRUD with optimistic locking, script structuring and confirm, storyboard generation and episode fan-out, preflight framework.</li>
+        <li><strong>Uploads and scanning A1–A2</strong>: presigned upload/complete/quota, <code>upload.scan</code> (magic bytes, ClamAV, EXIF strip, media moderation), Compose ClamAV / worker-llm / worker-moderation and the nginx media gateway PoC.</li>
+        <li><strong>Docs and OpenAPI</strong>: <code>docs/openapi.json</code> snapshot plus synced zh/en README and architecture/features/deployment docs.</li>
+      </ul></article>
+      <article class="card card--amber" data-reveal data-delay="1"><h3>In progress / planned</h3><ul class="ticks ticks--amber">
+        <li><strong>A3–A8 asset library remainder</strong>: assets/versions, consent trail, asset binding, derived media, search and the production media gateway.</li>
+        <li><strong>G1–G10 generation and billing</strong>: <code>credit_hold</code> holds and three-level budgets (G1), keyframe/video (two-phase)/TTS/subtitle generation (G4–G10).</li>
+        <li><strong>R1–R7 review and render</strong>: review queue and versions, continuity rule checks, final render and export, notifications.</li>
+        <li><strong>O1–O7 admin and ops</strong>: tenants/usage, task redelivery, moderation queue, model route and price admin, circuit breaker, break-glass, audit export, <code>seed_demo.py</code>.</li>
+        <li><strong>FE1–FE10 frontend workbench</strong>: the Quick Creation / Studio Production / Enterprise Projects workbench skins.</li>
+      </ul></article>
+    </div>
   </div>
 </section><section class="section section-alt" id="poc" aria-label="Three PoCs">
   <div class="wrap">
@@ -138,7 +162,7 @@
 </section><section class="section section--tight" aria-label="Next"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Ready to get hands-on?</h2>
-    <p>The install guide covers local setup end to end with troubleshooting; the changelog records how this planning baseline came together.</p>
+    <p>The install guide covers local setup end to end with troubleshooting; the changelog records the v1.0.0 planning baseline and what v1.1.0 delivers in the backend production core.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="changelog.html">Read the changelog</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -168,7 +192,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.0.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

@@ -66,7 +66,7 @@
       <p class="kicker">项目介绍 · ABOUT</p>
       <h1>一个生产内核，三种工作台皮肤</h1>
       <p class="lede">短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片 / 版本保障可交付，多租户与计费支撑三类客户。</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.0.0</span><span class="pill">36 张核心表</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
+      <div class="page-meta"><span class="pill pill--amber">v1.1.0 · 2026-12-26</span><span class="pill">36 张核心表</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -169,6 +169,7 @@
   <figcaption><span><b>系统架构总览</b> nginx 唯一入口、FastAPI /api/v1 模块化单体、Celery + RabbitMQ 两段式任务、模型网关与 PG18 / Redis / MinIO 数据层。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
 </figure>
     <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> 模块化单体</h3><p>14 个模块：auth、tenant、project、script、storyboard、asset、generation、continuity、review、render、billing、moderation、notification、audit。模块只经 service 调用；统一错误体 <code>{code, message, request_id}</code>、X-Request-Id、幂等中间件。</p></article><article class="card card--rose" data-reveal><h3>9 条 Celery 队列</h3><p><code>orchestration</code>、<code>llm</code>、<code>image</code>、<code>video</code>、<code>audio</code>、<code>moderation</code>、<code>check</code>、<code>render</code>、<code>media</code>。JSON-only、acks_late；视频走 submit → poll_jobs（beat 10s）→ finalize。</p></article><article class="card card--violet" data-reveal><h3>nginx 唯一入口 + 媒体网关</h3><p>只信任 nginx 转发的 X-Forwarded-For；<code>/media/{key}</code> 走 secure_link HMAC，TTL ≤ 10 分钟；app 端口不对公网，大对象不进 PG，派生媒体异步生成。</p></article><article class="card card--mint" data-reveal><h3>数据层</h3><p>PostgreSQL 18（uuidv7() · RLS · 审计月分区 · GIN）+ PgBouncer transaction pool；Redis（缓存 · 限流 · SSE pub/sub · 锁）；MinIO 私有桶（仅内网）。</p></article></div>
+    <div class="callout callout--mint mt-2"><div class="callout-title">v1.1.0 交付进展（2026-12-26）</div><p>后端生产内核第一阶段已落地：基础底座 F1–F12（PG18 基线与 Alembic 0001/0002、认证/会话/JWT/限流、租户/成员/RBAC、API 约定、审计与 CI 护栏）、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2；Compose 栈已含 ClamAV、worker-llm、worker-moderation 与 nginx 媒体网关 PoC。资产库其余部分（A3–A8）、生成流水线（G1–G10）、审片与渲染（R1–R7）、运营后台（O1–O7）与前端工作台（FE1–FE10）仍在按计划实施。</p></div>
   </div>
 </section><section class="section section-alt" id="consistency">
   <div class="wrap">
@@ -252,7 +253,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.0.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.1.0 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

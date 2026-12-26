@@ -27,21 +27,21 @@ window.SITE_SEARCH = {
       "title": "多模型网关与治理",
       "url": "index.html#governance",
       "section": "首页",
-      "text": "DB 驱动的模型网关：provider → provider_model → model_route → model_price，服务端 resolve_candidates 选路；安全合规默认开启，预扣结算、三级预算与并发配额兜住成本。",
+      "text": "DB 驱动的模型网关：provider → provider_model → model_route → model_price，服务端 resolve_candidates 选路与 call_text 瞬时 fallback 已在 v1.1.0 交付；安全合规默认开启，预扣结算、三级预算与并发配额规划中（G1）。",
       "keywords": "模型网关 治理 安全 合规 成本 预算 路由 fallback 预扣 配额"
     },
     {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "从安装文档准备本地依赖并启动整套服务，或直接阅读使用说明了解建项目、分镜表、资产绑定、审片到导出的完整生产流程。",
+      "text": "v1.1.0（2026-12-26）已交付后端生产内核第一阶段：认证与多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight 与 CI 护栏；前端工作台、资产库其余部分、媒体生成、审片渲染与运营后台仍在进行中。可照安装文档启动当前后端栈，或先读使用说明了解已交付接口与后续规划。",
       "keywords": "开始 入口 安装 使用 下载 快速开始 start"
     },
     {
       "title": "项目定位与目标用户",
       "url": "about.html#positioning",
       "section": "项目介绍",
-      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.0.0 交付规划基线、静态官网、Docker 部署支持与后端脚手架。",
+      "text": "面向 MCN / 小工作室、企业项目团队与个人创作者，用一套生产内核支撑快速创作、工作室生产、企业项目三类客户；当前版本 v1.1.0（2026-12-26）已交付后端生产内核第一阶段（认证与多租户 RBAC、模型网关、项目/剧集/剧本/分镜、上传扫描、Preflight 与 CI 护栏），前端工作台与媒体生成等仍在推进中。",
       "keywords": "定位 目标用户 客户 MCN 工作室 企业 创作者 项目介绍"
     },
     {
@@ -115,6 +115,13 @@ window.SITE_SEARCH = {
       "keywords": "发布影片 launch film 视频 video 短片 mp4 cinetic 配乐 片花 sh07"
     },
     {
+      "title": "v1.1.0 交付状态",
+      "url": "roadmap.html#status",
+      "section": "功能迭代",
+      "text": "已交付（v1.1.0）：地基 F1–F12、模型网关 M1–M6、项目与分镜 P1–P7、上传与扫描 A1–A2 及文档/OpenAPI；进行中/规划中：资产库 A3–A8、计费与媒体生成 G1–G10、审片渲染 R1–R7、运营后台 O1–O7、前端工作台 FE1–FE10。",
+      "keywords": "交付状态 status v1.1.0 已完成 进行中 规划中 A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+    },
+    {
       "title": "Phase 1 MVP 10 周计划",
       "url": "roadmap.html#phase1",
       "section": "功能迭代",
@@ -157,6 +164,13 @@ window.SITE_SEARCH = {
       "keywords": "范围冻结 freeze 变更控制 第五轮 2026-12-25 W6 W7 试点"
     },
     {
+      "title": "v1.1.0 版本发布",
+      "url": "changelog.html#v110",
+      "section": "版本日志",
+      "text": "2026-12-26 v1.1.0：后端生产内核第一阶段交付——PostgreSQL 18 基线迁移与 RLS、认证/会话与多租户 RBAC、模型网关与模型目录、项目/剧集/剧本/分镜与 Preflight、上传扫描（ClamAV）、CI 护栏与 OpenAPI 快照；资产库其余部分、媒体生成、审片渲染、运营后台与前端工作台仍在规划中。",
+      "keywords": "版本 日志 v1.1.0 2026-12-26 发布 后端 生产内核 模型网关 RLS 分镜 上传扫描 CI OpenAPI"
+    },
+    {
       "title": "v1.0.0 版本发布",
       "url": "changelog.html#v100",
       "section": "版本日志",
@@ -174,14 +188,14 @@ window.SITE_SEARCH = {
       "title": "安装前置条件",
       "url": "install.html#prerequisites",
       "section": "安装文档",
-      "text": "Docker Compose、PostgreSQL 18、RabbitMQ、Redis、MinIO、nginx、Python 3.12 + uv、Node.js + pnpm；本地建议 4 核 8GB 以上，媒体处理需 FFmpeg。",
+      "text": "Docker Compose 12 服务栈（PostgreSQL 18、PgBouncer、RabbitMQ 4-management、Redis、MinIO、ClamAV、api、worker-orch、worker-llm、worker-moderation、beat、nginx）、Python 3.12 + uv；本地建议 4 核 8GB 以上，媒体处理需 FFmpeg；Node.js + pnpm 属规划中的前端工作台（FE1–FE10）。",
       "keywords": "安装 前置 依赖 docker postgres python node pnpm uv ffmpeg 环境"
     },
     {
       "title": "快速开始步骤",
       "url": "install.html#quickstart",
       "section": "安装文档",
-      "text": "git clone 仓库 → 复制 deploy/compose/.env.example 为 .env → docker compose up -d → cd backend && uv sync → uv run alembic upgrade head → 运行种子脚本 → 启动 API、workers 与前端开发服务器。",
+      "text": "git clone 仓库 → 复制 deploy/compose/.env.example 为 .env（生产必填 CREDENTIAL_ENC_KEY）→ docker compose up -d --build 启动 12 服务栈并校验 /healthz → cd backend && uv sync → uv run alembic upgrade head（0001_baseline + 0002_invite_lookup_fn）→ uv run python scripts/seed_models.py；前端工作台仍在规划中。",
       "keywords": "快速开始 quickstart git clone compose alembic seed 启动 api worker 前端"
     },
     {
@@ -195,28 +209,28 @@ window.SITE_SEARCH = {
       "title": "环境变量说明",
       "url": "install.html#env",
       "section": "安装文档",
-      "text": "APP_ENV、DATABASE_URL、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET、MEDIA_SIGN_SECRET、JWT_SECRET、JWT_ISSUER、JWT_AUDIENCE、TRUSTED_PROXIES。",
+      "text": "APP_ENV、DATABASE_URL（psycopg3 + PgBouncer 6432）、REDIS_URL、RABBITMQ_URL、S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN、MEDIA_SIGN_SECRET、JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE、TRUSTED_PROXIES、CREDENTIAL_ENC_KEY（base64 32 字节，生产必填）、PLATFORM_ADMIN_EMAILS、APP_BASE_URL、CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED、MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST、MAX_UPLOAD_MB_DEFAULT、MAX_REQUEST_BODY_BYTES。",
       "keywords": "环境变量 env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3 MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES"
     },
     {
       "title": "项目目录结构",
       "url": "install.html#structure",
       "section": "安装文档",
-      "text": "backend/（app、alembic、scripts、tests）、frontend/、deploy/compose/、docs/ 与 site/；规划中的 compose 只由 nginx 暴露端口，网络分 edge / app / data。",
+      "text": "v1.1.0 实际布局：backend/（app、alembic、scripts、tests）、deploy/compose/（12 服务与 nginx 媒体网关）、docs/（含 openapi.json）与 site/；frontend/ 列入 FE1–FE10 规划尚未创建；compose 仅由 nginx 发布 HTTP_PORT（默认 8080），网络分 edge / app / data。",
       "keywords": "目录结构 repo backend frontend deploy compose docs api worker 端口"
     },
     {
       "title": "常见问题排查",
       "url": "install.html#troubleshooting",
       "section": "安装文档",
-      "text": "端口被占用、数据库迁移失败、worker 队列不匹配、媒体 403 签名过期、MinIO 桶不存在、种子脚本重复执行等常见问题的排查方式。",
+      "text": "端口被占用（仅 nginx 发布 8080）、Alembic 迁移失败（psycopg3 链 0001 → 0002）、worker 队列与媒体队列规划、媒体 403 secure_link、MinIO 桶创建、CREDENTIAL_ENC_KEY 缺失导致 503 KMS_UNAVAILABLE 等常见问题的排查方式。",
       "keywords": "排查 troubleshooting 常见问题 端口 迁移 worker 队列 媒体 403 minio"
     },
     {
       "title": "生产流程总览",
       "url": "usage.html#workflow",
       "section": "使用说明",
-      "text": "建项目 / 导剧本 → 结构化确认 → 分镜表 → 资产绑定 → 关键帧 / 视频 / 配音 → 连续性校验与审片 → 合成导出，每一步状态可追踪、可重跑。",
+      "text": "七步生产闭环并标注交付状态：建项目与导入剧本、结构化确认（已交付）；资产绑定（规划 A3–A8）；模型路由与预览（已交付）、关键帧/视频/配音（规划 G4–G10）；Preflight 校验（已交付）、连续性与审片（规划）、合成导出（规划）。",
       "keywords": "使用 流程 workflow 建项目 剧本 分镜 资产 关键帧 视频 配音 审片 导出"
     },
     {
@@ -230,35 +244,42 @@ window.SITE_SEARCH = {
       "title": "角色与权限",
       "url": "usage.html#roles",
       "section": "使用说明",
-      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer。对象级授权 + 租户 RLS，跨租户与软删资源一律 404，审计只追加。",
+      "text": "六种租户角色：owner / admin / producer / editor / reviewer / viewer；RBAC 与 Entitlements 已在 v1.1.0 交付（plan + tenant.settings 白名单覆盖）。对象级授权 + 租户 RLS（app_rls + FORCE RLS），跨租户与软删资源一律 404，审计同事务写入。",
       "keywords": "角色 权限 owner admin producer editor reviewer viewer rbac 对象级授权"
     },
     {
       "title": "计费与预算",
       "url": "usage.html#billing",
       "section": "使用说明",
-      "text": "credits 入队预扣 credit_hold，唯一索引幂等结算，失败释放、差额可致余额为负并阻断后续提交；租户 / 项目 / 任务三级预算；并发配额以 DB 计数为准。",
+      "text": "v1.1.0 已交付 credits 直接扣费 consume_direct（generation_attempt 记账）；入队预扣 credit_hold、幂等结算、失败释放、租户/项目/任务三级预算与 DB 并发配额规划中（G1）。",
       "keywords": "计费 credits 预算 预扣 hold 结算 并发 配额 余额 幂等"
+    },
+    {
+      "title": "v1.1.0 已交付后端接口",
+      "url": "usage.html#endpoints",
+      "section": "使用说明",
+      "text": "认证 /api/v1/auth/* 与 /me；租户/成员/邀请/套餐；项目、剧集、剧本结构化与确认、场景/镜头/对白 CRUD（rev + If-Match）、分镜生成与 Preflight；上传预签名与扫描；模型目录与 Provider 管理；完整契约见 docs/openapi.json。",
+      "keywords": "接口 endpoints API 认证 租户 项目 剧本 分镜 镜头 上传 扫描 模型目录 openapi v1.1.0"
     },
     {
       "title": "API 版本化说明",
       "url": "usage.html#api",
       "section": "使用说明",
-      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；所有响应带 X-API-Version: v1；/healthz、/readyz、/metrics 例外；Bearer 15 分钟；Idempotency-Key；cursor 分页。",
+      "text": "所有业务接口位于 /api/v1；v1 内只做兼容增量，破坏性变更开 /api/v2；声明 X-API-Version，/healthz、/readyz、/metrics 例外；统一错误体 {code,message,request_id,details?}、X-Request-Id、安全头与 413 限制、cursor 分页、docs/openapi.json 快照；Idempotency-Key 幂等规划中（G1）；Bearer 15 分钟。",
       "keywords": "API 版本 v1 v2 X-API-Version healthz readyz metrics openapi idempotency 幂等 cursor 分页 SSE"
     },
     {
       "title": "常见问题 FAQ",
       "url": "usage.html#faq",
       "section": "使用说明",
-      "text": "现在能下载代码吗？支持哪些模型供应商？为什么客户端不能指定模型？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
+      "text": "这个项目现在能运行吗（v1.1.0 后端可运行，前端规划中）？支持哪些模型供应商？为什么客户端不能指定模型？如何保证角色一致性？审核能否关闭？换模式要不要迁移数据？",
       "keywords": "FAQ 常见问题 下载 模型 供应商 一致性 审核 模式 迁移"
     },
     {
       "title": "参考 README",
       "url": "usage.html#readme",
       "section": "使用说明",
-      "text": "项目根 README 的站点内副本（README.project.md），列出文档索引、文档定位与待确认假设，是内容的第一手来源。",
+      "text": "v1.1.0 项目根 README 的站点内副本（README.project.md），含功能清单、快速开始、文档索引与待确认假设，是内容的第一手来源。",
       "keywords": "README 文档 索引 参考 假设 project readme"
     }
   ],
@@ -288,21 +309,21 @@ window.SITE_SEARCH = {
       "title": "Model gateway & governance",
       "url": "en/index.html#governance",
       "section": "Home",
-      "text": "A DB-driven model gateway: provider → provider_model → model_route → model_price, resolved server-side by resolve_candidates. Security and compliance are on by default; credit holds, three-level budgets and DB-backed concurrency keep costs under control.",
+      "text": "A DB-driven model gateway: provider → provider_model → model_route → model_price, with server-side resolve_candidates routing and call_text transient fallback delivered in v1.1.0. Security and compliance are on by default; credit holds, three-level budgets and DB-backed concurrency are planned (G1).",
       "keywords": "model gateway governance security compliance cost budget routing fallback hold quota"
     },
     {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "Follow the install guide to prepare local dependencies and start the stack, or read the usage guide to walk from project creation and storyboard to review and export.",
+      "text": "v1.1.0 (2026-12-26) delivers the first backend production-core milestone: auth and multi-tenant RBAC, the model gateway, projects/episodes/scripts/storyboards, upload scanning, Preflight and CI guardrails; the frontend workbench, the rest of the asset library, media generation, review/render and admin are still in progress. Start the current backend stack via the install guide, or read the usage guide for delivered APIs and what comes next.",
       "keywords": "start get started install usage download quick start"
     },
     {
       "title": "Positioning & target users",
       "url": "en/about.html#positioning",
       "section": "About",
-      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.0.0 release ships the planning baseline, static site, Docker deployment support and the backend scaffold.",
+      "text": "Built for MCNs and small studios, enterprise production teams and individual creators: one production kernel serving Quick Creation, Studio Production and Enterprise Projects. The current v1.1.0 release (2026-12-26) delivers the first backend production-core milestone — auth and multi-tenant RBAC, model gateway, projects/episodes/scripts/storyboards, upload scanning, Preflight and CI guardrails — while the frontend workbench and media generation remain in progress.",
       "keywords": "positioning target users customers MCN studio enterprise creators about"
     },
     {
@@ -376,6 +397,13 @@ window.SITE_SEARCH = {
       "keywords": "launch film video mp4 cinetic trailer short film score sh07"
     },
     {
+      "title": "v1.1.0 delivery status",
+      "url": "en/roadmap.html#status",
+      "section": "Roadmap",
+      "text": "Delivered in v1.1.0: foundation F1–F12, model gateway M1–M6, projects and storyboards P1–P7, uploads and scanning A1–A2, plus docs/OpenAPI. In progress / planned: asset library A3–A8, billing and media generation G1–G10, review and render R1–R7, admin/ops O1–O7, frontend workbench FE1–FE10.",
+      "keywords": "delivery status v1.1.0 delivered in progress planned A3 A8 G1 G10 R1 R7 O1 O7 FE1 FE10"
+    },
+    {
       "title": "Phase 1 MVP: the 10-week plan",
       "url": "en/roadmap.html#phase1",
       "section": "Roadmap",
@@ -418,6 +446,13 @@ window.SITE_SEARCH = {
       "keywords": "scope freeze change control fifth review 2026-12-25 W6 W7 pilot"
     },
     {
+      "title": "v1.1.0 release",
+      "url": "en/changelog.html#v110",
+      "section": "Changelog",
+      "text": "2026-12-26 v1.1.0: the first backend production-core milestone — PostgreSQL 18 baseline migration and RLS, auth/sessions and multi-tenant RBAC, the model gateway and model catalog, projects/episodes/scripts/storyboards and Preflight, upload scanning (ClamAV), CI guardrails and the OpenAPI snapshot; the rest of the asset library, media generation, review/render, admin and the frontend workbench are still planned.",
+      "keywords": "release changelog v1.1.0 2026-12-26 backend production core model gateway RLS storyboard upload scan CI OpenAPI"
+    },
+    {
       "title": "v1.0.0 release",
       "url": "en/changelog.html#v100",
       "section": "Changelog",
@@ -435,14 +470,14 @@ window.SITE_SEARCH = {
       "title": "Install prerequisites",
       "url": "en/install.html#prerequisites",
       "section": "Install",
-      "text": "Docker Compose, PostgreSQL 18, RabbitMQ, Redis, MinIO, nginx, Python 3.12 + uv, Node.js + pnpm. Locally, 4 cores and 8 GB RAM or more is recommended; media processing needs FFmpeg.",
+      "text": "The 12-service Docker Compose stack (PostgreSQL 18, PgBouncer, RabbitMQ 4-management, Redis, MinIO, ClamAV, api, worker-orch, worker-llm, worker-moderation, beat, nginx) and Python 3.12 + uv. Locally, 4 cores and 8 GB RAM or more is recommended; media processing needs FFmpeg; Node.js + pnpm belongs to the planned frontend workbench (FE1–FE10).",
       "keywords": "install prerequisites dependencies docker postgres python node pnpm uv ffmpeg environment"
     },
     {
       "title": "Quick start steps",
       "url": "en/install.html#quickstart",
       "section": "Install",
-      "text": "git clone the repo → copy deploy/compose/.env.example to .env → docker compose up -d → cd backend && uv sync → uv run alembic upgrade head → run seed scripts → start API, workers and the frontend dev server.",
+      "text": "git clone the repo → copy deploy/compose/.env.example to .env (CREDENTIAL_ENC_KEY required in production) → docker compose up -d --build to start the 12-service stack and check /healthz → cd backend && uv sync → uv run alembic upgrade head (0001_baseline + 0002_invite_lookup_fn) → uv run python scripts/seed_models.py. The frontend workbench is still planned.",
       "keywords": "quick start quickstart git clone compose alembic seed launch api worker frontend"
     },
     {
@@ -456,28 +491,28 @@ window.SITE_SEARCH = {
       "title": "Environment variables",
       "url": "en/install.html#env",
       "section": "Install",
-      "text": "APP_ENV, DATABASE_URL, REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET, MEDIA_SIGN_SECRET, JWT_SECRET, JWT_ISSUER, JWT_AUDIENCE, TRUSTED_PROXIES.",
+      "text": "APP_ENV, DATABASE_URL (psycopg3 + PgBouncer 6432), REDIS_URL, RABBITMQ_URL, S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET / S3_PUBLIC_ORIGIN, MEDIA_SIGN_SECRET, JWT_SECRET / JWT_ISSUER / JWT_AUDIENCE, TRUSTED_PROXIES, CREDENTIAL_ENC_KEY (base64 32 bytes, required in production), PLATFORM_ADMIN_EMAILS, APP_BASE_URL, CLAMAV_HOST / CLAMAV_PORT / CLAMAV_ENABLED, MODERATION_POLICY_VERSION / MODERATION_BLOCKLIST, MAX_UPLOAD_MB_DEFAULT, MAX_REQUEST_BODY_BYTES.",
       "keywords": "environment variables env APP_ENV DATABASE_URL REDIS_URL RABBITMQ_URL S3 MEDIA_SIGN_SECRET JWT_SECRET TRUSTED_PROXIES"
     },
     {
       "title": "Repository layout",
       "url": "en/install.html#structure",
       "section": "Install",
-      "text": "backend/ (app, alembic, scripts, tests), frontend/, deploy/compose/, docs/ and site/. The planned compose stack publishes ports through nginx only and separates edge / app / data networks.",
+      "text": "Actual v1.1.0 layout: backend/ (app, alembic, scripts, tests), deploy/compose/ (12 services plus the nginx media gateway), docs/ (including openapi.json) and site/. frontend/ is planned under FE1–FE10 and not created yet; compose publishes HTTP_PORT (default 8080) through nginx only and separates edge / app / data networks.",
       "keywords": "directory structure repo backend frontend deploy compose docs api worker ports"
     },
     {
       "title": "Troubleshooting",
       "url": "en/install.html#troubleshooting",
       "section": "Install",
-      "text": "Fixes for port conflicts, failed migrations, worker queue mismatches, expired media signatures (403), missing MinIO buckets and re-running idempotent seed scripts.",
+      "text": "Fixes for port conflicts (only nginx publishes 8080), failed Alembic migrations (psycopg3 chain 0001 → 0002), worker queue and planned media queue mismatches, 403 secure_link media responses, MinIO bucket creation and 503 KMS_UNAVAILABLE when CREDENTIAL_ENC_KEY is missing.",
       "keywords": "troubleshooting common issues ports migrations worker queue media 403 minio"
     },
     {
       "title": "Production workflow",
       "url": "en/usage.html#workflow",
       "section": "Usage",
-      "text": "Create project / import script → structure confirmation → storyboard → asset binding → keyframes / video / voice → continuity checks and review → render and export. Every step is tracked and rerunnable.",
+      "text": "The seven-step production loop with delivery status marked: create project and import script, structure confirmation (delivered); asset binding (planned A3–A8); model routing and preview (delivered), keyframes/video/voice (planned G4–G10); Preflight (delivered), continuity and review (planned), render and export (planned).",
       "keywords": "usage workflow create project script storyboard assets keyframe video voice review render export"
     },
     {
@@ -491,35 +526,42 @@ window.SITE_SEARCH = {
       "title": "Roles & permissions",
       "url": "en/usage.html#roles",
       "section": "Usage",
-      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer. Object-level authorization plus tenant RLS; cross-tenant and soft-deleted resources always 404; append-only audit.",
+      "text": "Six tenant roles: owner, admin, producer, editor, reviewer and viewer; RBAC and entitlements are delivered in v1.1.0 (plan plus tenant.settings whitelist override). Object-level authorization plus tenant RLS (app_rls with FORCE RLS); cross-tenant and soft-deleted resources always 404; audit in the same transaction.",
       "keywords": "roles permissions owner admin producer editor reviewer viewer rbac object-level authz"
     },
     {
       "title": "Billing & budgets",
       "url": "en/usage.html#billing",
       "section": "Usage",
-      "text": "Credits are held (credit_hold) at enqueue and settled idempotently via a unique index; failures release the hold, and hold overage can make the balance negative and block new submissions. Three budget levels: tenant / project / task. Concurrency quotas are counted in the DB.",
+      "text": "v1.1.0 delivers direct credit billing via consume_direct (recorded on generation_attempt); enqueue credit_hold, idempotent settlement, failure release, tenant/project/task three-level budgets and DB-backed concurrency quotas are planned (G1).",
       "keywords": "billing credits budget hold settlement concurrency quota balance idempotency"
+    },
+    {
+      "title": "Backend APIs delivered in v1.1.0",
+      "url": "en/usage.html#endpoints",
+      "section": "Usage",
+      "text": "Auth /api/v1/auth/* and /me; tenants/members/invites/plans; projects, episodes, script structuring and confirmation, scenes/shots/dialogues CRUD (rev + If-Match), storyboard generation and Preflight; upload presign and scanning; model catalog and Provider admin; full contract in docs/openapi.json.",
+      "keywords": "API endpoints auth tenants projects scripts storyboard shots upload scan model catalog openapi v1.1.0"
     },
     {
       "title": "API versioning",
       "url": "en/usage.html#api",
       "section": "Usage",
-      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Every response carries X-API-Version: v1; /healthz, /readyz and /metrics are exceptions. Bearer 15 min, Idempotency-Key, cursor pagination.",
+      "text": "All business APIs live under /api/v1; within v1 only backward-compatible additions are allowed and breaking changes open /api/v2. Responses declare X-API-Version, with /healthz, /readyz and /metrics as exceptions; unified error envelope {code,message,request_id,details?}, X-Request-Id, security headers and a 413 body limit, cursor pagination and the docs/openapi.json snapshot. Idempotency-Key idempotency is planned (G1); Bearer 15 min.",
       "keywords": "API versioning v1 v2 X-API-Version healthz readyz metrics openapi idempotency cursor pagination SSE"
     },
     {
       "title": "FAQ",
       "url": "en/usage.html#faq",
       "section": "Usage",
-      "text": "Can I download the code yet? Which model providers are supported? Why can't clients pick a model? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
+      "text": "Can I run this project right now (v1.1.0 backend runs; frontend planned)? Which model providers are supported? Why can't clients pick a model? How is character consistency enforced? Can moderation be disabled? Do modes require data migration?",
       "keywords": "FAQ questions download models providers consistency moderation modes migration"
     },
     {
       "title": "Project README",
       "url": "en/usage.html#readme",
       "section": "Usage",
-      "text": "An in-site copy of the project root README (README.project.md): document index, document positioning and open assumptions — the first-hand source for this site's content.",
+      "text": "An in-site copy of the v1.1.0 project root README (README.project.md): feature list, quick start, document index and open assumptions — the first-hand source for this site's content.",
       "keywords": "README docs index reference assumptions project readme"
     }
   ]
