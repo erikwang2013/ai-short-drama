@@ -90,7 +90,7 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 
 镜头状态机：`draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`；失败回退到对应阶段（`failed_stage` / `last_error`），PATCH 已通过/已渲染镜头会回到 `storyboard_ready`，任务完成时若 `rev` 变化或已锁定则结果标记 `stale=true` 且不覆盖当前版本。任务生命周期：`queued → running → attempt(s) → succeeded/failed`，transient 错误最多 fallback 2 次，内容/参数错误不 fallback，成功按实际用量直接扣费并写 `erik_credit_ledger`。
 
-**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（分阶段渲染、AI 标识，规划）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（规划）· OpenTelemetry + Prometheus + Sentry（规划）。
+**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（视频导出/ASR 字幕已交付；多镜头分阶段合成规划）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（规划）· OpenTelemetry + Prometheus + Sentry（规划）。
 
 **模块化单体（`backend/app/modules/`）**：`auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`。
 
@@ -185,7 +185,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 ```bash
 cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
-cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
+cd frontend && pnpm install && pnpm dev   # 规划中（v1.4 计划 FE1 起）
 ```
 
 ### 对象存储与构建加速
@@ -230,7 +230,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
 | [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | 功能深拆：领域能力、API、数据模型、状态机、缺口与质量现状 |
-| [docs/development-plan.md](docs/development-plan.md) | v1.3–v1.5 详细开发任务规划：73 项任务、依赖/里程碑/分工/验收门禁与近期启动清单 |
+| [docs/development-plan.md](docs/development-plan.md) | v1.4–v1.6 详细开发任务规划：81 项任务、依赖/里程碑/分工/验收门禁与近期启动清单 |
 | [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布
