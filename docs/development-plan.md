@@ -1,6 +1,6 @@
 # v1.3–v1.5 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`feat/v1.2`（HEAD `28b10dc`，内容 v1.2.0，最新 tag 仍为 `v1.1.0`）
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main`（`22526fd`，v1.2.0 已发布 tag；初稿基于 `feat/v1.2` `28b10dc`）
 > 编制日期：2026-12-26 ｜ 性质：只读分析产出（未改动仓库代码、文档与 git 状态）
 > 依据：README / docs（features、architecture、deploy/docker、openapi.json）、`.superpowers/sdd/` 计划与 progress 台账、dev 分支 `plan.md`/`scope-freeze.md`/`mode-config.md`/`api.md`/`celery-tasks.md`/`model-gateway.md`、v1.2 三份交付报告、当前工作树代码核验。
 > 阅读顺序：§1 目标 → §2 基线 → §3 任务（工程量主表）→ §4 排期 → §5 分工 → §6 门禁 → §7 立即开工。
@@ -75,7 +75,7 @@
 ### 2.1 已交付能力（核验于工作树）
 
 - **MVP 进度：27/67 完成**（F1–F12=12、M1–M6=6、P1–P7=7、A1–A2=2）；剩余 40 项为 A3–A8(6)、G1–G10(10)、R1–R7(7)、O1–O7(7)、FE1–FE10(10)。
-- **代码规模事实**：`backend/app/core/` 17 文件（≈2.5k 行）；`docs/openapi.json` 71 paths / 93 schemas（`info.version` 仍为 `0.1.0`）；alembic `0001_baseline.py`、`0002_invite_lookup_fn.py`；`backend/tests` 共 50 个测试文件；compose 12 服务（postgres、pgbouncer、rabbitmq、redis、minio、clamav、api、worker-orch、worker-llm、worker-moderation、beat、nginx）；nginx 含 `:8080`（`/healthz`、`/media/` secure_link、`/upload/`）与 `:8090` S3 上传代理。
+- **代码规模事实**：`backend/app/core/` 17 文件（≈2.5k 行）；`docs/openapi.json` 71 paths / 93 schemas（`info.version` 为 `1.2.0`）；alembic `0001_baseline.py`、`0002_invite_lookup_fn.py`；`backend/tests` 共 50 个测试文件；compose 12 服务（postgres、pgbouncer、rabbitmq、redis、minio、clamav、api、worker-orch、worker-llm、worker-moderation、beat、nginx）；nginx 含 `:8080`（`/healthz`、`/media/` secure_link、`/upload/`）与 `:8090` S3 上传代理。
 - **v1.2.0 增量**（commit `3daabc4`、`9b7f005`、`76f484f`、`4585d00`、`28b10dc`）：
   - 安全/缓存：`ApiRateLimitMiddleware`（IP 3000/60s 默认 + 租户 `api_rpm`、`RATE_LIMIT_FAIL_CLOSED`）、邀请/密码校验限流、登录 Argon2 时序对齐、生产密钥强度校验、`core/cache.py`（TTL 抖动、singleflight、负缓存、fail-open）、XFF/IPv4-mapped/`request_id` 修复、审计 camelCase 敏感键拒绝。
   - 存储：`S3_PRESIGN_MODE=post|put`、`S3_PUBLIC_ORIGIN=…:8090`、`S3_UPSTREAM`、`core/storage.py` `head`/`presign_put`、`scripts/init_storage.py`、8+6 测试；oss 未实机验证。
@@ -87,9 +87,9 @@
 
 | 类别 | 缺口 | 影响 | 处理位置 |
 |---|---|---|---|
-| 版本/发布 | v1.2.0 内容已提交但 **无 `v1.2.0` tag**；README*.md、docs/README、architecture、deploy/docker、features 仍为未提交修改；工作树存在未跟踪 AI 工具目录（`.claude*`、`.agents`、`.swarm`、`ruvector.db` 等） | 发布基线与回滚点缺失 | §7 Next Action #1（v1.2.0 收尾） |
+| 版本/发布 | v1.2.0 已合并 `main`（`22526fd`）并打 tag / 发布 GitHub Release；`.env.example` 仍缺 v1.2 新增键；工作树存在未跟踪 AI 工具目录（`.claude*`、`.agents`、`.swarm`、`ruvector.db` 等，不入库） | `.env.example` 缺键导致新环境按样例部署可能失败 | §7 Next Action #1（`.env.example` 补齐） |
 | 配置样例 | 多份报告确认 `.env.example` 缺少 `CREDENTIAL_ENC_KEY`、`API_RATE_LIMIT_*`、`RATE_LIMIT_FAIL_CLOSED`、`CLAMAV_*`、`S3_PRESIGN_MODE`、`S3_UPSTREAM`、`TRUSTED_PROXIES`、`S3_PUBLIC_ORIGIN`（因权限设置本次未能直接读取该文件，按 V12/A2 报告引用） | 新环境按样例部署失败/密钥缺失 | Next Action #1 + Px2 自动校验 |
-| OpenAPI | `info.version=0.1.0` 与发布版本不一致；无 SDK/TS 类型生成 | 契约漂移 | Px1/Px2 |
+| OpenAPI | `info.version` 已随 v1.2.0 对齐 `1.2.0`；无 SDK/TS 类型生成 | 契约自动同步待建 | Px1/Px2 |
 | Worker | `celery_app.py` 仅 include `poc/script/storyboard/upload_scan` 4 个任务模块、`beat_schedule={}`；compose 无 image/video/audio/check/render/media worker | G4–G9/R4–R6 无法本地/集成运行 | T1 |
 | 前端 | `frontend/` 目录不存在 | 试点阻塞 | FE1–FE10 |
 | 观测/运维 | 无 `/readyz`、`/metrics`、结构化日志、Sentry；无备份/恢复/演练脚本（`deploy/scripts` 仅 `deploy.sh`）；无 `docs/ops/runbook.md` | 不可运维 | O3/O4/T5 |
@@ -113,7 +113,7 @@
 | 12 | 代码 minor：`/test` 真实 adapter 以 `_mock` 后缀判断（M2）、`effective_price` 无定价整体 NO_PRICE（M4）、`build_adapter` 异常未按 attempt 失败处理/double-consume IntegrityError（M5）、`/script/structure` 未请求的 Idempotency-Key 与失败重构清理（P5）、quota 完成时复核与预留（A1）、`target_metadata=None`（F6）、CI uv cache key、import-linter 仅 v1 模式（F12） | progress 台账 | D2、D4 |
 | 13 | 前端 `FE2` 所需后端变更（refresh 改 HttpOnly Cookie + CSRF 双提交、`/me` 返回 `is_platform_admin`）尚未做 | FE 计划 | FE2、FE10b |
 | 14 | 无 E2E 验收链路、无安全回归套件、无 SLO/容量基准 | O5/O7、arch §12 | O5a、O7、Px5 |
-| 15 | `docs/openapi.json` `info.version` 与发布版本脱节；文档状态表/环境变量表靠人工同步 | V12、docs 现状 | Px1、Px2 |
+| 15 | `docs/openapi.json` `info.version` 已对齐 `1.2.0`；版本号/文档状态表/环境变量表仍靠人工同步 | V12、docs 现状 | Px1、Px2 |
 
 ---
 
@@ -576,7 +576,7 @@ graph LR
 
 | 时间窗 | 后端-生成/计费（Backend A） | 后端-审片/运营/安全（Backend B） | 前端（FE） | QA/安全 | DevOps/基础设施 | 文档/站点 |
 |---|---|---|---|---|---|---|
-| Iter 1 | G1→G2（+A3/A7 支援） | A4/A5/A6/A8 | FE1→FE2→FE3 | D1、S5 | T1 | v1.2.0 tag 收尾、Px1 预研 |
+| Iter 1 | G1→G2（+A3/A7 支援） | A4/A5/A6/A8 | FE1→FE2→FE3 | D1、S5 | T1 | Px1 预研（v1.2.0 已发布） |
 | Iter 2 | G3,G4,G5a,G5b,G5c,G6,G7,G10 | G8、R5 预研、O4 预研 | FE4→FE5→FE6→FE7 | L1 契约夹具（QA 起） | T1 收尾 | OpenAPI/docs 同步→**v1.3.0** |
 | Iter 3 | G9、R6b（与 B 协同） | R1,R2,R3,R4,R6a,R7 | FE8→FE9 | D3、O5a 起 | O4 脚本 | Px2 草案 |
 | 缓冲（春节） | 余量/返工 | O2,O3,O4（独立）、S1 | 缓冲 | L1 收尾、D2 | S7 预研 | site 文案 |
@@ -596,7 +596,7 @@ graph LR
 
 | 迭代 | 周期 | 任务集合 | 出口判据（Exit Criteria） | Owner 角色 |
 |---|---|---|---|---|
-| Iter 1 | 12-28–01-08 | A3,A4,A5,A6,A7,A8,G1,G2,FE1,FE2,FE3,T1,D1,S5（+v1.2.0 tag 收尾） | 资产库 CRUD/版本/授权/绑定/派生/搜索集成绿；预扣并发/差额/告警绿；任务 API/取消/幂等绿；FE 登录+会话+SSE 骨架；worker 架构测试绿；`v1.2.0` tag 已打 | TL + Backend A/B + FE + QA |
+| Iter 1 | 12-28–01-08 | A3,A4,A5,A6,A7,A8,G1,G2,FE1,FE2,FE3,T1,D1,S5 | 资产库 CRUD/版本/授权/绑定/派生/搜索集成绿；预扣并发/差额/告警绿；任务 API/取消/幂等绿；FE 登录+会话+SSE 骨架；worker 架构测试绿；`v1.2.0` 已发布（tag 已打） | TL + Backend A/B + FE + QA |
 | Iter 2 | 01-11–01-22 | G3,G4,G5a,G5b,G5c,G6,G7,G8,G10,FE4,FE5,FE6,FE7,L1（预研） | mock 全链路（绑定→关键帧→视频→配音→SSE→版本/stale→结算）集成绿；FE4–FE7 可用；openapi/docs/README 同步；**tag `v1.3.0`** | TL + Backend A + FE |
 | Iter 3 | 01-25–02-05 | R1,R2,R3,R4,R5,R6a,R6b,R7,G9,FE8,FE9 | 审片/版本/批注/连续/字幕/渲染/AI 标识/通知/e2e 子集集成绿；ffmpeg 流水线测试绿；storage lifecycle 测试绿 | Backend B + FE + QA |
 | 缓冲 | 02-08–02-19 | O2,O3,O4,S1,L1,D2 子项 | 独立任务可完成；无阻塞性未完成项 | 全员轮值 |
@@ -736,7 +736,7 @@ graph LR
 
 | # | 任务 | 理由 / 为何现在做 | 依赖 | 责任 | 建议起止 |
 |---|---|---|---|---|---|
-| 1 | **v1.2.0 收尾发布**：提交 docs/README/features/architecture/deploy 修改；补 `.env.example` 缺失键（`CREDENTIAL_ENC_KEY`、`API_RATE_LIMIT_*`、`RATE_LIMIT_FAIL_CLOSED`、`CLAMAV_*`、`S3_PRESIGN_MODE`、`S3_UPSTREAM`、`TRUSTED_PROXIES`、`S3_PUBLIC_ORIGIN`、`SMTP_*`）；确认工具目录不入库；复跑全量测试（含 OpenAPI 确定性）；合并 `main` 并打 `v1.2.0` tag；同步 `dev` | 当前无 v1.2.0 tag、文档未提交、`.env.example` 缺键，否则所有新任务基线/回滚点不成立 | 无 | TL + DevOps | 12-28（0.5d） |
+| 1 | **v1.2.0 剩余收尾**：补 `.env.example` 缺失键（`CREDENTIAL_ENC_KEY`、`API_RATE_LIMIT_*`、`RATE_LIMIT_FAIL_CLOSED`、`CLAMAV_*`、`S3_PRESIGN_MODE`、`S3_UPSTREAM`、`TRUSTED_PROXIES`、`S3_PUBLIC_ORIGIN`、`SMTP_*`）；其余发布项（文档提交、全量测试 453 passed、合并 `main` `22526fd`、`v1.2.0` tag/Release、同步 `dev`、工具目录未入库）已于 2026-12-26 完成 | `.env.example` 缺键会导致新环境按样例部署失败；其余基线/回滚点已成立 | 无 | TL + DevOps | 12-28（0.5d） |
 | 2 | **T1 Compose worker 扩容** | G4/G5/G6/R4/R6 本地/集成运行前提；先立 9 队列容器，后续任务只填代码 | F2/A2✓ | DevOps | 12-28 → 12-30（2d） |
 | 3 | **A3 媒体网关** | 小体量、贯通媒体读链路；补 F4 TTL 缺口；解锁 A7/R6/FE 预览 | F4✓/F1✓ | Backend A | 12-28 → 12-29（2d） |
 | 4 | **A4 资产/版本 CRUD** | 资产库核心，A5/A6/A7/A8/FE6/G4 的共同前置；先做可并行铺开 | A1✓/F11✓ | Backend A | 12-29 → 01-02（3d） |
@@ -763,9 +763,9 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：`feat/v1.2`，HEAD `28b10dc`（v1.2 相关提交：`3daabc4` 图示、`9b7f005` 安全/限流、`76f484f` 存储双模式、`4585d00` LLM adapter/预设、`28b10dc` 源码头）；最新 tag `v1.1.0`；工作树未提交：`README.md`、`README.en.md`、`docs/README.md`、`docs/architecture.md`、`docs/deploy/docker.md`、`docs/features.md`、`.gitignore`，以及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`ruvector.db`）。
-- 代码：`docs/openapi.json` 71 paths / 93 schemas（`info.version=0.1.0`）；`backend/tests` 50 个 `test_*.py`；`backend/alembic/versions` 2 个迁移；`deploy/compose/docker-compose.yml` 12 服务；`frontend/`、`site/`、`docs/ops/` 不在工作树（`site/` 仅在 `dev` 分支）。
-- 未直接核验/受限项：`deploy/compose/.env.example` 因权限设置无法读取，其缺键结论引自 v1.2 三份报告与 A2 报告；未重新运行测试套件（引用 V12-llm 报告 `451 passed, 1 expected OpenAPI diff`）；子计划 01–03 与 `docs/openapi.json` 未逐行通读（按 master plan/progress/features 摘要引用）。
+- 仓库：`main`，`22526fd`（v1.2 相关提交：`3daabc4` 图示、`9b7f005` 安全/限流、`76f484f` 存储双模式、`4585d00` LLM adapter/预设、`28b10dc` 源码头、`6940881` 文档、`22526fd` 功能深拆与规划）；tag `v1.2.0` 已创建并发布 GitHub Release；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`ruvector.db`）。
+- 代码：`docs/openapi.json` 71 paths / 93 schemas（`info.version=1.2.0`）；`backend/tests` 50 个 `test_*.py`；`backend/alembic/versions` 2 个迁移；`deploy/compose/docker-compose.yml` 12 服务；`frontend/`、`site/`、`docs/ops/` 不在工作树（`site/` 仅在 `dev` 分支）。
+- 未直接核验/受限项：`deploy/compose/.env.example` 因权限设置无法读取/修改，其缺键结论引自 v1.2 三份报告与 A2 报告；发布时全量测试 `453 passed`；子计划 01–03 与 `docs/openapi.json` 未逐行通读（按 master plan/progress/features 摘要引用）。
 
 ## 附录 B：原 67 项任务 → 本计划映射
 
