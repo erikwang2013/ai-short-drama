@@ -33,7 +33,7 @@ backend/
 │   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
 ├── tests/{unit,integration,architecture}   # 另有安全/E2E 测试随 O5/O7 落地
-├── alembic/                    # 数据库迁移（0001 基线 → 0004 `erik_` 表前缀）
+├── alembic/                    # 数据库迁移（0001 基线 → 0006 业务关停开关与表前缀）
 ├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
