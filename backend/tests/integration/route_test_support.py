@@ -171,13 +171,14 @@ def _create_price(
     headers: dict[str, str],
     model_id: str,
     *,
+    unit: str = "request",
     unit_price: str = "1.5",
     credit_rate: str = "10",
     currency: str = "CNY",
 ) -> dict[str, Any]:
     payload = {
         "provider_model_id": model_id,
-        "unit": "request",
+        "unit": unit,
         "unit_price": unit_price,
         "credit_rate": credit_rate,
         "currency": currency,

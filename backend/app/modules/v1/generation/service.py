@@ -4,6 +4,7 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import select
@@ -11,13 +12,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, object_session
 
 from app.core.audit import audit
+from app.core.config import get_settings
 from app.core.db import SessionLocal
 from app.core.errors import AppError
 from app.modules.v1.generation import credential_service, schemas
 from app.modules.v1.generation.models import ModelPrice, Provider, ProviderModel
 from app.providers.base import ProviderRuntime
-from app.providers.http import SafeHttpClient
-from app.providers.registry import get_adapter_class
+from app.providers.http import SafeHttpClient, host_allowlisted
+from app.providers.registry import adapter_is_mock, get_adapter_class
 
 _PROVIDER_CONFLICT = "Provider code already exists"
 _PROVIDER_MODEL_CONFLICT = "Model key already exists for this provider"
@@ -49,10 +51,19 @@ def list_providers() -> list[schemas.ProviderOut]:
         return [schemas.ProviderOut.model_validate(row) for row in rows]
 
 
+def _check_base_url_allowlist(base_url: str | None) -> None:
+    allowlist = get_settings().PROVIDER_BASE_URL_ALLOWLIST
+    if base_url and not host_allowlisted(base_url, allowlist):
+        host = urlsplit(base_url).hostname or base_url
+        message = f"base_url host {host!r} is not allowed by PROVIDER_BASE_URL_ALLOWLIST"
+        raise AppError("VALIDATION_ERROR", message, 422)
+
+
 def create_provider(
     tenant_id: uuid.UUID, actor_id: uuid.UUID, payload: schemas.ProviderCreate
 ) -> schemas.ProviderOut:
     get_adapter_class(payload.adapter)
+    _check_base_url_allowlist(payload.base_url)
     with SessionLocal() as session:
         duplicate = session.scalar(
             select(Provider.id).where(Provider.code == payload.code)
@@ -101,6 +112,8 @@ def update_provider(
             raise AppError("NOT_FOUND", "Provider not found", 404)
         if "adapter" in updates:
             get_adapter_class(updates["adapter"])
+        if "base_url" in updates:
+            _check_base_url_allowlist(updates["base_url"])
         if "code" in updates and updates["code"] != provider.code:
             duplicate = session.scalar(
                 select(Provider.id).where(
@@ -150,6 +163,13 @@ def _upstream_message(response: httpx.Response) -> str:
     return f"HTTP {response.status_code}"
 
 
+def _probe_error(message: str, secret: str | None) -> str:
+    for value in (secret, (secret or "").strip()):
+        if value:
+            message = message.replace(value, "***")
+    return message[:500]
+
+
 def _probe(
     *,
     provider_code: str,
@@ -163,8 +183,8 @@ def _probe(
         adapter_cls = get_adapter_class(adapter)
     except AppError as exc:
         return {"ok": False, "error": exc.message}
-    # Mock adapters need no network or credential; real ones do, even if currently mock-backed.
-    if adapter.endswith("_mock"):
+    # Mock adapters need no network or credential; real ones do, even if mock-backed.
+    if adapter_is_mock(adapter):
         return {"ok": True}
     if secret is None and credential_ref:
         secret = credential_service.resolve_credential_ref(credential_ref)
@@ -192,13 +212,11 @@ def _probe(
                 return {"ok": True}
             response = http.get(base_url)
             if response.status_code >= 400:
-                return {"ok": False, "error": _upstream_message(response)}
+                error_message = _probe_error(_upstream_message(response), secret)
+                return {"ok": False, "error": error_message}
             return {"ok": True}
     except Exception as exc:  # noqa: BLE001 - probe failures are reported, not raised
-        message = str(exc)
-        if secret:
-            message = message.replace(secret, "***")
-        return {"ok": False, "error": message[:500]}
+        return {"ok": False, "error": _probe_error(str(exc), secret)}
 
 
 def test_provider(
@@ -215,7 +233,7 @@ def test_provider(
         base_url = provider.base_url
         credential_ref = provider.credential_ref
         config = dict(provider.config or {})
-        if not adapter.endswith("_mock"):
+        if not adapter_is_mock(adapter):
             cred = credential_service.get_active_credential(session, None, provider.id)
             if cred is not None:
                 try:

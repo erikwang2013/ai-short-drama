@@ -19,7 +19,7 @@ BASE: dict[str, Any] = {
     "S3_ACCESS_KEY": "test",
     "S3_SECRET_KEY": "test",
     "S3_BUCKET": "media",
-    "MEDIA_SIGN_SECRET": "strong-media-secret",
+    "MEDIA_SIGN_SECRET": "strong-media-sign-secret-0123456789",
     "JWT_SECRET": "x" * 48,
     "CREDENTIAL_ENC_KEY": VALID_KEY,
 }
@@ -44,6 +44,12 @@ def test_production_accepts_strong_secrets() -> None:
         {"JWT_SECRET": "test-jwt-secret"},
         {"MEDIA_SIGN_SECRET": "change-me"},
         {"MEDIA_SIGN_SECRET": "short"},
+        {"MEDIA_SIGN_SECRET": "x" * 31},
+        {"MEDIA_SIGN_SECRET": "x" * 31 + "$"},
+        {"MEDIA_SIGN_SECRET": "x" * 32 + " "},
+        {"MEDIA_SIGN_SECRET": "x" * 32 + '"'},
+        {"MEDIA_SIGN_SECRET": "test-jwt-secret"},
+        {"CLAMAV_ENABLED": False},
         {"CREDENTIAL_ENC_KEY": ""},
         {"CREDENTIAL_ENC_KEY": "   "},
         {"CREDENTIAL_ENC_KEY": "not-base64!!"},
@@ -56,6 +62,11 @@ def test_production_rejects_weak_secrets(overrides: dict[str, Any]) -> None:
         _settings(**overrides)
 
 
+def test_production_accepts_safe_charset_media_secret() -> None:
+    settings = _settings(MEDIA_SIGN_SECRET="Abc123._~-" + "z" * 22)
+    assert len(settings.MEDIA_SIGN_SECRET) == 32
+
+
 @pytest.mark.parametrize("app_env", ["dev", "development", "local", "test", "TEST"])
 def test_dev_environments_allow_weak_secrets(app_env: str) -> None:
     settings = _settings(
@@ -63,5 +74,7 @@ def test_dev_environments_allow_weak_secrets(app_env: str) -> None:
         JWT_SECRET="test-jwt-secret",
         MEDIA_SIGN_SECRET="change-me",
         CREDENTIAL_ENC_KEY="",
+        CLAMAV_ENABLED=False,
     )
     assert settings.APP_ENV == app_env
+    assert settings.CLAMAV_ENABLED is False

@@ -93,6 +93,38 @@ def validate_public_url(url: str, resolver: Resolver | None = None) -> tuple[str
     return host, str(validated[0])
 
 
+def host_allowlisted(url: str, allowlist: str) -> bool:
+    """Check url host against comma-separated exact hosts or leading-dot suffixes.
+
+    An empty allowlist disables the check. Leading-dot entries match the suffix
+    itself and any subdomain; malformed URLs never match a non-empty allowlist.
+    """
+    entries: list[str] = []
+    for raw in allowlist.split(","):
+        entry = raw.strip().lower().rstrip(".")
+        if entry.startswith("[") and entry.endswith("]"):
+            entry = entry[1:-1]
+        if entry:
+            entries.append(entry)
+    if not entries:
+        return True
+    try:
+        parsed_host = urlsplit(url).hostname
+    except ValueError:
+        return False
+    if not parsed_host:
+        return False
+    host = parsed_host.lower().rstrip(".")
+    for entry in entries:
+        if entry.startswith("."):
+            suffix = entry[1:]
+            if suffix and (host == suffix or host.endswith("." + suffix)):
+                return True
+        elif host == entry:
+            return True
+    return False
+
+
 def _host_header(host: str, port: int) -> str:
     host_part = f"[{host}]" if ":" in host else host
     return host_part if port == 443 else f"{host_part}:{port}"

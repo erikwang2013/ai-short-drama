@@ -15,8 +15,9 @@ from app.core.errors import AppError
 from app.modules.v1.billing.service import available_credits, consume_direct
 from app.modules.v1.generation import credential_service, task_service
 from app.modules.v1.generation.models import GenerationTask, Provider
+from app.modules.v1.generation.pricing import estimate_credits
 from app.modules.v1.generation.route_resolver import RouteCandidate, resolve_candidates
-from app.providers.base import ProviderError, TextReq
+from app.providers.base import ProviderError, ProviderRuntime, TextReq
 from app.providers.registry import build_adapter, build_runtime
 
 __all__ = [
@@ -108,6 +109,7 @@ def snapshot_candidates(task: GenerationTask) -> list[RouteCandidate]:
                     credit_rate=Decimal(str(entry["credit_rate"])),
                     currency=str(entry.get("currency") or "CNY"),
                     credential_id=None,
+                    unit=str(entry.get("unit") or "request"),
                 )
             )
         except (KeyError, TypeError, ValueError):
@@ -116,7 +118,12 @@ def snapshot_candidates(task: GenerationTask) -> list[RouteCandidate]:
 
 
 def _estimate_credits(candidate: RouteCandidate) -> Decimal:
-    return _credits(candidate.unit_price * candidate.credit_rate)
+    return estimate_credits(
+        candidate.unit_price,
+        candidate.credit_rate,
+        candidate.unit,
+        candidate.params,
+    )
 
 
 def _ensure_available_credits(
@@ -285,15 +292,16 @@ def run_text_task(
             secret = credential_service.resolve_credential_secret(
                 session, task.tenant_id, provider
             )
-            runtime = build_runtime(
-                provider_code=entry.provider_code,
-                adapter=entry.adapter,
-                base_url=provider.base_url,
-                config=entry.provider_config,
-                model_key=entry.model_key,
-                secret=secret,
-            )
+            runtime: ProviderRuntime | None = None
             try:
+                runtime = build_runtime(
+                    provider_code=entry.provider_code,
+                    adapter=entry.adapter,
+                    base_url=provider.base_url,
+                    config=entry.provider_config,
+                    model_key=entry.model_key,
+                    secret=secret,
+                )
                 adapter = build_adapter(runtime)
                 result = adapter.generate_text(
                     TextReq(prompt=task.prompt or "", params=entry.params)
@@ -318,7 +326,8 @@ def run_text_task(
                     return None
                 break
             finally:
-                runtime.http.close()
+                if runtime is not None:
+                    runtime.http.close()
 
             content = (
                 result.content.decode("utf-8")

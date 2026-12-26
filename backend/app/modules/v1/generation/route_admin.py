@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -232,43 +232,52 @@ def _require_custom_route_feature(session: Session, tenant_id: uuid.UUID) -> Non
 def list_model_catalog(kind: str | None = None) -> list[schemas.ModelCatalogItem]:
     """Enabled models under enabled providers with a currently effective price."""
     from app.core.db import SessionLocal
-    from app.modules.v1.generation import schemas, service
-    from app.modules.v1.generation.models import Provider, ProviderModel
+    from app.modules.v1.generation import schemas
+    from app.modules.v1.generation.models import ModelPrice, Provider, ProviderModel
 
     now = datetime.now(timezone.utc)
+    latest_price_id = (
+        select(ModelPrice.id)
+        .where(
+            ModelPrice.provider_model_id == ProviderModel.id,
+            ModelPrice.effective_from <= now,
+        )
+        .order_by(
+            ModelPrice.effective_from.desc(),
+            ModelPrice.created_at.desc(),
+            ModelPrice.id.desc(),
+        )
+        .limit(1)
+        .correlate(ProviderModel)
+        .scalar_subquery()
+    )
     stmt = (
-        select(ProviderModel, Provider)
+        select(ProviderModel, Provider, ModelPrice)
         .join(Provider, Provider.id == ProviderModel.provider_id)
+        .join(ModelPrice, ModelPrice.id == latest_price_id)
         .where(Provider.enabled.is_(True), ProviderModel.enabled.is_(True))
         .order_by(Provider.code, ProviderModel.model_key)
     )
     if kind is not None:
         stmt = stmt.where(ProviderModel.kind == kind)
-    items: list[schemas.ModelCatalogItem] = []
     with SessionLocal() as session:
-        for pm, provider in session.execute(stmt).all():
-            try:
-                price = service.effective_price(session, pm.id, at=now)
-            except AppError as exc:
-                if exc.code == "NO_PRICE":
-                    continue
-                raise
-            items.append(
-                schemas.ModelCatalogItem(
-                    provider_code=provider.code,
-                    provider_name=provider.name,
-                    model_key=pm.model_key,
-                    display_name=pm.display_name,
-                    kind=pm.kind,
-                    capabilities=dict(pm.capabilities or {}),
-                    defaults=dict(pm.defaults or {}),
-                    unit_price=price.unit_price,
-                    credit_rate=price.credit_rate,
-                    currency=price.currency,
-                    price_effective_from=price.effective_from,
-                )
-            )
-    return items
+        rows = session.execute(stmt).all()
+    return [
+        schemas.ModelCatalogItem(
+            provider_code=provider.code,
+            provider_name=provider.name,
+            model_key=pm.model_key,
+            display_name=pm.display_name,
+            kind=pm.kind,
+            capabilities=dict(pm.capabilities or {}),
+            defaults=dict(pm.defaults or {}),
+            unit_price=price.unit_price,
+            credit_rate=price.credit_rate,
+            currency=price.currency,
+            price_effective_from=price.effective_from,
+        )
+        for pm, provider, price in rows
+    ]
 
 
 def list_tenant_routes(tenant_id: uuid.UUID) -> list[schemas.ModelRouteOut]:
@@ -304,6 +313,10 @@ def set_tenant_routes(
 
     outs: list[schemas.ModelRouteOut] = []
     with with_tenant(tenant_id) as session:
+        # Serialize chain replacement per tenant; validation and replace share this tx.
+        session.execute(
+            text("SELECT id FROM tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
+        )
         _require_custom_route_feature(session, tenant_id)
         priorities = [item.priority for item in payload.routes]
         if len(set(priorities)) != len(priorities):

@@ -15,6 +15,7 @@ from app.providers.base import ProviderError, ProviderResult, TextReq
 
 
 class OpenAICompatibleAdapter(_MockAdapter):
+    is_mock = False
     supported_kinds = {"llm"}
 
     def generate_text(self, req: TextReq) -> ProviderResult:

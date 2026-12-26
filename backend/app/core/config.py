@@ -1,6 +1,7 @@
 # Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 import base64
 import binascii
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -9,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_ENVS = {"dev", "development", "local", "test"}
 _PLACEHOLDER_SECRETS = {"change-me", "test-jwt-secret"}
+_MEDIA_SIGN_SECRET_RE = re.compile(r"[A-Za-z0-9._~-]{32,}")
 
 
 class Settings(BaseSettings):
@@ -41,6 +43,8 @@ class Settings(BaseSettings):
     APP_BASE_URL: str = "http://localhost:5173"
     # Comma-separated emails granted platform admin (/admin/*); empty = nobody.
     PLATFORM_ADMIN_EMAILS: str = ""
+    # Comma-separated exact hosts or .suffix entries allowed for provider base_url; empty disables.
+    PROVIDER_BASE_URL_ALLOWLIST: str = ""
     # Base64-encoded 32-byte AES-256 key for credential secret_cipher; empty = KMS unavailable.
     CREDENTIAL_ENC_KEY: str = ""
     MODERATION_POLICY_VERSION: str = "v1"
@@ -63,11 +67,16 @@ class Settings(BaseSettings):
             raise ValueError(
                 "JWT_SECRET must be at least 32 characters and not a placeholder outside dev"
             )
-        if self.MEDIA_SIGN_SECRET == "change-me" or len(self.MEDIA_SIGN_SECRET) < 8:
+        if (
+            self.MEDIA_SIGN_SECRET in _PLACEHOLDER_SECRETS
+            or not _MEDIA_SIGN_SECRET_RE.fullmatch(self.MEDIA_SIGN_SECRET)
+        ):
             raise ValueError(
-                "MEDIA_SIGN_SECRET must be at least 8 characters and not a placeholder "
-                "outside dev"
+                "MEDIA_SIGN_SECRET must be at least 32 characters from [A-Za-z0-9._~-] "
+                "and not a placeholder outside dev"
             )
+        if not self.CLAMAV_ENABLED:
+            raise ValueError("CLAMAV_ENABLED must be enabled outside dev")
         raw_key = self.CREDENTIAL_ENC_KEY.strip()
         if not raw_key:
             raise ValueError("CREDENTIAL_ENC_KEY is required outside dev")

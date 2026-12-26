@@ -303,3 +303,191 @@ def test_call_text_idempotent_replay_no_second_charge(
             {"tid": tid},
         )
         assert balance == Decimal("90.00")
+
+
+def test_text_call_unit_aware_credit_precheck(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.billing.models import CreditLedger
+    from app.modules.v1.generation.models import GenerationAttempt, GenerationTask
+    from app.modules.v1.generation.text_call import call_text
+    # image price 0.2 * 100 credits/unit * 3 images = 60.00 > balance 10.00
+    fx = seed_task_fixture(
+        task_env_pg,
+        balance="10.00",
+        unit="image",
+        unit_price="0.2",
+        credit_rate="100",
+    )
+    tid = fx["tenant_id"]
+    _CountingAdapter.calls = 0
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _CountingAdapter)
+    with pytest.raises(AppError) as exc_info:
+        with with_tenant(tid) as session:
+            call_text(session, **_call_kwargs(fx, params={"n": 3}))
+    assert exc_info.value.code == "INSUFFICIENT_CREDITS"
+    assert exc_info.value.status_code == 402
+    assert exc_info.value.details == {"available": "10.00", "estimated": "60.00"}
+    assert _CountingAdapter.calls == 0
+    with with_tenant(tid) as session:
+        assert list(session.scalars(select(GenerationTask))) == []
+        assert list(session.scalars(select(GenerationAttempt))) == []
+        assert list(session.scalars(select(CreditLedger))) == []
+        balance = session.scalar(
+            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            {"tid": tid},
+        )
+        assert balance == Decimal("10.00")
+
+
+def test_text_call_constructor_failure_is_invalid_and_hides_config_details(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.billing.models import CreditLedger
+    from app.modules.v1.generation.models import GenerationAttempt, GenerationTask
+    from app.modules.v1.generation.text_call import call_text
+
+    class _BrokenConfigAdapter:
+        supported_kinds = {"llm"}
+
+        def __init__(self, runtime: ProviderRuntime) -> None:
+            raise RuntimeError("bad config token=super-secret")
+
+    fx = seed_task_fixture(task_env_pg, balance="100.00")
+    tid = fx["tenant_id"]
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _BrokenConfigAdapter)
+    with with_tenant(tid) as session:
+        with pytest.raises(AppError) as exc_info:
+            call_text(session, **_call_kwargs(fx))
+        assert exc_info.value.code == "GENERATION_FAILED"
+        assert exc_info.value.status_code == 502
+        assert exc_info.value.details == {
+            "error_code": "invalid",
+            "task_id": str(
+                session.scalar(
+                    select(GenerationTask.id).where(GenerationTask.tenant_id == tid)
+                )
+            ),
+        }
+        task = session.scalar(
+            select(GenerationTask).where(GenerationTask.tenant_id == tid)
+        )
+        assert task is not None
+        task_id = task.id
+    assert task.status == "failed" and task.error_code == "invalid"
+    assert task.error == "adapter initialization failed: RuntimeError"
+    assert "super-secret" not in (task.error or "")
+    assert task.cost_amount == Decimal("0.000000")
+    with with_tenant(tid) as session:
+        attempts = list(
+            session.scalars(
+                select(GenerationAttempt).where(GenerationAttempt.task_id == task_id)
+            )
+        )
+        assert len(attempts) == 1
+        assert attempts[0].status == "failed"
+        assert attempts[0].error_code == "invalid"
+        assert "super-secret" not in (attempts[0].error or "")
+        assert list(session.scalars(select(CreditLedger))) == []
+        balance = session.scalar(
+            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            {"tid": tid},
+        )
+        assert balance == Decimal("100.00")
+
+
+def test_text_call_transient_constructor_failure_falls_back(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.billing.models import CreditLedger
+    from app.modules.v1.generation.models import GenerationAttempt
+    from app.modules.v1.generation.text_call import call_text
+
+    class _InitFlakyAdapter:
+        supported_kinds = {"llm"}
+
+        def __init__(self, runtime: ProviderRuntime) -> None:
+            if runtime.model_key == "m5-llm-0":
+                raise ConnectionError("temporary init failure")
+            self.runtime = runtime
+
+        def generate_text(self, req: TextReq) -> ProviderResult:
+            return ProviderResult(
+                content='{"ok": true}',
+                raw={"usage": 1},
+                duration_ms=12,
+                cost_amount=Decimal("2.00"),
+            )
+
+    fx = seed_task_fixture(task_env_pg, balance="100.00", fallback=True)
+    tid = fx["tenant_id"]
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _InitFlakyAdapter)
+    with with_tenant(tid) as session:
+        result = call_text(session, **_call_kwargs(fx))
+        assert result.task.status == "succeeded"
+        assert result.task.provider == fx["fallback_provider_code"]
+        assert result.task.cost_amount == Decimal("2.000000")
+        assert result.task.cost_credits == Decimal("20.00")
+        assert result.task.input_snapshot["candidates"][0]["unit"] == "request"
+        task_id = result.task.id
+    with with_tenant(tid) as session:
+        attempts = list(
+            session.scalars(
+                select(GenerationAttempt)
+                .where(GenerationAttempt.task_id == task_id)
+                .order_by(GenerationAttempt.attempt_no)
+            )
+        )
+        assert [(a.attempt_no, a.status, a.error_code) for a in attempts] == [
+            (1, "failed", "transient"),
+            (2, "succeeded", None),
+        ]
+        ledgers = list(
+            session.scalars(select(CreditLedger).where(CreditLedger.task_id == task_id))
+        )
+        assert len(ledgers) == 1
+        assert ledgers[0].amount == Decimal("-20.00")
+
+
+def test_text_call_snapshot_preserves_unit_and_bills_actual_cost(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.generation.text_call import call_text
+
+    class _CostAdapter:
+        supported_kinds = {"llm"}
+
+        def __init__(self, runtime: ProviderRuntime) -> None:
+            self.runtime = runtime
+
+        def generate_text(self, req: TextReq) -> ProviderResult:
+            return ProviderResult(
+                content="done",
+                raw={},
+                duration_ms=4,
+                cost_amount=Decimal("0.20"),
+            )
+
+    fx = seed_task_fixture(
+        task_env_pg,
+        balance="100.00",
+        unit="image",
+        unit_price="0.2",
+        credit_rate="100",
+    )
+    tid = fx["tenant_id"]
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _CostAdapter)
+    with with_tenant(tid) as session:
+        result = call_text(session, **_call_kwargs(fx, params={"n": 3}))
+        assert result.task.input_snapshot["candidates"][0]["unit"] == "image"
+        assert result.task.cost_credits == Decimal("20.00")
+    with with_tenant(tid) as session:
+        balance = session.scalar(
+            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            {"tid": tid},
+        )
+        assert balance == Decimal("80.00")
