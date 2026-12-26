@@ -255,6 +255,135 @@ def test_seed_models_is_idempotent_and_upserts(
     assert restored.model_enabled is True
 
 
+def test_seed_does_not_overwrite_admin_routes_or_future_prices(
+    seeded: None, route_client: TestClient, app_db: ModuleType
+) -> None:
+    from scripts.seed_models import seed
+
+    seed()
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO provider (code, name, adapter, config, enabled) "
+                "VALUES ('m6-admin', 'Admin Provider', 'video_default', "
+                "'{}'::jsonb, true)"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO provider_model (provider_id, model_key, display_name, "
+                "kind, enabled) SELECT id, 'admin-video', 'Admin Video', 'video', true "
+                "FROM provider WHERE code = 'm6-admin'"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO model_route (tenant_id, kind, purpose, provider_model_id, "
+                "params, priority, enabled) SELECT NULL, 'video', 'main_shot', pm.id, "
+                "'{\"duration\": 8}'::jsonb, 5, true FROM provider_model pm "
+                "JOIN provider p ON p.id = pm.provider_id "
+                "WHERE p.code = 'm6-admin' AND pm.model_key = 'admin-video'"
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO model_price (provider_model_id, unit, unit_price, "
+                "credit_rate, currency, effective_from) SELECT pm.id, 'second', 99, 7, "
+                "'USD', now() + interval '1 day' FROM provider_model pm "
+                "JOIN provider p ON p.id = pm.provider_id "
+                "WHERE p.code = 'video_default' AND pm.model_key = 'default-video'"
+            )
+        )
+
+    def admin_state() -> tuple[Any, Any]:
+        with app_db.engine.connect() as conn:
+            route = conn.execute(
+                text(
+                    "SELECT r.provider_model_id, r.params, r.priority, r.enabled "
+                    "FROM model_route r JOIN provider_model pm ON pm.id = r.provider_model_id "
+                    "JOIN provider p ON p.id = pm.provider_id WHERE r.tenant_id IS NULL "
+                    "AND p.code = 'm6-admin'"
+                )
+            ).all()
+            price = conn.execute(
+                text(
+                    "SELECT mp.id, mp.unit, mp.unit_price, mp.credit_rate, mp.currency, "
+                    "mp.effective_from FROM model_price mp "
+                    "JOIN provider_model pm ON pm.id = mp.provider_model_id "
+                    "JOIN provider p ON p.id = pm.provider_id "
+                    "WHERE p.code = 'video_default' AND pm.model_key = 'default-video' "
+                    "AND mp.effective_from > now()"
+                )
+            ).all()
+        return route, price
+
+    route_before, price_before = admin_state()
+    assert len(route_before) == 1 and len(price_before) == 1
+    assert route_before[0].priority == 5 and route_before[0].params == {"duration": 8}
+
+    seed()
+    seed()
+
+    route_after, price_after = admin_state()
+    assert route_after == route_before
+    assert price_after == price_before
+
+    headers = _auth_headers(route_client)
+    video = route_client.get(
+        "/api/v1/models/catalog", params={"kind": "video"}, headers=headers
+    ).json()
+    assert len(video) == 1
+    assert video[0]["model_key"] == "default-video"
+    assert Decimal(str(video[0]["unit_price"])) == Decimal("0.5")
+    assert video[0]["currency"] == "CNY"
+
+    with app_db.engine.connect() as conn:
+        counts = conn.execute(
+            text(
+                "SELECT "
+                "(SELECT count(*) FROM provider WHERE code IN "
+                " ('llm_default','image_default','video_default','tts_default')), "
+                "(SELECT count(*) FROM provider_model pm JOIN provider p "
+                " ON p.id = pm.provider_id WHERE p.code IN "
+                " ('llm_default','image_default','video_default','tts_default')), "
+                "(SELECT count(*) FROM model_route r JOIN provider_model pm "
+                " ON pm.id = r.provider_model_id JOIN provider p ON p.id = pm.provider_id "
+                " WHERE r.tenant_id IS NULL AND p.code IN "
+                " ('llm_default','image_default','video_default','tts_default')), "
+                "(SELECT count(*) FROM model_price mp JOIN provider_model pm "
+                " ON pm.id = mp.provider_model_id JOIN provider p ON p.id = pm.provider_id "
+                " WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
+                " AND mp.effective_from <= now())"
+            )
+        ).one()
+        total_prices = conn.execute(text("SELECT count(*) FROM model_price")).scalar_one()
+        total_routes = conn.execute(
+            text("SELECT count(*) FROM model_route WHERE tenant_id IS NULL")
+        ).scalar_one()
+    assert tuple(counts) == (4, 4, 7, 4)
+    assert total_routes == 8
+    assert total_prices == 5
+    with app_db.engine.connect() as conn:
+        seed_prices = conn.execute(
+            text(
+                "SELECT pm.model_key, mp.unit, mp.unit_price, mp.credit_rate, mp.currency "
+                "FROM model_price mp JOIN provider_model pm ON pm.id = mp.provider_model_id "
+                "JOIN provider p ON p.id = pm.provider_id "
+                "WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
+                "AND mp.effective_from <= now() ORDER BY pm.model_key"
+            )
+        ).all()
+    assert [
+        (row.model_key, row.unit, row.unit_price, row.credit_rate, row.currency)
+        for row in seed_prices
+    ] == [
+        ("default-chat", "1k_tokens", Decimal("0.002000"), Decimal("100.000000"), "CNY"),
+        ("default-image", "image", Decimal("0.200000"), Decimal("100.000000"), "CNY"),
+        ("default-tts", "1k_tokens", Decimal("0.020000"), Decimal("100.000000"), "CNY"),
+        ("default-video", "second", Decimal("0.500000"), Decimal("100.000000"), "CNY"),
+    ]
+
+
 def test_catalog_requires_auth_filters_kind_and_returns_price_fields(
     seeded: None, route_client: TestClient
 ) -> None:

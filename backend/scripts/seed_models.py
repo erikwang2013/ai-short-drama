@@ -2,8 +2,10 @@
 
 Run: cd backend && DATABASE_URL=... uv run python scripts/seed_models.py
 Upsert keys: provider.code; provider_model(provider_id, model_key);
-model_route(tenant_id IS NULL, kind, purpose); model_price(provider_model_id, unit).
-Prices keep their existing effective_from on re-run; new seed prices start at now - 1d.
+model_route(tenant_id IS NULL, kind, purpose, provider_model_id);
+model_price(provider_model_id, unit, unit_price, credit_rate, currency) effective now.
+Seed only inserts a price row when its own current row is absent and never mutates
+admin rows (other models, other priorities, future-dated price versions).
 """
 
 from __future__ import annotations
@@ -201,6 +203,7 @@ def _seed(session: Any) -> dict[str, int]:
                 ModelRoute.tenant_id.is_(None),
                 ModelRoute.kind == kind,
                 ModelRoute.purpose == purpose,
+                ModelRoute.provider_model_id == pm.id,
             )
             .order_by(
                 ModelRoute.priority,
@@ -222,7 +225,6 @@ def _seed(session: Any) -> dict[str, int]:
                 )
             )
         else:
-            route.provider_model_id = pm.id
             route.params = dict(params)
             route.priority = 100
             route.enabled = True
@@ -230,20 +232,19 @@ def _seed(session: Any) -> dict[str, int]:
 
     for pcode, mkey, unit, unit_price, credit_rate, currency in MODEL_PRICES:
         pm = models[(pcode, mkey)]
-        price = session.scalar(
-            select(ModelPrice)
+        existing = session.scalar(
+            select(ModelPrice.id)
             .where(
                 ModelPrice.provider_model_id == pm.id,
                 ModelPrice.unit == unit,
-            )
-            .order_by(
-                ModelPrice.effective_from.desc(),
-                ModelPrice.created_at.desc(),
-                ModelPrice.id.desc(),
+                ModelPrice.unit_price == unit_price,
+                ModelPrice.credit_rate == credit_rate,
+                ModelPrice.currency == currency,
+                ModelPrice.effective_from <= now,
             )
             .limit(1)
         )
-        if price is None:
+        if existing is None:
             session.add(
                 ModelPrice(
                     provider_model_id=pm.id,
@@ -254,11 +255,7 @@ def _seed(session: Any) -> dict[str, int]:
                     effective_from=now - timedelta(days=1),
                 )
             )
-        else:
-            price.unit_price = unit_price
-            price.credit_rate = credit_rate
-            price.currency = currency
-        session.flush()
+            session.flush()
 
     return {
         "providers": len(PROVIDERS),
