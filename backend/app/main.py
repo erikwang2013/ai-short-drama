@@ -21,6 +21,7 @@ from app.core.middleware import (
 from app.core.security import decode_token
 from app.modules.v1.asset.router import router as asset_router
 from app.modules.v1.auth.router import router as auth_router
+from app.modules.v1.billing.router import router as billing_router
 from app.modules.v1.generation.admin_router import router as generation_admin_router
 from app.modules.v1.generation.route_router import router as generation_route_router
 from app.modules.v1.moderation.router import router as moderation_router
@@ -59,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(script_router, prefix="/api/v1")
     app.include_router(moderation_router, prefix="/api/v1")
     app.include_router(asset_router, prefix="/api/v1")
+    app.include_router(billing_router, prefix="/api/v1")
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
