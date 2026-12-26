@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import posixpath
 import uuid
 from datetime import datetime, timezone
 
@@ -16,6 +17,7 @@ from app.core.audit import audit
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
 from app.core.file_validation import (
+    CONTENT_TYPE_EXT,
     IMAGE_CONTENT_TYPES,
     MediaValidationError,
     VirusScanError,
@@ -33,7 +35,17 @@ logger = logging.getLogger(__name__)
 SCAN_ACTION = "upload.scan"
 
 
+def _counted_storage_bytes(upload: Upload) -> int:
+    """Bytes currently counted in quota for this upload (complete counts on scanning)."""
+    if upload.status != "scanning" or upload.size_bytes is None:
+        return 0
+    return int(upload.size_bytes)
+
+
 def _reject(session: Session, upload: Upload, reason: str) -> Upload:
+    counted = _counted_storage_bytes(upload)
+    if counted:
+        storage_service.add_storage_usage(session, upload.tenant_id, -counted)
     upload.status = "rejected"
     upload.reject_reason = reason
     upload.updated_at = datetime.now(timezone.utc)
@@ -48,6 +60,14 @@ def _reject(session: Session, upload: Upload, reason: str) -> Upload:
     )
     session.flush()
     return upload
+
+
+def _storage_key_for_type(key: str, content_type: str) -> str:
+    stem, current_ext = posixpath.splitext(key)
+    ext = CONTENT_TYPE_EXT[content_type]
+    if current_ext.lstrip(".").lower() == ext:
+        return key
+    return f"{stem}.{ext}"
 
 
 def _adjust_quota(
@@ -129,7 +149,15 @@ def scan_upload(
     if record.status != "passed":
         return _reject(session, upload, "moderation")
 
-    if stored != data or actual_type != upload.content_type:
+    target_key = _storage_key_for_type(upload.storage_key, actual_type)
+    if target_key != upload.storage_key:
+        if stored == data:
+            storage.copy(upload.storage_key, target_key, actual_type)
+        else:
+            storage.put(target_key, stored, actual_type)
+        storage.delete([upload.storage_key])
+        upload.storage_key = target_key
+    elif stored != data or actual_type != upload.content_type:
         storage.put(upload.storage_key, stored, actual_type)
     _adjust_quota(session, upload, len(stored), len(data))
     upload.content_type = actual_type

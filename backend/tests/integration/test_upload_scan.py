@@ -11,6 +11,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
+from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
 from PIL import Image
 from upload_scan_test_support import (
@@ -120,9 +121,14 @@ def test_scan_corrects_declared_jpeg_when_bytes_are_png(
 
     row = _row(app_db, upload_id)
     assert row["content_type"] == "image/png"
-    head = minio().head_object(Bucket=S3_BUCKET, Key=key)
+    new_key = row["storage_key"]
+    assert new_key.endswith(".png") and new_key != key
+    assert new_key.startswith(f"tenants/{team_id}/")
+    with pytest.raises(ClientError):
+        minio().head_object(Bucket=S3_BUCKET, Key=key)
+    head = minio().head_object(Bucket=S3_BUCKET, Key=new_key)
     assert head["ContentType"] == "image/png"
-    stored = _get_object(key)
+    stored = _get_object(new_key)
     assert Image.open(io.BytesIO(stored)).format == "PNG"
     assert int(row["size_bytes"]) == len(stored)
     assert _quota(app_db, team_id) == len(stored)
@@ -179,7 +185,7 @@ def test_scan_rejects_disguised_or_incompatible_content(
     assert int(row["size_bytes"]) == len(payload)
     assert row["content_type"] == declared
     assert _get_object(key) == payload
-    assert _quota(app_db, team_id) == len(payload)
+    assert _quota(app_db, team_id) == 0
     assert _moderation_records(app_db, team_id) == []
     audits = _scan_audits(app_db, team_id)
     assert len(audits) == 1
@@ -213,7 +219,7 @@ def test_scan_moderation_route_blocks_pdf_and_passes_png(
     blocked_row = _row(app_db, blocked_id)
     assert blocked_row["status"] == "rejected"
     assert blocked_row["reject_reason"] == "moderation"
-    assert _quota(app_db, team_id) == len(blocked_pdf)
+    assert _quota(app_db, team_id) == 0
 
     records = _moderation_records(app_db, team_id)
     assert len(records) == 1
@@ -269,7 +275,7 @@ def test_scan_rejects_virus_with_fake_scanner_and_clean_scan_passes(
     assert row["status"] == "rejected" and row["reject_reason"] == "virus"
     assert int(row["size_bytes"]) == len(original)
     assert _get_object(infected_key) == original
-    assert _quota(app_db, team_id) == len(original)
+    assert _quota(app_db, team_id) == 0
     assert _moderation_records(app_db, team_id) == []
     audits = _scan_audits(app_db, team_id)
     assert len(audits) == 1
@@ -282,6 +288,7 @@ def test_scan_rejects_virus_with_fake_scanner_and_clean_scan_passes(
     assert _scan(team_id, infected_id, scanner=scanner) == ("rejected", "virus")
     assert scanner.calls == 1
     assert len(_scan_audits(app_db, team_id)) == 1
+    assert _quota(app_db, team_id) == 0
 
     clean_id, _clean_key = _create_upload(app_db, user["id"], team_id, original)
     clean_scanner = FakeScanner(infected=False)
@@ -302,6 +309,7 @@ def test_scan_missing_object_rejected_and_missing_upload_raises(
     assert _scan(team_id, upload_id) == ("rejected", "not_found")
     row = _row(app_db, upload_id)
     assert row["status"] == "rejected" and row["reject_reason"] == "not_found"
+    assert _quota(app_db, team_id) == 0
     audits = _scan_audits(app_db, team_id)
     assert len(audits) == 1
     assert audits[0]["meta"] == {
@@ -358,7 +366,9 @@ def test_celery_task_wrapper_runs_scan_and_contains_failures(
 
     upload_scan.scan_upload_task(str(uuid.uuid4()))
 
-    failing_id, _failing_key = _create_upload(app_db, user["id"], team_id, _png())
+    failing_png = _png()
+    failing_id, _failing_key = _create_upload(app_db, user["id"], team_id, failing_png)
+    quota_before = _quota(app_db, team_id)
 
     def _boom(session: Any, upload_id: uuid.UUID, **kwargs: Any) -> Any:
         raise RuntimeError("boom")
@@ -367,6 +377,7 @@ def test_celery_task_wrapper_runs_scan_and_contains_failures(
     upload_scan.scan_upload_task(failing_id)
     row = _row(app_db, failing_id)
     assert row["status"] == "rejected" and row["reject_reason"] == "scan_error"
+    assert _quota(app_db, team_id) == quota_before - len(failing_png)
     audits = _scan_audits(app_db, team_id)
     failing_audits = [a for a in audits if str(a["target_id"]) == failing_id]
     assert len(failing_audits) == 1

@@ -27,6 +27,8 @@ __all__ = [
     "guard_media",
     "guard_text",
     "list_queue",
+    "policy_version",
+    "provider_decision",
     "review_record",
 ]
 
@@ -40,7 +42,7 @@ _MAX_CATEGORY_KEYS = 10
 _MAX_STRING = 128
 
 
-def _policy_version() -> str:
+def policy_version() -> str:
     return get_settings().MODERATION_POLICY_VERSION.strip() or "v1"
 
 
@@ -86,7 +88,7 @@ class ProviderDecision(NamedTuple):
     raw_result: dict[str, Any]
 
 
-def _provider_decision(
+def provider_decision(
     session: Session,
     tenant_id: uuid.UUID,
     *,
@@ -175,7 +177,7 @@ def guard_text(
         categories: list[Any] = [{"category": "local_blocklist"}]
         raw: dict[str, Any] = {"source": "local_blocklist", "hit": True}
     else:
-        decision = _provider_decision(
+        decision = provider_decision(
             session,
             tenant_id,
             kind="text",
@@ -196,7 +198,7 @@ def guard_text(
         target_id=uuid.UUID(str(target_id)),
         direction=direction,
         provider=provider,
-        policy_version=_policy_version(),
+        policy_version=policy_version(),
         status=status,
         categories=categories,
         raw=raw,

@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from typing import NamedTuple
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core import storage as storage_service
@@ -15,23 +16,10 @@ from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.entitlements import resolve_entitlements
 from app.core.errors import AppError
+from app.core.file_validation import CONTENT_TYPE_EXT, PURPOSE_MEDIA_TYPES
 from app.modules.v1.asset.models import Upload
 from app.modules.v1.asset.schemas import UploadPresignRequest
 
-PURPOSE_CONTENT_TYPES: dict[str, frozenset[str]] = {
-    "asset_ref": frozenset({"image/png", "image/jpeg", "image/webp"}),
-    "license_doc": frozenset({"application/pdf", "image/png", "image/jpeg"}),
-    "cover": frozenset({"image/png", "image/jpeg", "image/webp"}),
-    "other": frozenset(
-        {"image/png", "image/jpeg", "image/webp", "application/pdf"}
-    ),
-}
-_CONTENT_TYPE_EXT = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-    "application/pdf": "pdf",
-}
 _GIB = 1024 * 1024 * 1024
 
 
@@ -52,6 +40,24 @@ def _max_upload_bytes(max_upload_mb: int) -> int:
     return limit_mb * 1024 * 1024
 
 
+def _check_storage_quota(
+    session: Session, tenant_id: uuid.UUID, storage_gb: int, incoming_bytes: int
+) -> None:
+    if storage_gb < 0:
+        return
+    used = storage_service.storage_used_bytes(session, tenant_id)
+    limit_bytes = Decimal(storage_gb) * _GIB
+    if used + Decimal(incoming_bytes) > limit_bytes:
+        raise AppError("QUOTA_EXCEEDED", "Storage quota exceeded", 409)
+
+
+def _lock_tenant_storage(session: Session, tenant_id: uuid.UUID) -> None:
+    # Serialize quota checks/increments per tenant across concurrent completes.
+    session.execute(
+        text("SELECT id FROM tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
+    )
+
+
 def presign_upload(
     session: Session,
     *,
@@ -60,20 +66,16 @@ def presign_upload(
     payload: UploadPresignRequest,
 ) -> dict[str, object]:
     content_type = payload.content_type.strip().lower()
-    if content_type not in PURPOSE_CONTENT_TYPES[payload.purpose]:
+    if content_type not in PURPOSE_MEDIA_TYPES[payload.purpose]:
         raise AppError(
             "VALIDATION_ERROR", "Unsupported content_type for purpose", 422
         )
     limits = resolve_entitlements(session, tenant_id).limits
     if payload.size > _max_upload_bytes(limits.max_upload_mb):
         raise AppError("UPLOAD_TOO_LARGE", "File exceeds maximum upload size", 422)
-    if limits.storage_gb >= 0:
-        limit_bytes = limits.storage_gb * _GIB
-        used = storage_service.storage_used_bytes(session, tenant_id)
-        if used + payload.size > limit_bytes:
-            raise AppError("QUOTA_EXCEEDED", "Storage quota exceeded", 409)
+    _check_storage_quota(session, tenant_id, limits.storage_gb, payload.size)
 
-    key = f"tenants/{tenant_id}/{uuid.uuid4().hex}.{_CONTENT_TYPE_EXT[content_type]}"
+    key = f"tenants/{tenant_id}/{uuid.uuid4().hex}.{CONTENT_TYPE_EXT[content_type]}"
     upload = Upload(
         tenant_id=tenant_id,
         storage_key=key,
@@ -126,16 +128,28 @@ def complete_upload(
     upload_id: uuid.UUID,
 ) -> CompleteResult:
     upload = session.scalars(
-        select(Upload)
-        .where(Upload.id == upload_id, Upload.tenant_id == tenant_id)
-        .with_for_update()
+        select(Upload).where(Upload.id == upload_id, Upload.tenant_id == tenant_id)
     ).first()
     if upload is None:
         raise AppError("NOT_FOUND", "Upload not found", 404)
     if upload.status != "pending":
         return CompleteResult(status=upload.status, enqueue_scan=False)
 
+    # Remote HEAD runs before any row lock so slow S3 calls never hold DB locks.
     meta = storage_service.get_storage().head(upload.storage_key)
+
+    _lock_tenant_storage(session, tenant_id)
+    upload = session.scalars(
+        select(Upload)
+        .where(Upload.id == upload_id, Upload.tenant_id == tenant_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
+    if upload is None:
+        raise AppError("NOT_FOUND", "Upload not found", 404)
+    if upload.status != "pending":
+        return CompleteResult(status=upload.status, enqueue_scan=False)
+
     if meta is None or meta.get("size") is None:
         raise AppError("UPLOAD_NOT_FOUND", "Uploaded object not found", 422)
     actual_size = int(meta["size"])
@@ -143,6 +157,8 @@ def complete_upload(
         raise AppError(
             "UPLOAD_TOO_LARGE", "Uploaded object exceeds declared size", 422
         )
+    limits = resolve_entitlements(session, tenant_id).limits
+    _check_storage_quota(session, tenant_id, limits.storage_gb, actual_size)
 
     upload.size_bytes = actual_size
     upload.status = "scanning"
@@ -162,6 +178,27 @@ def complete_upload(
         },
     )
     return CompleteResult(status="scanning", enqueue_scan=True)
+
+
+def compensate_enqueue_failure(
+    session: Session, *, tenant_id: uuid.UUID, upload_id: uuid.UUID
+) -> None:
+    """Undo a committed completion so the client can retry after enqueue failure."""
+    _lock_tenant_storage(session, tenant_id)
+    upload = session.scalars(
+        select(Upload)
+        .where(Upload.id == upload_id, Upload.tenant_id == tenant_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).first()
+    if upload is None or upload.status != "scanning":
+        return
+    counted = int(upload.size_bytes) if upload.size_bytes is not None else 0
+    if counted:
+        storage_service.add_storage_usage(session, tenant_id, -counted)
+    upload.status = "pending"
+    upload.updated_at = datetime.now(timezone.utc)
+    session.flush()
 
 
 def get_upload(

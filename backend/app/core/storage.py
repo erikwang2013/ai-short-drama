@@ -7,6 +7,7 @@ import json
 import logging
 import uuid
 from datetime import date
+from decimal import Decimal
 from typing import Any, cast
 
 import boto3
@@ -94,6 +95,16 @@ class Storage:
                     Bucket=self.bucket,
                     Delete={"Objects": [{"Key": key} for key in batch], "Quiet": True},
                 )
+
+    def copy(self, source_key: str, dest_key: str, content_type: str) -> None:
+        """Server-side copy/rename with a fresh Content-Type (no body round-trip)."""
+        self._client.copy_object(
+            Bucket=self.bucket,
+            Key=dest_key,
+            CopySource={"Bucket": self.bucket, "Key": source_key},
+            ContentType=content_type,
+            MetadataDirective="REPLACE",
+        )
 
     def presign_post(self, key: str, content_type: str, max_size: int) -> dict[str, Any]:
         """Presigned POST against the public origin; key is fixed, size bounded."""
@@ -209,7 +220,7 @@ def get_storage() -> Storage:
     return storage
 
 
-def storage_used_bytes(session: Session, tenant_id: uuid.UUID) -> int:
+def storage_used_bytes(session: Session, tenant_id: uuid.UUID) -> Decimal:
     used = session.scalar(
         text(
             "SELECT used FROM quota_usage "
@@ -217,17 +228,20 @@ def storage_used_bytes(session: Session, tenant_id: uuid.UUID) -> int:
         ),
         {"tid": tenant_id, "p": STORAGE_PERIOD},
     )
-    return int(used) if used is not None else 0
+    return Decimal(used) if used is not None else Decimal(0)
 
 
 def add_storage_usage(session: Session, tenant_id: uuid.UUID, delta_bytes: int) -> None:
-    """Upsert delta into quota_usage.storage_bytes in the caller's transaction."""
+    """Upsert delta into quota_usage.storage_bytes in the caller's transaction.
+
+    Negative deltas clamp the stored total at zero so rejects never go negative.
+    """
     session.execute(
         text(
             "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
-            "VALUES (:tid, 'storage_bytes', :p, :delta) "
+            "VALUES (:tid, 'storage_bytes', :p, GREATEST(CAST(:delta AS numeric), 0)) "
             "ON CONFLICT (tenant_id, metric, period_start) "
-            "DO UPDATE SET used = quota_usage.used + :delta"
+            "DO UPDATE SET used = GREATEST(quota_usage.used + CAST(:delta AS numeric), 0)"
         ),
         {"tid": tenant_id, "p": STORAGE_PERIOD, "delta": delta_bytes},
     )
