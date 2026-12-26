@@ -1,0 +1,100 @@
+"""Pure params schema validation, merge and capability checks for model routes."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import jsonschema
+
+from app.core.errors import AppError
+
+
+def validate_request_params(
+    params: dict[str, Any] | None, schema: dict[str, Any] | None
+) -> None:
+    """Validate request params against a provider-model JSON Schema.
+
+    ``None`` schema disables validation. A dict schema is treated as an object
+    whitelist: ``additionalProperties: false`` and empty ``properties`` are
+    injected when absent so unknown request params are rejected.
+    """
+    if schema is None:
+        return
+    if not isinstance(schema, dict):
+        raise AppError("INVALID_PARAMS", "Invalid params schema", 422)
+    effective = dict(schema)
+    effective.setdefault("properties", {})
+    effective.setdefault("additionalProperties", False)
+    try:
+        jsonschema.validators.validator_for(effective).check_schema(effective)
+    except jsonschema.exceptions.SchemaError as exc:
+        raise AppError("INVALID_PARAMS", "Invalid params schema", 422) from exc
+    try:
+        jsonschema.validate(instance=params or {}, schema=effective)
+    except jsonschema.exceptions.ValidationError as exc:
+        error = {
+            "path": [str(part) for part in exc.absolute_path],
+            "message": exc.message,
+        }
+        raise AppError(
+            "INVALID_PARAMS",
+            "Invalid request params",
+            422,
+            details={"errors": [error]},
+        ) from exc
+
+
+def merge_params(
+    defaults: dict[str, Any] | None,
+    route_params: dict[str, Any] | None,
+    request_params: dict[str, Any] | None,
+    schema: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Validate request params, then merge top-level dicts: defaults <- route <- request."""
+    validate_request_params(request_params, schema)
+    merged: dict[str, Any] = {}
+    for layer in (defaults, route_params, request_params):
+        if layer:
+            merged.update(layer)
+    return merged
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def capabilities_ok(capabilities: dict[str, Any], params: dict[str, Any]) -> str | None:
+    """Return a skip reason when requested params exceed model capabilities."""
+    max_duration = _number(capabilities.get("max_duration_s"))
+    if max_duration is not None:
+        raw = params.get("duration_s")
+        if raw is None:
+            raw = params.get("duration")
+        duration = _number(raw)
+        if duration is not None and duration > max_duration:
+            return f"duration {raw} exceeds max_duration_s {capabilities['max_duration_s']}"
+
+    aspects = capabilities.get("aspects")
+    aspect = params.get("aspect")
+    if isinstance(aspects, list) and aspect is not None and aspect not in aspects:
+        return f"aspect {aspect!r} not in allowed aspects {aspects}"
+
+    max_refs = _number(capabilities.get("max_ref_images"))
+    if max_refs is not None:
+        refs = params.get("ref_images")
+        count: int | None
+        if isinstance(refs, list):
+            count = len(refs)
+        else:
+            n_refs = _number(params.get("n_ref_images"))
+            count = int(n_refs) if n_refs is not None else None
+        if count is not None and count > max_refs:
+            return f"ref_images {count} exceeds max_ref_images {capabilities['max_ref_images']}"
+
+    max_chars = _number(capabilities.get("max_chars"))
+    text = params.get("text")
+    if max_chars is not None and isinstance(text, str) and len(text) > max_chars:
+        return f"text length {len(text)} exceeds max_chars {capabilities['max_chars']}"
+    return None

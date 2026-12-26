@@ -263,3 +263,61 @@ class CredentialMasked(BaseModel):
     status: str
     provider_id: uuid.UUID
     last4: str
+
+
+Purpose = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Priority = Annotated[int, Field(ge=-2147483648, le=2147483647)]
+
+
+class ModelRouteCreate(_Request):
+    tenant_id: uuid.UUID | None = None
+    kind: ModelKind
+    purpose: Purpose
+    provider_model_id: uuid.UUID
+    params: dict[str, Any] = Field(default_factory=dict)
+    priority: Priority = 100
+    enabled: bool = True
+
+
+class ModelRouteUpdate(_PatchRequest):
+    tenant_id: uuid.UUID | None = None
+    kind: ModelKind | None = None
+    purpose: Purpose | None = None
+    provider_model_id: uuid.UUID | None = None
+    params: dict[str, Any] | None = None
+    priority: Priority | None = None
+    enabled: bool | None = None
+
+    @model_validator(mode="after")
+    def _check_nullable(self) -> "ModelRouteUpdate":
+        self._reject_null(
+            "kind", "purpose", "provider_model_id", "params", "priority", "enabled"
+        )
+        return self
+
+
+class ModelRouteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    tenant_id: uuid.UUID | None
+    kind: str
+    purpose: str
+    provider_model_id: uuid.UUID
+    params: dict[str, Any]
+    priority: int
+    enabled: bool
+    created_at: datetime
+
+
+class TenantRouteItem(_Request):
+    provider_model_id: uuid.UUID
+    params: dict[str, Any] = Field(default_factory=dict)
+    priority: Priority = 100
+    enabled: bool = True
+
+
+class ModelRouteChainPut(_Request):
+    kind: ModelKind
+    purpose: Purpose
+    routes: list[TenantRouteItem]

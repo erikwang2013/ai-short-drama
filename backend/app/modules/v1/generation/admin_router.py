@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.core.deps import UserClaims
 from app.core.permissions import require_platform_admin
@@ -164,4 +164,61 @@ def revoke_platform_credential(
     credential_service.revoke_platform_credential(
         claims.tenant_id, claims.user_id, credential_id
     )
+    return Response(status_code=204)
+
+
+@router.get("/model-routes", response_model=list[schemas.ModelRouteOut])
+def list_model_routes(
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[schemas.ModelRouteOut]:
+    from app.modules.v1.generation import route_admin
+
+    return route_admin.list_model_routes()
+
+
+@router.get("/model-routes/preview")
+def preview_model_routes(
+    kind: schemas.ModelKind,
+    purpose: str = Query(min_length=1, max_length=100),
+    tenant_id: uuid.UUID | None = None,
+    _claims: UserClaims = Depends(require_platform_admin),
+) -> list[dict[str, Any]]:
+    from app.core.db import SessionLocal
+    from app.modules.v1.generation import route_resolver
+
+    with SessionLocal() as session:
+        return route_resolver.preview_route(session, tenant_id, kind, purpose)
+
+
+@router.post("/model-routes", response_model=schemas.ModelRouteOut, status_code=201)
+def create_model_route(
+    payload: schemas.ModelRouteCreate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ModelRouteOut:
+    from app.modules.v1.generation import route_admin
+
+    return route_admin.create_model_route(claims.tenant_id, claims.user_id, payload)
+
+
+@router.patch("/model-routes/{route_id}", response_model=schemas.ModelRouteOut)
+def update_model_route(
+    route_id: uuid.UUID,
+    payload: schemas.ModelRouteUpdate,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> schemas.ModelRouteOut:
+    from app.modules.v1.generation import route_admin
+
+    return route_admin.update_model_route(
+        claims.tenant_id, claims.user_id, route_id, payload
+    )
+
+
+@router.delete("/model-routes/{route_id}", status_code=204)
+def delete_model_route(
+    route_id: uuid.UUID,
+    claims: UserClaims = Depends(require_platform_admin),
+) -> Response:
+    from app.modules.v1.generation import route_admin
+
+    route_admin.delete_model_route(claims.tenant_id, claims.user_id, route_id)
     return Response(status_code=204)
