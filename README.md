@@ -226,6 +226,8 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 | [docs/architecture.md](docs/architecture.md) | 架构与技术文档：系统架构、模块、数据、异步任务、模型网关、媒体链路、安全、部署、技术选型、扩容阈值 |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
 | [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
+| [docs/feature-breakdown.md](docs/feature-breakdown.md) | 功能深拆：领域能力、API、数据模型、状态机、缺口与质量现状 |
+| [docs/development-plan.md](docs/development-plan.md) | v1.3–v1.5 详细开发任务规划：73 项任务、依赖/里程碑/分工/验收门禁与近期启动清单 |
 | [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 开发文档与开发任务，以及静态官网源码 `site/`：总体规划、DDL、API、模型网关、架构评审、PM 补充、ADR 与任务计划 |
 
 ## 版本与发布

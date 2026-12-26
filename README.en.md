@@ -223,6 +223,8 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 | [docs/architecture.md](docs/architecture.md) | Architecture and technical docs: system design, modules, data, async tasks, model gateway, media chain, security, deployment, tech stack, scaling thresholds |
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
 | [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
+| [docs/feature-breakdown.md](docs/feature-breakdown.md) | Deep feature breakdown: domain capabilities, APIs, data model, state machines, gaps and quality status |
+| [docs/development-plan.md](docs/development-plan.md) | Detailed v1.3–v1.5 development task plan: 73 tasks, dependencies/milestones/roles/gates and immediate next actions |
 | [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Development docs and tasks plus the static website source `site/`: master plan, DDL, API, model gateway, architecture reviews, PM additions, ADRs and task plans |
 
 ## Version & Releases
