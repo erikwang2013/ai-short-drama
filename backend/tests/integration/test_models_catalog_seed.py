@@ -22,7 +22,9 @@ SEED_PROVIDER_CODES = (
     "image_default",
     "video_default",
     "tts_default",
+    "asr_default",
 )
+SEED_CODES_SQL = "('llm_default','image_default','video_default','tts_default','asr_default')"
 CATALOG_KEYS = {
     "provider_code",
     "provider_name",
@@ -47,8 +49,7 @@ def _cleanup_seed(app_db: ModuleType) -> None:
         conn.execute(
             text(
                 "DELETE FROM erik_provider WHERE code IN "
-                "('llm_default','image_default','video_default','tts_default') "
-                "OR code LIKE 'm6-%'"
+                f"{SEED_CODES_SQL} OR code LIKE 'm6-%'"
             )
         )
 
@@ -88,12 +89,12 @@ def test_seed_models_is_idempotent_and_upserts(
 
     first = seed()
     assert first == {
-        "providers": 4,
-        "provider_models": 4,
-        "model_routes": 7,
-        "model_prices": 4,
+        "providers": 5,
+        "provider_models": 5,
+        "model_routes": 8,
+        "model_prices": 5,
     }
-    assert _seed_counts(app_db) == (4, 4, 7, 4)
+    assert _seed_counts(app_db) == (5, 5, 8, 5)
 
     with app_db.engine.connect() as conn:
         providers = {
@@ -119,6 +120,11 @@ def test_seed_models_is_idempotent_and_upserts(
         "job_timeout_s": 1500,
     }
     assert providers["tts_default"].config == {"timeout_s": 60}
+    assert providers["asr_default"].name == "默认语音识别模型"
+    assert providers["asr_default"].adapter == "asr_mock"
+    assert providers["asr_default"].base_url == "https://asr.example.invalid/v1"
+    assert providers["asr_default"].credential_ref == "env:ASR_API_KEY"
+    assert providers["asr_default"].config == {"timeout_s": 120}
     assert all(row.enabled for row in providers.values())
 
     with app_db.engine.connect() as conn:
@@ -136,6 +142,7 @@ def test_seed_models_is_idempotent_and_upserts(
         "default-image",
         "default-video",
         "default-tts",
+        "default-asr",
     }
     assert models["default-chat"].kind == "llm"
     assert models["default-chat"].capabilities == {"structured_output": True}
@@ -152,6 +159,10 @@ def test_seed_models_is_idempotent_and_upserts(
     }
     assert models["default-video"].defaults == {"duration": 5}
     assert models["default-tts"].capabilities == {"max_chars": 2000}
+    assert models["default-asr"].display_name == "默认语音识别模型"
+    assert models["default-asr"].kind == "asr"
+    assert models["default-asr"].capabilities == {"languages": ["zh", "en"]}
+    assert models["default-asr"].defaults == {}
     assert all(row.enabled for row in models.values())
 
     with app_db.engine.connect() as conn:
@@ -169,6 +180,7 @@ def test_seed_models_is_idempotent_and_upserts(
         for r in routes
     ]
     assert got_routes == [
+        ("asr", "captions", "asr_default", "default-asr", {}, 100, True),
         ("keyframe", "character_sheet", "image_default", "default-image",
          {"size": "1024x1024"}, 100, True),
         ("keyframe", "main_shot", "image_default", "default-image",
@@ -206,6 +218,7 @@ def test_seed_models_is_idempotent_and_upserts(
         "default-image": ("image", Decimal("0.200000"), Decimal("100.000000"), "CNY"),
         "default-video": ("second", Decimal("0.500000"), Decimal("100.000000"), "CNY"),
         "default-tts": ("1k_tokens", Decimal("0.020000"), Decimal("100.000000"), "CNY"),
+        "default-asr": ("request", Decimal("0.000000"), Decimal("0.000000"), "CNY"),
     }
     now = datetime.now(timezone.utc)
     for row in prices.values():
@@ -215,7 +228,7 @@ def test_seed_models_is_idempotent_and_upserts(
     effective_before = {key: row.effective_from for key, row in prices.items()}
     second = seed()
     assert second == first
-    assert _seed_counts(app_db) == (4, 4, 7, 4)
+    assert _seed_counts(app_db) == (5, 5, 8, 5)
     with app_db.engine.connect() as conn:
         after = conn.execute(
             text(
@@ -240,7 +253,7 @@ def test_seed_models_is_idempotent_and_upserts(
             )
         )
     seed()
-    assert _seed_counts(app_db) == (4, 4, 7, 4)
+    assert _seed_counts(app_db) == (5, 5, 8, 5)
     with app_db.engine.connect() as conn:
         restored = conn.execute(
             text(
@@ -344,27 +357,27 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
             text(
                 "SELECT "
                 "(SELECT count(*) FROM erik_provider WHERE code IN "
-                " ('llm_default','image_default','video_default','tts_default')), "
+                " ('llm_default','image_default','video_default','tts_default','asr_default')), "
                 "(SELECT count(*) FROM erik_provider_model pm JOIN erik_provider p "
                 " ON p.id = pm.provider_id WHERE p.code IN "
-                " ('llm_default','image_default','video_default','tts_default')), "
+                " ('llm_default','image_default','video_default','tts_default','asr_default')), "
                 "(SELECT count(*) FROM erik_model_route r JOIN erik_provider_model pm "
                 " ON pm.id = r.provider_model_id JOIN erik_provider p ON p.id = pm.provider_id "
                 " WHERE r.tenant_id IS NULL AND p.code IN "
-                " ('llm_default','image_default','video_default','tts_default')), "
+                " ('llm_default','image_default','video_default','tts_default','asr_default')), "
                 "(SELECT count(*) FROM erik_model_price mp JOIN erik_provider_model pm "
                 " ON pm.id = mp.provider_model_id JOIN erik_provider p ON p.id = pm.provider_id "
-                " WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
-                " AND mp.effective_from <= now())"
+                " WHERE p.code IN ('llm_default','image_default','video_default','tts_default',"
+                "'asr_default') AND mp.effective_from <= now())"
             )
         ).one()
         total_prices = conn.execute(text("SELECT count(*) FROM erik_model_price")).scalar_one()
         total_routes = conn.execute(
             text("SELECT count(*) FROM erik_model_route WHERE tenant_id IS NULL")
         ).scalar_one()
-    assert tuple(counts) == (4, 4, 7, 4)
-    assert total_routes == 8
-    assert total_prices == 5
+    assert tuple(counts) == (5, 5, 8, 5)
+    assert total_routes == 9
+    assert total_prices == 6
     with app_db.engine.connect() as conn:
         seed_prices = conn.execute(
             text(
@@ -372,14 +385,15 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
                 "FROM erik_model_price mp "
                 "JOIN erik_provider_model pm ON pm.id = mp.provider_model_id "
                 "JOIN erik_provider p ON p.id = pm.provider_id "
-                "WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
-                "AND mp.effective_from <= now() ORDER BY pm.model_key"
+                "WHERE p.code IN ('llm_default','image_default','video_default','tts_default',"
+                "'asr_default') AND mp.effective_from <= now() ORDER BY pm.model_key"
             )
         ).all()
     assert [
         (row.model_key, row.unit, row.unit_price, row.credit_rate, row.currency)
         for row in seed_prices
     ] == [
+        ("default-asr", "request", Decimal("0.000000"), Decimal("0.000000"), "CNY"),
         ("default-chat", "1k_tokens", Decimal("0.002000"), Decimal("100.000000"), "CNY"),
         ("default-image", "image", Decimal("0.200000"), Decimal("100.000000"), "CNY"),
         ("default-tts", "1k_tokens", Decimal("0.020000"), Decimal("100.000000"), "CNY"),
@@ -402,6 +416,7 @@ def test_catalog_requires_auth_filters_kind_and_returns_price_fields(
     assert listed.status_code == 200, listed.text
     items = listed.json()
     assert [(i["provider_code"], i["model_key"]) for i in items] == [
+        ("asr_default", "default-asr"),
         ("image_default", "default-image"),
         ("llm_default", "default-chat"),
         ("tts_default", "default-tts"),
@@ -540,6 +555,7 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
         )
     remaining = route_client.get("/api/v1/models/catalog", headers=headers).json()
     assert [(row["provider_code"], row["model_key"]) for row in remaining] == [
+        ("asr_default", "default-asr"),
         ("llm_default", "default-chat"),
         ("video_default", "default-video"),
     ]

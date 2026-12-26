@@ -51,6 +51,14 @@ PROVIDERS: list[dict[str, Any]] = [
         "credential_ref": "env:TTS_API_KEY",
         "config": {"timeout_s": 60},
     },
+    {
+        "code": "asr_default",
+        "name": "默认语音识别模型",
+        "adapter": "asr_mock",
+        "base_url": "https://asr.example.invalid/v1",
+        "credential_ref": "env:ASR_API_KEY",
+        "config": {"timeout_s": 120},
+    },
 ]
 
 # (provider_code, model_key, display_name, kind, capabilities, defaults)
@@ -87,6 +95,14 @@ PROVIDER_MODELS: list[tuple[str, str, str, str, dict[str, Any], dict[str, Any]]]
         {"max_chars": 2000},
         {},
     ),
+    (
+        "asr_default",
+        "default-asr",
+        "默认语音识别模型",
+        "asr",
+        {"languages": ["zh", "en"]},
+        {},
+    ),
 ]
 
 # (kind, purpose, provider_code, model_key, params)
@@ -116,6 +132,7 @@ MODEL_ROUTES: list[tuple[str, str, str, str, dict[str, Any]]] = [
     ),
     ("video", "main_shot", "video_default", "default-video", {"duration": 5}),
     ("tts", "voice", "tts_default", "default-tts", {}),
+    ("asr", "captions", "asr_default", "default-asr", {}),
 ]
 
 # (provider_code, model_key, unit, unit_price, credit_rate, currency)
@@ -124,6 +141,7 @@ MODEL_PRICES: list[tuple[str, str, str, Decimal, Decimal, str]] = [
     ("image_default", "default-image", "image", Decimal("0.20"), Decimal("100"), "CNY"),
     ("video_default", "default-video", "second", Decimal("0.50"), Decimal("100"), "CNY"),
     ("tts_default", "default-tts", "1k_tokens", Decimal("0.02"), Decimal("100"), "CNY"),
+    ("asr_default", "default-asr", "request", Decimal("0"), Decimal("0"), "CNY"),
 ]
 
 

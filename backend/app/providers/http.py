@@ -178,6 +178,7 @@ class SafeHttpClient:
         content: bytes | str | None = None,
         data: dict[str, Any] | None = None,
         json: Any = None,
+        files: Any = None,
     ) -> httpx.Response:
         return self._client.request(
             method,
@@ -187,6 +188,7 @@ class SafeHttpClient:
             content=content,
             data=data,
             json=json,
+            files=files,
             follow_redirects=False,
         )
 

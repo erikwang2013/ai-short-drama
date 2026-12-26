@@ -43,6 +43,16 @@ class TtsReq:
 
 
 @dataclass(slots=True)
+class AsrReq:
+    audio: bytes
+    filename: str = "audio.wav"
+    language: str | None = None
+    prompt: str | None = None
+    duration_s: float = 0.0
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
 class ProviderResult:
     content: bytes | str
     raw: dict[str, Any] = field(default_factory=dict)
@@ -105,6 +115,8 @@ class ProviderAdapter(Protocol):
     def generate_image(self, req: ImageReq) -> ProviderResult: ...
 
     def generate_tts(self, req: TtsReq) -> ProviderResult: ...
+
+    def transcribe(self, req: AsrReq) -> ProviderResult: ...
 
     def submit_video(self, req: VideoReq) -> SubmitResult: ...
 

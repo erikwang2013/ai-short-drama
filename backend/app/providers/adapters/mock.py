@@ -12,6 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.providers.base import (
+    AsrReq,
     ImageReq,
     ModerationResult,
     PollResult,
@@ -98,6 +99,9 @@ class _MockAdapter:
 
     def generate_tts(self, req: TtsReq) -> ProviderResult:
         raise self._unsupported("generate_tts")
+
+    def transcribe(self, req: AsrReq) -> ProviderResult:
+        raise self._unsupported("transcribe")
 
     def submit_video(self, req: VideoReq) -> SubmitResult:
         raise self._unsupported("submit_video")
@@ -243,6 +247,39 @@ class MockTtsAdapter(_MockAdapter):
 
     def generate_tts(self, req: TtsReq) -> ProviderResult:
         return self._result(_make_wav(), {"mime": "audio/wav", "voice": req.voice})
+
+
+class MockAsrAdapter(_MockAdapter):
+    supported_kinds = {"asr"}
+
+    def transcribe(self, req: AsrReq) -> ProviderResult:
+        configured = self.runtime.config.get("mock_segments")
+        if isinstance(configured, list):
+            segments = [dict(item) for item in configured if isinstance(item, dict)]
+        else:
+            total_ms = max(2, int(round(req.duration_s * 1000))) if req.duration_s > 0 else 2000
+            half = total_ms // 2
+            segments = [
+                {
+                    "start_ms": 0,
+                    "end_ms": half,
+                    "text": "示例字幕一",
+                    "confidence": 0.99,
+                },
+                {
+                    "start_ms": half,
+                    "end_ms": total_ms,
+                    "text": "示例字幕二",
+                    "confidence": 0.98,
+                },
+            ]
+        language = req.language or "zh"
+        payload = {"segments": segments, "language": language}
+        content = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        return self._result(
+            content,
+            {"mock": True, "segment_count": len(segments), "language": language},
+        )
 
 
 class MockModerationAdapter(_MockAdapter):

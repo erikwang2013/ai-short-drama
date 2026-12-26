@@ -5,6 +5,7 @@ from typing import Any
 
 from app.core.errors import AppError
 from app.providers.adapters.anthropic import AnthropicAdapter
+from app.providers.adapters.asr import OpenAICompatibleAsrAdapter
 from app.providers.adapters.defaults import (
     ImageDefaultAdapter,
     TtsDefaultAdapter,
@@ -12,6 +13,7 @@ from app.providers.adapters.defaults import (
 )
 from app.providers.adapters.gemini import GeminiAdapter
 from app.providers.adapters.mock import (
+    MockAsrAdapter,
     MockImageAdapter,
     MockLLMAdapter,
     MockModerationAdapter,
@@ -28,6 +30,8 @@ ADAPTERS: dict[str, type[ProviderAdapter]] = {
     "video_mock": MockVideoAdapter,
     "tts_mock": MockTtsAdapter,
     "moderation_mock": MockModerationAdapter,
+    "asr_mock": MockAsrAdapter,
+    "asr_openai": OpenAICompatibleAsrAdapter,
     "openai_compatible": OpenAICompatibleAdapter,
     "anthropic": AnthropicAdapter,
     "gemini": GeminiAdapter,
