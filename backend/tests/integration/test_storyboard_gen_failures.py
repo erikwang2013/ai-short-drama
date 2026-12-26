@@ -1,5 +1,8 @@
 """Failure containment and authorization tests for P6 storyboard generation."""
 
+import threading
+import time
+import uuid
 from collections.abc import Iterator
 from decimal import Decimal
 from types import ModuleType
@@ -20,7 +23,7 @@ from storyboard_gen_test_support import (
     seed_episode,
     valid_draft,
 )
-from storyboard_test_support import list_shots, make_scene
+from storyboard_test_support import create_shot, list_shots, make_scene
 
 from app.providers.registry import ADAPTERS
 
@@ -226,3 +229,106 @@ def test_permissions_not_found_no_route_and_empty_episode(
         expect(
             post_scene_generate(client, fx, body=bad), 422, "VALIDATION_ERROR"
         )
+
+
+def test_second_non_replace_task_does_not_append_duplicate_shots(
+    project_client: TestClient, app_db: ModuleType, sent_tasks: list[dict[str, Any]]
+) -> None:
+    client = project_client
+    fx = seed_episode(client, app_db, suffix="P6DUP")
+    sid = fx["scene_id"]
+    first = post_scene_generate(client, fx)
+    second = post_scene_generate(client, fx)
+    expect(first, 202)
+    expect(second, 202)
+    task1, task2 = first.json()["task_id"], second.json()["task_id"]
+    assert task1 != task2 and len(sent_tasks) == 2
+
+    run_worker(task1)
+    run_worker(task2)
+    assert [s["order_no"] for s in list_shots(client, fx["hdrs"], sid)] == [1, 2]
+    assert task_row(app_db, task1)["status"] == "succeeded"
+    row2 = task_row(app_db, task2)
+    assert (row2["status"], row2["error_code"], row2["error"]) == (
+        "failed", "invalid", "SCENE_HAS_SHOTS"
+    )
+    assert attempts(app_db, task2) == []
+    assert ledgers(app_db, task2) == []
+    assert balance(app_db, fx["team_id"]) == Decimal("100.00")
+    assert len(audits(app_db, fx["team_id"], "storyboard.generated")) == 1
+    failed = audits(app_db, fx["team_id"], "storyboard.generate_failed")
+    assert len(failed) == 1 and failed[0].meta["error_code"] == "invalid"
+    assert_clean(failed[0].meta)
+
+
+def test_hook_rechecks_existing_shots_under_episode_lock(
+    project_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = project_client
+    fx = seed_episode(client, app_db, suffix="P6RACE")
+    sid = fx["scene_id"]
+    resp = post_scene_generate(client, fx)
+    expect(resp, 202)
+    task_id = resp.json()["task_id"]
+    base = adapter([valid_draft()], cost="1.00")
+
+    class _ConcurrentShotLLM(base):  # type: ignore[misc, valid-type]
+        def generate_text(self, req: Any) -> Any:
+            # Another worker commits a shot after _execute's early check but before the hook.
+            create_shot(client, fx["hdrs"], sid, action_desc="Concurrent")
+            return super().generate_text(req)
+
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _ConcurrentShotLLM)
+    run_worker(task_id)
+
+    shots = list_shots(client, fx["hdrs"], sid)
+    assert [s["action_desc"] for s in shots] == ["Concurrent"]
+    task = task_row(app_db, task_id)
+    assert (task["status"], task["error_code"], task["error"]) == (
+        "failed", "invalid", "SCENE_HAS_SHOTS"
+    )
+    rows = attempts(app_db, task_id)
+    assert [(a["status"], a["error_code"], a["error"]) for a in rows] == [
+        ("failed", "invalid", "SCENE_HAS_SHOTS")
+    ]
+    assert Decimal(str(rows[0]["cost_credits"])) == 0
+    assert ledgers(app_db, task_id) == []
+    assert balance(app_db, fx["team_id"]) == Decimal("100.00")
+    assert _scene_status(client, fx, sid) == "draft"
+
+
+def test_episode_row_lock_serializes_quota_sections(
+    project_client: TestClient, app_db: ModuleType
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.storyboard import storyboard_gen
+
+    fx = seed_episode(project_client, app_db, suffix="P6LK")
+    tid = uuid.UUID(fx["team_id"])
+    eid = uuid.UUID(fx["episode_id"])
+    locked = threading.Event()
+    release = threading.Event()
+    second_done = threading.Event()
+
+    def _holder() -> None:
+        with with_tenant(tid) as session:
+            storyboard_gen._lock_episode(session, eid)
+            locked.set()
+            release.wait(5)
+
+    def _waiter() -> None:
+        with with_tenant(tid) as session:
+            storyboard_gen._lock_episode(session, eid)
+        second_done.set()
+
+    t1 = threading.Thread(target=_holder)
+    t1.start()
+    assert locked.wait(5)
+    t2 = threading.Thread(target=_waiter)
+    t2.start()
+    time.sleep(0.3)
+    assert not second_done.is_set()
+    release.set()
+    t2.join(5)
+    t1.join(5)
+    assert second_done.is_set()

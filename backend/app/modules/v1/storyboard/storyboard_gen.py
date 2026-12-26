@@ -31,6 +31,7 @@ STORYBOARD_PURPOSE = "storyboard"
 _INVALID_ERROR = "Invalid storyboard response"
 _BLOCKED_ERROR = "Storyboard blocked by moderation"
 _QUOTA_ERROR = "QUOTA_EXCEEDED"
+_SCENE_HAS_SHOTS_ERROR = "SCENE_HAS_SHOTS"
 _PROMPT_PREFIX = (
     'Return only JSON shaped as storyboard_draft: {"shots":[{"shot_size":"...",'
     '"camera_angle":"...","camera_move":"...","action_desc":"...","dialogue":"...",'
@@ -53,19 +54,13 @@ def _scene_text(scene: Scene) -> str:
 
 
 def _characters(structured: Any) -> list[str]:
-    if not isinstance(structured, dict):
-        return []
-    scenes = structured.get("scenes")
-    if not isinstance(scenes, list):
+    items = structured.get("scenes") if isinstance(structured, dict) else None
+    if not isinstance(items, list):
         return []
     names: list[str] = []
-    for item in scenes:
-        if not isinstance(item, dict):
-            continue
-        chars = item.get("characters")
-        if not isinstance(chars, list):
-            continue
-        for name in chars:
+    for item in items:
+        chars = item.get("characters") if isinstance(item, dict) else None
+        for name in chars if isinstance(chars, list) else []:
             cleaned = name.strip() if isinstance(name, str) else ""
             if cleaned and cleaned not in names:
                 names.append(cleaned)
@@ -93,6 +88,20 @@ def _scene_context(
         raise AppError("NOT_FOUND", "Episode not found", 404)
     project_id = uuid.UUID(str(row["project_id"]))
     return project_id, _scene_text(scene), _characters(row["structured_script"])
+
+
+def _lock_episode(session: Session, episode_id: uuid.UUID) -> None:
+    # Transaction-scoped episode lock serializes quota counting and shot creation.
+    row = session.execute(
+        text("SELECT id FROM episode WHERE id = :eid FOR UPDATE"), {"eid": episode_id}
+    ).first()
+    if row is None:
+        raise AppError("NOT_FOUND", "Episode not found", 404)
+
+
+def _replace_requested(task: Any) -> bool:
+    snapshot = task.input_snapshot or {}
+    return isinstance(snapshot, dict) and bool(snapshot.get("replace"))
 
 
 def _episode_alive_shots(
@@ -159,12 +168,8 @@ def _audit_requested(
     replace: bool,
 ) -> None:
     audit(
-        session,
-        tenant_id=tenant_id,
-        actor_id=actor_id,
-        action="storyboard.generate_requested",
-        target_type="scene",
-        target_id=scene.id,
+        session, tenant_id=tenant_id, actor_id=actor_id,
+        action="storyboard.generate_requested", target_type="scene", target_id=scene.id,
         meta={"scene_id": str(scene.id), "task_id": str(task.id), "replace": replace},
     )
 
@@ -199,6 +204,7 @@ def request_scene_generation(
         session.commit()
         raise
     candidates = resolve_candidates(session, tenant_id, "llm", STORYBOARD_PURPOSE, {})
+    _lock_episode(session, scene.episode_id)
     limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
     exclude = {scene.id} if replace else set()
     existing = _episode_alive_shots(session, tenant_id, scene.episode_id, exclude)
@@ -265,6 +271,7 @@ def request_episode_generation(
         session.commit()
         moderation_service.assert_passed(blocked[0])
     candidates = resolve_candidates(session, tenant_id, "llm", STORYBOARD_PURPOSE, {})
+    _lock_episode(session, episode_id)
     limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
     replaced_scenes = (
         {item.scene.id for item in prepared if item.has_shots} if replace else set()
@@ -323,13 +330,9 @@ def _audit_failed(
     if scene_id is not None:
         meta["scene_id"] = str(scene_id)
     audit(
-        session,
-        tenant_id=tenant_id,
-        actor_id=task.created_by,
-        action="storyboard.generate_failed",
-        target_type="scene",
-        target_id=scene_id,
-        meta=meta,
+        session, tenant_id=tenant_id, actor_id=task.created_by,
+        action="storyboard.generate_failed", target_type="scene",
+        target_id=scene_id, meta=meta,
     )
 
 
@@ -342,26 +345,16 @@ def _create_draft_shots(
         fields = item.model_dump(exclude={"character_names"})
         shots.append(
             storyboard_service.create_shot(
-                session,
-                tenant_id=tenant_id,
-                episode_id=scene.episode_id,
-                scene_id=scene.id,
-                order_no=None,
-                status="storyboard_ready",
-                actor_id=task.created_by,
-                **fields,
+                session, tenant_id=tenant_id, episode_id=scene.episode_id, scene_id=scene.id,
+                order_no=None, status="storyboard_ready", actor_id=task.created_by, **fields,
             )
         )
     scene.status = "storyboard_ready"
     scene.updated_at = datetime.now(timezone.utc)
     session.flush()
     audit(
-        session,
-        tenant_id=tenant_id,
-        actor_id=task.created_by,
-        action="storyboard.generated",
-        target_type="scene",
-        target_id=scene.id,
+        session, tenant_id=tenant_id, actor_id=task.created_by,
+        action="storyboard.generated", target_type="scene", target_id=scene.id,
         meta={"scene_id": str(scene.id), "shot_count": len(shots), "task_id": str(task.id)},
     )
     return shots
@@ -400,6 +393,11 @@ def _output_hook(
         )
         if record.status != "passed":
             return _fail("moderation_blocked", _BLOCKED_ERROR)
+        _lock_episode(session, scene.episode_id)
+        if not _replace_requested(task) and storyboard_service.list_shots(
+            session, tenant_id, scene.id
+        ):
+            return _fail("invalid", _SCENE_HAS_SHOTS_ERROR)
         limit = resolve_entitlements(session, tenant_id).limits.max_shots_per_episode
         existing = _episode_alive_shots(session, tenant_id, scene.episode_id, set())
         if _quota_exceeded(existing, len(draft.shots), limit):
@@ -429,6 +427,11 @@ def _execute(
         return None
     if scene.episode_id != task.episode_id:
         _fail_missing("Scene not found")
+        return None
+    if not _replace_requested(task) and storyboard_service.list_shots(
+        session, tenant_id, scene.id
+    ):
+        _fail_missing(_SCENE_HAS_SHOTS_ERROR)
         return None
     hook = _output_hook(session, tenant_id, task, scene)
     result = text_call.run_text_task(session, task, on_output=hook, raise_errors=False)
