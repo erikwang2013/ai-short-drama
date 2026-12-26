@@ -20,7 +20,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Model gateway isolates providers**: `provider → provider_model → model_route → model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
-Current version **v1.1.0**: on top of the docs, Docker deployment and launch-film baseline, the first backend production-core milestone is delivered — PostgreSQL 18 baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI architecture guardrails, model gateway (adapters, encrypted credentials, routing, calls with direct billing, model catalog & seed), projects/episodes/script structuring & confirmation, storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation with episode fan-out, preflight), and upload presigning & scanning (ClamAV, EXIF stripping, media moderation). Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
+Current version **v1.2.0**: on top of the v1.1.0 backend production core, adds global API rate limiting and abuse protection plus cache breakdown/penetration/avalanche basics (per-IP + tenant `api_rpm` sliding window, TTL jitter, singleflight, negative cache), production secret validation, dual object storage (MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss)) with `post|put` presigned uploads (nginx :8090 S3 upload proxy + `scripts/init_storage.py`), mainstream LLM adapters (OpenAI-compatible / Anthropic Claude / Google Gemini with provider presets; admin can configure base URL and encrypted API keys and probe connectivity), new architecture/features/request-lifecycle/lifecycle SVG diagrams, and README feature & directory updates. Development docs, tasks, planning, ADRs and static website source live on the [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev).
 
 ## Launch Film
 
@@ -51,13 +51,40 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 | Studio Production | MCNs / small studios (P0 / MVP) | Batch, collaboration, asset reuse, cost control | Storyboard table, asset library, batch tasks, review queue, cost dashboard |
 | Enterprise Projects | B-side production teams | Permissions, approvals, audit, private deployment, SLA | Multi-level approvals, audit export, API, private deployment, org isolation |
 
+## Feature Design
+
+![Feature design](docs/assets/en/features.svg)
+
+| Stage | Feature | Status |
+|---|---|---|
+| Accounts & Tenants | Registration/login/email verification/password reset/email change, JWT rotation & reuse detection, sessions, tenants/members/invites, RBAC, entitlements | ✅ Delivered |
+| Projects & Script | Projects/members/trash, episodes & script import, LLM structuring (scenes/characters/actions/dialogue), confirmation into scenes | ✅ Delivered |
+| Storyboard | Scene/shot CRUD, `rev` optimistic lock, lock, reorder, duplicate, batch update, dialogue lines, per-scene storyboard generation + episode fan-out, preflight | ✅ Delivered (comments etc. with R3) |
+| Model Gateway | Provider/Model/Route/Price config, encrypted credentials & BYOK, params merge & capability checks, transient fallback, direct billing, model catalog & seed, domestic/international LLM presets | ✅ Delivered (real image/video/TTS providers pending vendor onboarding) |
+| Uploads & Assets | Presigned uploads (MinIO/oss POST/PUT), completion & quota, magic bytes/ClamAV/EXIF stripping/media moderation | 🟡 Uploads & scan delivered; asset versions/consents/binding/derive with A3–A8 |
+| Generation & Export | Keyframes, video (two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | ⏳ Planned (G/R tasks) |
+| Billing & Cost | Direct credit billing/available credits delivered; `credit_hold`, three-level budgets, alerts, cost dashboard | 🟡 Partial (G1) |
+| Platform | Multi-tenant RLS, append-only audit, soft delete, API conventions/OpenAPI, global API rate limit & cache hardening, CI guardrails, admin APIs | ✅ Delivered (frontend workbench FE planned) |
+
 ## Architecture
 
 ![System architecture](docs/assets/en/architecture.svg)
 
 ![Production pipeline](docs/assets/en/pipeline.svg)
 
-**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · nginx media gateway · FFmpeg (staged render, AI labeling) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI · OpenTelemetry + Prometheus + Sentry.
+## Request Lifecycle
+
+![Request lifecycle](docs/assets/en/request-lifecycle.svg)
+
+API requests flow through nginx → Request-Id / SecurityHeaders / BodySizeLimit / ApiRateLimit (per-IP + tenant `api_rpm`) → JWT auth and `auth_version` check → tenant/project RBAC and entitlements → service (`with_tenant` sets `app_rls` and `app.tenant_id` to enforce RLS) → PostgreSQL / Redis / MinIO or oss; async tasks enter RabbitMQ queues consumed by `worker-orch` / `worker-llm` / `worker-moderation`. Responses carry `X-Request-Id` and `X-API-Version: v1`; errors use `{code, message, request_id, details?}`; rate limits return 429 + `Retry-After`.
+
+## Lifecycle
+
+![Shot and task lifecycle](docs/assets/en/lifecycle.svg)
+
+Shot state machine: `draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`; failures roll back to the failed stage (`failed_stage` / `last_error`), patching an approved/rendered shot resets it to `storyboard_ready`, and results whose `rev` changed or shot is locked are marked `stale=true` without touching the current version. Task lifecycle: `queued → running → attempt(s) → succeeded/failed`, transient errors fall back at most twice, content/invalid errors do not fall back, and successful calls charge actual credits into `credit_ledger`.
+
+**Tech stack**: Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 (sync + psycopg3) · Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18 (`uuidv7()`, RLS, monthly audit partitions) · MinIO or [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible) · ClamAV · nginx media gateway & S3 upload proxy · FFmpeg (staged render, AI labeling; planned) · Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI (planned) · OpenTelemetry + Prometheus + Sentry (planned).
 
 **Modular monolith (`backend/app/modules/`)**: `auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`.
 
@@ -82,27 +109,27 @@ ai-short-drama/
 ├── backend/                     # Python 3.12 + FastAPI backend (modular monolith)
 │   ├── app/
 │   │   ├── main.py              # FastAPI entry (/healthz + /api/v1 business routes)
-│   │   ├── core/                # Config, DB/RLS context, security, rate limiting, middleware, storage, events, audit, soft delete
+│   │   ├── core/                # Config, DB/RLS, security/JWT, rate limit, cache, middleware, storage (MinIO/oss), events, audit, soft delete, provenance
 │   │   ├── modules/v1/          # API v1 business modules: auth/tenant/project/script/storyboard/asset/moderation/generation/...
-│   │   ├── providers/           # ProviderAdapter protocol/registry/SSRF-safe HTTP client/mock & real adapter stubs
-│   │   └── workers/             # Celery app (JSON-only, acks_late, queue routing) and tasks
+│   │   ├── providers/           # ProviderAdapter protocol/registry/SSRF-safe HTTP/mock/OpenAI-compatible/Anthropic/Gemini/presets
+│   │   └── workers/             # Celery app (JSON-only, acks_late, queues) and tasks (script/storyboard/upload.scan)
 │   ├── tests/                   # unit / integration / architecture
 │   ├── alembic/                 # DB migrations (baseline 0001 + 0002 invite lookup function)
-│   ├── scripts/                 # seed_models.py / export_openapi.py / importlinter_contracts.py
+│   ├── scripts/                 # init_storage.py / seed_models.py / export_openapi.py / importlinter_contracts.py
 │   ├── pyproject.toml           # dependency manifest (uv.lock is local-only)
 │   └── Dockerfile               # Backend image (non-root, ffmpeg + CJK fonts + libmagic)
 ├── deploy/
-│   ├── compose/                 # docker-compose.yml + test override + .env.example
-│   ├── nginx/                   # Media gateway secure_link config
+│   ├── compose/                 # docker-compose.yml (12 services) + test override + .env.example
+│   ├── nginx/                   # Media gateway secure_link + :8090 S3 upload proxy (MinIO/oss switchable)
 │   └── scripts/                 # deploy.sh and ops scripts
 ├── docs/
 │   ├── README.md                # Documentation guide
 │   ├── features.md              # Feature documentation
 │   ├── architecture.md          # Architecture and technical documentation
-│   ├── deploy/docker.md         # Docker deployment guide
+│   ├── deploy/docker.md         # Docker deployment guide (MinIO/oss switching)
 │   ├── openapi.json             # OpenAPI snapshot (generated by scripts/export_openapi.py)
 │   ├── media/cinetic/           # Launch film source, storyboard and output
-│   └── assets/                  # Architecture / pipeline diagrams
+│   └── assets/{zh,en}/          # Architecture / features / request lifecycle / lifecycle / pipeline / model gateway SVGs
 └── docker-compose in deploy/compose/
 ```
 
@@ -157,10 +184,23 @@ cd frontend && pnpm install && pnpm dev   # planned (from W1 task FE1)
 
 ### Object Storage & Build Acceleration
 
-- Object storage defaults to MinIO; to use the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible), set `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` — no business code changes needed.
+- Object storage defaults to MinIO; the self-developed distributed object storage [erikwang2013/oss](https://github.com/erikwang2013/oss) (S3-compatible, path-style SigV4) is also supported. Switch with `S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` — no business code changes.
+- Browser uploads use the nginx `:8090` S3 upload proxy (`S3_PUBLIC_ORIGIN=http://localhost:8090`, `S3_UPSTREAM=minio:9000` or `oss:9000`): `S3_PRESIGN_MODE=post` (MinIO default, presigned POST policy) or `put` (presigned PUT, recommended for oss if POST policy support is not verified); completion verifies actual object size ≤ declared size.
+- Run `uv run python scripts/init_storage.py` on first deploy to idempotently create the bucket and set an anonymous `GetObject` bucket policy (for the internal nginx `secure_link` media gateway; the bucket stays internal-only). For oss, start it per its docs and create access keys (`POST /api/v1/login` → `POST /api/v1/access-keys`), set `S3_ENDPOINT=http://oss:9000`, `S3_UPSTREAM=oss:9000`, `S3_PRESIGN_MODE=put`, then run `init_storage.py`.
 - Slow builds in some networks: set `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple` in `.env` and configure a Docker registry mirror; `uv.lock` is not committed (kept local) and dependencies are resolved from `pyproject.toml` at build time.
 
 Full deployment guide, environment variable table, backup/restore and troubleshooting: [docs/deploy/docker.md](docs/deploy/docker.md).
+
+## Mainstream LLM Providers & Admin Configuration
+
+- **Adapters**: `openai_compatible` (OpenAI plus DeepSeek, Qwen, Zhipu GLM, Moonshot Kimi, ByteDance Doubao, MiniMax, Baidu ERNIE and other OpenAI-compatible APIs), `anthropic` (Claude Messages API), `gemini` (Google Gemini generateContent), plus Mock/image/video/TTS defaults.
+- **Provider presets**: `GET /api/v1/admin/provider-presets` returns mainstream domestic/international presets (adapter, base URL, example models, credential ref suggestions) for one-click creation in the admin client.
+- **Admin configuration of base URL and key** (platform admins via `PLATFORM_ADMIN_EMAILS`):
+  1. `POST /api/v1/admin/providers` or `PATCH /api/v1/admin/providers/{id}` to set `adapter`, `base_url`, `credential_ref`, `config`, `enabled`;
+  2. `POST /api/v1/admin/credentials` (`{provider_id, name, secret}`) to store a platform key (AES-256-GCM encrypted, write-only, masked `last4` in lists); or reference env vars via `credential_ref=env:NAME`;
+  3. `POST /api/v1/admin/providers/{id}/test` probes connectivity using the stored platform key or env reference (returns `{ok, error?}`, never echoes secrets);
+  4. Configure models/routes/prices via `/admin/providers/{id}/models`, `/admin/model-routes`, `/admin/model-prices`; tenants can add BYOK via `/tenants/current/provider-credentials` when their plan allows.
+- Security & abuse protection: login/password-check/invite/token endpoint limits, global API rate limiting (per-IP + tenant `api_rpm`), configurable rate-limit fail-closed, production secret-strength validation, cache TTL jitter/singleflight/negative cache, SSRF-safe HTTP and encrypted credentials; see [docs/architecture.md](docs/architecture.md) §7. Application-layer payload field encryption is not implemented yet — terminate TLS at the edge in production.
 
 ## Usage (Production Workflow)
 
@@ -188,6 +228,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 ## Version & Releases
 
 - Versions follow **`vX.Y.Z`** (SemVer); release commits and tags use only the version string itself (e.g. `v1.0.5`), with no suffix or extra text.
+- **v1.2.0 (2026-12-26)**: security & stability hardening (global API rate limit per-IP + tenant `api_rpm`, invite/password-check limits, login timing equalization, production secret validation, rate-limit fail-closed option, cache TTL jitter/singleflight/negative cache, audit meta + XFF + error request_id fixes); MinIO / erikwang2013/oss dual object storage with `S3_PRESIGN_MODE=post|put`, nginx :8090 S3 upload proxy, `scripts/init_storage.py`; Anthropic Claude / Google Gemini adapters + mainstream LLM provider presets, admin configuration of base URL and encrypted keys with connectivity probe using stored platform credentials; new zh/en SVG diagrams for architecture/features/request lifecycle/lifecycle and README feature/directory updates; docs, static site and `docs/openapi.json` updated.
 - **v1.1.0 (2026-12-26)**: first backend production-core milestone (F1–F12 / M1–M6 / P1–P7 / A1–A2): database baseline migration & RLS, auth/tenant/RBAC/entitlements, API conventions & security headers, audit & soft delete, CI guardrails, model gateway with catalog/seed, project/episode/script structuring & confirmation, scene/shot storyboard table (optimistic locking, reorder, duplicate, batch update, dialogue lines, storyboard generation, preflight), upload presigning & scanning (ClamAV, EXIF stripping, media moderation); docs, env docs and `docs/openapi.json` updated.
 - **v1.0.13 (2026-12-25)**: removed `site/` static website and site deployment config from `main` (kept on the `dev` branch).
 - **v1.0.12 (2026-12-25)**: added detailed installation and usage instructions to README (zh/en).

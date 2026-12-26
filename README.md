@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.1.0**：在文档、Docker 部署与发布影片基线之上，交付后端生产内核第一阶段——PostgreSQL 18 基线迁移与 RLS、认证/租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关（适配器/凭据加密/路由/调用与直接扣费/模型目录与 seed）、项目/剧集/剧本结构化与确认、分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成与整集 fan-out/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.2.0**：在 v1.1.0 后端生产内核基础上，补齐全局 API 限流/防刷与缓存击穿/穿透/雪崩基础防护（IP + 租户 `api_rpm` 滑动窗口、TTL 抖动、singleflight、负缓存）、生产密钥校验、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储与 `post|put` 预签名上传（nginx 8090 S3 上传代理 + `scripts/init_storage.py`）、国内外主流大模型适配（OpenAI 兼容 / Anthropic Claude / Google Gemini 及 Provider 预设，管理端可配置接口地址与加密密钥并探测连通性），并新增架构/功能/请求周期/生命周期 SVG 图与项目功能/目录说明。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -51,13 +51,43 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 工作室生产 | MCN / 小工作室（P0 / MVP） | 批量、协作、资产复用、成本可控 | 分镜表、资产库、批量任务、审片队列、成本看板 |
 | 企业项目 | B 端制作团队 | 权限、审批、审计、私有化、SLA | 多级审批、审计导出、API、私有化、组织隔离 |
 
+## 项目功能
+
+![功能设计图](docs/assets/zh/features.svg)
+
+| 阶段 | 功能 | 状态 |
+|---|---|---|
+| 账号与租户 | 注册/登录/邮箱验证/找回密码/改邮箱双验证、JWT 轮换与重用检测、会话管理、租户/成员/邀请、RBAC、Entitlements | ✅ 已交付 |
+| 项目与剧本 | 项目/成员/回收站、剧集与剧本导入、LLM 结构化（场景/角色/动作/对白）、人工确认生成场景 | ✅ 已交付 |
+| 分镜 | 场景/镜头 CRUD、`rev` 乐观锁、锁定、排序、复制、批量更新、对白行、按场景分镜生成与整集 fan-out、Preflight | ✅ 已交付（批注等随 R3） |
+| 模型网关 | Provider/Model/Route/Price 配置、加密凭据与 BYOK、参数合并与能力校验、transient fallback、直接扣费、模型目录与默认 seed、国内外主流大模型预设 | ✅ 已交付（真实图像/视频/语音供应商实现按商务接入） |
+| 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本/授权/绑定/派生随 A3–A8 |
+| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | ⏳ 规划（G/R 任务） |
+| 计费与成本 | credits 直接扣费/可用额度已交付；`credit_hold` 预扣、三级预算、告警与成本看板 | 🟡 部分交付（G1） |
+| 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台 FE 规划中） |
+
+| 模式 | 用户 | 核心诉求 | 形态 |
+|---|---|---|---|
+| 快速创作 | C 端个人创作者 | 低门槛、快出片、便宜 | 向导式、模板化、一键生成、少量替换 |
 ## 项目架构
 
-![系统架构图](docs/assets/zh/architecture.svg)
+![系统架构设计](docs/assets/zh/architecture.svg)
 
 ![生产流水线](docs/assets/zh/pipeline.svg)
 
-**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· nginx 媒体网关 · FFmpeg（分阶段渲染、AI 标识）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI · OpenTelemetry + Prometheus + Sentry。
+## 请求周期
+
+![请求周期](docs/assets/zh/request-lifecycle.svg)
+
+API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRateLimit（IP + 租户 `api_rpm`）→ JWT 认证与 `auth_version` 校验 → 租户/项目 RBAC 与 Entitlements → Service（`with_tenant` 设置 `app_rls` 与 `app.tenant_id` 启用 RLS）→ PostgreSQL / Redis / MinIO 或 oss；异步任务经 RabbitMQ 进入对应 worker（`worker-orch` / `worker-llm` / `worker-moderation`）。统一响应头携带 `X-Request-Id`、`X-API-Version: v1`，错误体为 `{code, message, request_id, details?}`，限流返回 429 + `Retry-After`。
+
+## 生命周期
+
+![镜头与任务生命周期](docs/assets/zh/lifecycle.svg)
+
+镜头状态机：`draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`；失败回退到对应阶段（`failed_stage` / `last_error`），PATCH 已通过/已渲染镜头会回到 `storyboard_ready`，任务完成时若 `rev` 变化或已锁定则结果标记 `stale=true` 且不覆盖当前版本。任务生命周期：`queued → running → attempt(s) → succeeded/failed`，transient 错误最多 fallback 2 次，内容/参数错误不 fallback，成功按实际用量直接扣费并写 `credit_ledger`。
+
+**技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（分阶段渲染、AI 标识，规划）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（规划）· OpenTelemetry + Prometheus + Sentry（规划）。
 
 **模块化单体（`backend/app/modules/`）**：`auth` · `tenant` · `project` · `script` · `storyboard` · `asset` · `moderation` · `generation` · `continuity` · `review` · `render` · `billing` · `notification` · `audit`。
 
@@ -82,27 +112,27 @@ ai-short-drama/
 ├── backend/                     # Python 3.12 + FastAPI 后端（模块化单体）
 │   ├── app/
 │   │   ├── main.py              # FastAPI 入口（/healthz + /api/v1 业务路由）
-│   │   ├── core/                # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
+│   │   ├── core/                # 配置、DB/RLS、安全/JWT、限流、缓存、中间件、存储(MinIO/oss)、事件、审计、软删、核心工具
 │   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/moderation/generation/...
-│   │   ├── providers/           # ProviderAdapter 协议/注册表/SSRF 安全 HTTP 客户端/Mock 与真实适配器占位
-│   │   └── workers/             # Celery app（JSON-only、acks_late、队列路由）与任务
+│   │   ├── providers/           # ProviderAdapter 协议/注册表/SSRF 安全 HTTP/Mock/OpenAI 兼容/Anthropic/Gemini/Provider 预设
+│   │   └── workers/             # Celery app（JSON-only、acks_late、队列路由）与任务（script/storyboard/upload.scan）
 │   ├── tests/                   # unit / integration / architecture
 │   ├── alembic/                 # 数据库迁移（基线 0001 + 0002 invite lookup function）
-│   ├── scripts/                 # seed_models.py / export_openapi.py / importlinter_contracts.py
+│   ├── scripts/                 # init_storage.py / seed_models.py / export_openapi.py / importlinter_contracts.py
 │   ├── pyproject.toml           # 依赖声明（uv.lock 本地生成、不提交）
 │   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体 + libmagic）
 ├── deploy/
-│   ├── compose/                 # docker-compose.yml + test override + .env.example
-│   ├── nginx/                   # 媒体网关 secure_link 配置
+│   ├── compose/                 # docker-compose.yml（12 服务）+ test override + .env.example
+│   ├── nginx/                   # 媒体网关 secure_link + 8090 S3 上传代理（MinIO/oss 可切）
 │   └── scripts/                 # deploy.sh 等运维脚本
 ├── docs/
 │   ├── README.md                # 文档导航
 │   ├── features.md              # 功能文档
 │   ├── architecture.md          # 架构与技术文档
-│   ├── deploy/docker.md         # Docker 部署与使用说明
+│   ├── deploy/docker.md         # Docker 部署与使用说明（含 MinIO/oss 切换）
 │   ├── openapi.json             # OpenAPI 快照（scripts/export_openapi.py 生成）
 │   ├── media/cinetic/           # 发布影片源码、分镜与成片
-│   └── assets/                  # 架构/流水线等示意图
+│   └── assets/{zh,en}/          # 架构/功能/请求周期/生命周期/流水线/模型网关等 SVG 图（中英）
 └── docker-compose 见 deploy/compose/
 ```
 
@@ -157,10 +187,23 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 
 ### 对象存储与构建加速
 
-- 对象存储默认使用 MinIO；如需改用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容），设置 `S3_ENDPOINT / S3_ACCESS_KEY / S3_SECRET_KEY / S3_BUCKET` 即可，业务代码无需改动。
+- 对象存储默认使用 MinIO；也可使用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容，path-style SigV4）。通过 `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`、`S3_BUCKET` 切换，业务代码无需改动。
+- 浏览器上传使用 nginx `:8090` S3 上传代理（`S3_PUBLIC_ORIGIN=http://localhost:8090`，`S3_UPSTREAM=minio:9000` 或 `oss:9000`）：`S3_PRESIGN_MODE=post`（MinIO 默认，预签名 POST policy）或 `put`（预签名 PUT，oss 等未验证 POST policy 的后端推荐）；完成确认时校验实际对象大小 ≤ 声明大小。
+- 首次部署执行 `uv run python scripts/init_storage.py` 幂等创建桶（并对 `media` 桶设置匿名 `GetObject` 策略，供 nginx `secure_link` 媒体网关内部代理；桶仅内网可达）。用 oss 时按其文档启动服务并创建 access key（`POST /api/v1/login` → `POST /api/v1/access-keys`），设置 `S3_ENDPOINT=http://oss:9000`、`S3_UPSTREAM=oss:9000`、`S3_PRESIGN_MODE=put` 后执行 `init_storage.py`。
 - 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 不入库（本地保留），镜像构建时按 `pyproject.toml` 解析依赖。
 
 完整部署说明、环境变量表、备份恢复与故障排查见 [docs/deploy/docker.md](docs/deploy/docker.md)。
+
+## 主流大模型接入与管理端配置
+
+- **适配器**：`openai_compatible`（OpenAI 及 DeepSeek、通义千问 Qwen、智谱 GLM、Moonshot Kimi、字节豆包 Doubao、MiniMax、百度文心 ERNIE 等 OpenAI 兼容接口）、`anthropic`（Claude Messages API）、`gemini`（Google Gemini generateContent），以及 Mock/图像/视频/语音默认适配器。
+- **Provider 预设**：`GET /api/v1/admin/provider-presets` 返回国内外主流供应商预设（适配器、接口地址、示例模型、凭据引用建议），供管理端一键创建。
+- **管理端配置接口地址与密钥**（平台管理员，`PLATFORM_ADMIN_EMAILS`）：
+  1. `POST /api/v1/admin/providers` 创建/`PATCH /api/v1/admin/providers/{id}` 修改 `adapter`、`base_url`、`credential_ref`、`config`、`enabled`；
+  2. `POST /api/v1/admin/credentials`（`{provider_id, name, secret}`）保存平台密钥（AES-256-GCM 加密、只写不读、列表仅返回 `last4` 掩码）；也可用 `credential_ref=env:NAME` 引用环境变量；
+  3. `POST /api/v1/admin/providers/{id}/test` 使用已保存平台密钥或环境变量引用探测连通性（返回 `{ok, error?}`，不回显密钥）；
+  4. 通过 `/admin/providers/{id}/models`、`/admin/model-routes`、`/admin/model-prices` 配置模型、路由与生效价；租户可在套餐允许时通过 `/tenants/current/provider-credentials` 配置 BYOK。
+- 安全与防刷：登录失败/密码校验/邀请/令牌端点限流，全局 API 限流（IP + 租户 `api_rpm`）、限流可配置 fail-closed、生产密钥强度校验、缓存 TTL 抖动/singleflight/负缓存、SSRF 安全 HTTP 与凭据加密；详见 [docs/architecture.md](docs/architecture.md) §7。应用层请求体字段加密尚未实现，生产需在边缘做 TLS 终止。
 
 ## 使用说明（生产流程）
 
@@ -188,6 +231,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.2.0（2026-12-26）**：安全与稳定性加固（全局 API 限流 IP + 租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、审计 meta 与 XFF/错误 request_id 修复）；MinIO / erikwang2013/oss 双对象存储与 `S3_PRESIGN_MODE=post|put`、nginx 8090 S3 上传代理、`scripts/init_storage.py`；新增 Anthropic Claude / Google Gemini 适配器与国内外主流大模型 Provider 预设、管理端配置接口地址与加密密钥及连通性探测（存储已保存平台密钥）；新增架构设计/功能设计/请求周期/生命周期中英 SVG 图并更新 README 项目功能与项目目录；同步更新文档、静态站点与 `docs/openapi.json`。
 - **v1.1.0（2026-12-26）**：后端生产内核第一阶段交付（F1–F12 / M1–M6 / P1–P7 / A1–A2）：数据库基线迁移与 RLS、认证与租户/RBAC/Entitlements、API 约定与安全头、审计与软删、CI 架构护栏、模型网关与模型目录/seed、项目/剧集/剧本结构化与确认、场景/镜头分镜表（乐观锁/排序/复制/批量更新/对白行/分镜生成/Preflight）、上传预签名与扫描（ClamAV/去 EXIF/媒体审核）；同步更新文档、环境变量说明与 `docs/openapi.json`。
 - **v1.0.14（2026-12-26）**：新增说明/架构/功能文档（`docs/README.md`、`architecture.md`、`features.md`）与发布影片（`docs/media/cinetic/`），README 文档索引更新。
 - **v1.0.13（2026-12-25）**：主分支移除 `site/` 静态官网与站点部署配置（仅保留在 `dev` 分支）。
