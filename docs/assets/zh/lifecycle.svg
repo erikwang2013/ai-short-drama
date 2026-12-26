@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 940" width="1280" height="940" role="img" aria-labelledby="lzt lzd" font-family="'Noto Sans SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Source Han Sans SC',sans-serif">
+<title id="lzt">生命周期图 v1.2.0</title>
+<desc id="lzd">A：镜头 Shot 状态机（draft → rendered）、失败回退、审片驳回、编辑回退、陈旧结果与锁定；B：GenerationTask / Celery 任务生命周期与 Worker 故障隔离</desc>
+<metadata>Copyright 2026 erikwang2013 — https://erik.xyz</metadata>
+<defs><linearGradient id="lzbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151121"/><stop offset="1" stop-color="#0A0812"/></linearGradient><radialGradient id="lzga" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFB454" stop-opacity=".20"/><stop offset="1" stop-color="#FFB454" stop-opacity="0"/></radialGradient><radialGradient id="lzgr" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF5F7E" stop-opacity=".18"/><stop offset="1" stop-color="#FF5F7E" stop-opacity="0"/></radialGradient><radialGradient id="lzgv" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9C8CFF" stop-opacity=".18"/><stop offset="1" stop-color="#9C8CFF" stop-opacity="0"/></radialGradient><pattern id="lzgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".035"/></pattern><marker id="lzar-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#A79FB4"/></marker><marker id="lzar-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FFB454"/></marker><marker id="lzar-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FF5F7E"/></marker><marker id="lzar-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#9C8CFF"/></marker><marker id="lzar-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#7BE8C8"/></marker><marker id="lzar-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#6FB5FF"/></marker></defs>
+<rect width="1280" height="940" fill="url(#lzbg)"/><rect width="1280" height="940" fill="url(#lzgrid)"/><circle cx="1020" cy="40" r="330" fill="url(#lzga)"/><circle cx="120" cy="800" r="300" fill="url(#lzgr)"/><rect x="10" y="10" width="1260" height="920" rx="26" fill="none" stroke="#ffffff" stroke-opacity=".07"/>
+<path d="M48 43 h24" stroke="#FFB454" stroke-width="3" stroke-linecap="round"/><text x="84" y="48" font-size="13" font-weight="700" fill="#FFB454" letter-spacing="1.6">生命周期 · LIFECYCLE v1.2</text><text x="48" y="96" font-size="36" font-weight="800" fill="#F7F1E7">生命周期图 v1.2.0</text><text x="48" y="128" font-size="15.5" font-weight="500" fill="#A79FB4">镜头 Shot 状态机 × GenerationTask / Celery 任务生命周期</text>
+<rect x="994.65" y="37" width="26" height="13" rx="4" fill="#181426" stroke="#A79FB4" stroke-width="1.4"/><text x="1027.65" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">实线 · 已交付</text><rect x="1122.32" y="37" width="26" height="13" rx="4" fill="#14111F" stroke="#A79FB4" stroke-width="1.4" stroke-dasharray="4 3"/><text x="1155.32" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">虚线 · 规划中</text>
+<rect x="44" y="152" width="1192" height="428" rx="16" fill="#201A31" stroke="#352D4D" stroke-width="1.5"/>
+<rect x="44" y="170" width="4" height="24" rx="2" fill="#FFB454"/>
+<text x="64" y="187" font-size="16.5" font-weight="700" fill="#F7F1E7">A · 镜头状态机 Shot State Machine</text>
+<text x="1216" y="187" font-size="11.5" font-weight="500" fill="#A79FB4" text-anchor="end">所有流转经 CAS transition_shot(shot_id, expect, to, **fields)</text>
+<rect x="64" y="200" width="172" height="76" rx="12" fill="#181426" stroke="#352D4D" stroke-width="1.5"/><text x="76" y="224" font-size="12.5" font-weight="700" fill="#F7F1E7">draft</text><text x="76" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">草稿 · 初始状态</text><text x="76" y="262" font-size="11" font-weight="600" fill="#7BE8C8">已交付 · 镜头 CRUD</text>
+<rect x="260" y="200" width="172" height="76" rx="12" fill="#181426" stroke="#352D4D" stroke-width="1.5"/><text x="272" y="224" font-size="12.5" font-weight="700" fill="#F7F1E7">storyboard_ready</text><text x="272" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">分镜就绪 · 可编辑</text><text x="272" y="262" font-size="11" font-weight="600" fill="#7BE8C8">已交付 · 分镜生成</text>
+<rect x="456" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="468" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">assets_bound</text><text x="468" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">资产已绑定</text><text x="468" y="262" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 资产绑定 A6</text>
+<rect x="652" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="664" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">keyframe_generating</text><text x="664" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">关键帧生成中</text><text x="664" y="262" font-size="11" font-weight="600" fill="#B9ADFF">规划 · G4–G10</text>
+<rect x="848" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="860" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">keyframe_ready</text><text x="860" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">关键帧就绪</text><text x="860" y="262" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 生成流水线</text>
+<rect x="1044" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="1056" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">video_generating</text><text x="1056" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">视频生成中</text><text x="1056" y="262" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 两段式视频</text>
+<path d="M238 238 L258 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-muted)"/>
+<path d="M434 238 L454 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M630 238 L650 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M826 238 L846 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M1022 238 L1042 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M1130 276 L1130 288 L150 288 L150 306" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<text x="640" y="303" font-size="11" font-weight="500" fill="#7D7590" text-anchor="middle">接续 Continue</text>
+<rect x="64" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="76" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">video_ready</text><text x="76" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">视频就绪</text><text x="76" y="372" font-size="11" font-weight="600" fill="#B9ADFF">规划 · video.finalize</text>
+<rect x="260" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="272" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">continuity_checking</text><text x="272" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">连续性校验中</text><text x="272" y="372" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 规则校验 R4</text>
+<rect x="456" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="468" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">review_pending</text><text x="468" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">待审片</text><text x="468" y="372" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 审片 R1–R3</text>
+<rect x="652" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="664" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">approved</text><text x="664" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">审片通过</text><text x="664" y="372" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 审片通过</text>
+<rect x="848" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="860" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">rendered</text><text x="860" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">已渲染 · 终态</text><text x="860" y="372" font-size="11" font-weight="600" fill="#B9ADFF">规划 · 渲染 R6</text>
+<path d="M238 348 L258 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M434 348 L454 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M630 348 L650 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<path d="M826 348 L846 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lzar-muted)"/>
+<rect x="1044" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1056" y="334" font-size="11.8" font-weight="700" fill="#B9ADFF">规划状态说明</text>
+<text x="1056" y="353" font-size="11" font-weight="500" fill="#A79FB4">assets_bound 起为规划态</text>
+<text x="1056" y="371" font-size="11" font-weight="500" fill="#A79FB4">资产绑定 A6 优先</text>
+<rect x="64" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="78" y="428" font-size="12.5" font-weight="700" fill="#FF5F7E">失败回退 Failure rollback</text>
+<text x="78" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· 失败写 failed_stage + last_error</text>
+<text x="78" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· 回退到上一就绪阶段，可单镜头/批量重跑</text>
+<text x="78" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· keyframe_generating ✗ → storyboard_ready</text>
+<text x="78" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· video_generating ✗ → keyframe_ready</text>
+<text x="78" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· continuity_checking ✗ → video_ready</text>
+<rect x="355" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="369" y="428" font-size="12.5" font-weight="700" fill="#FFB454">审片驳回 · 编辑回退</text>
+<text x="369" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· 驳回：reason_code + back_to</text>
+<text x="369" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· back_to ∈ storyboard_ready /</text>
+<text x="369" y="487" font-size="11" font-weight="500" fill="#DDD5E8">  keyframe_ready / video_ready</text>
+<text x="369" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· PATCH approved / rendered →</text>
+<text x="369" y="523" font-size="11" font-weight="500" fill="#DDD5E8">  storyboard_ready（重新生成/审片）</text>
+<text x="369" y="541" font-size="11" font-weight="500" fill="#DDD5E8">· 审核不通过不自动重跑</text>
+<rect x="646" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="660" y="428" font-size="12.5" font-weight="700" fill="#9C8CFF">陈旧结果 Stale result</text>
+<text x="660" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· 完成时镜头 rev 已变或 locked</text>
+<text x="660" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· 结果版本写 stale=true</text>
+<text x="660" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· 不更新 current_version_id</text>
+<text x="660" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· 不推进镜头状态</text>
+<text x="660" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· 仍按成功结算并通知（可追溯）</text>
+<rect x="937" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="951" y="428" font-size="12.5" font-weight="700" fill="#7BE8C8">锁定与并发 Locking</text>
+<text x="951" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· locked 阻止编辑 / 删除</text>
+<text x="951" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· 同镜头同阶段仅 1 个活跃任务</text>
+<text x="951" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· one-active unique → 409</text>
+<text x="951" y="505" font-size="11" font-weight="500" fill="#DDD5E8">  TASK_ALREADY_ACTIVE</text>
+<text x="951" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· 编辑 If-Match: rev → 409 STALE_WRITE</text>
+<text x="951" y="541" font-size="11" font-weight="500" fill="#DDD5E8">· 任务快照冻结输入（input_snapshot）</text>
+<rect x="44" y="594" width="1192" height="286" rx="16" fill="#201A31" stroke="#352D4D" stroke-width="1.5"/>
+<rect x="44" y="612" width="4" height="24" rx="2" fill="#9C8CFF"/>
+<text x="64" y="629" font-size="16.5" font-weight="700" fill="#F7F1E7">B · 生成任务生命周期 GenerationTask / Celery</text>
+<text x="1216" y="629" font-size="11.5" font-weight="500" fill="#A79FB4" text-anchor="end">RabbitMQ · JSON-only · acks_late · reject_on_worker_lost</text>
+<rect x="64" y="640" width="200" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="78" y="665" font-size="12.4" font-weight="700" fill="#FFB454">create_task · queued</text>
+<text x="78" y="687" font-size="11" font-weight="500" fill="#DDD5E8">Idempotency-Key + 请求体 hash</text>
+<text x="78" y="706" font-size="11" font-weight="500" fill="#DDD5E8">同 key 异 payload → 409</text>
+<text x="78" y="725" font-size="11" font-weight="500" fill="#A79FB4">one-active 唯一约束</text>
+<rect x="284" y="640" width="200" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="298" y="665" font-size="12.4" font-weight="700" fill="#6FB5FF">claim_task · running</text>
+<text x="298" y="687" font-size="11" font-weight="500" fill="#DDD5E8">CAS：UPDATE … WHERE queued</text>
+<text x="298" y="706" font-size="11" font-weight="500" fill="#DDD5E8">acks_late=True · 成功才 ack</text>
+<text x="298" y="725" font-size="11" font-weight="500" fill="#A79FB4">worker 崩溃 → 重新投递</text>
+<rect x="504" y="640" width="220" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="518" y="665" font-size="12.4" font-weight="700" fill="#9C8CFF">attempt(s) · 调用记录</text>
+<text x="518" y="687" font-size="11" font-weight="500" fill="#DDD5E8">start / finish 落 attempt</text>
+<text x="518" y="706" font-size="11" font-weight="500" fill="#DDD5E8">transient → fallback ≤ 2 次</text>
+<text x="518" y="725" font-size="11" font-weight="500" fill="#A79FB4">content / invalid 不 fallback</text>
+<rect x="744" y="640" width="232" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="758" y="665" font-size="12.4" font-weight="700" fill="#FF5F7E">output moderation · 输出审核</text>
+<text x="758" y="687" font-size="11" font-weight="500" fill="#DDD5E8">输出审核门禁 · moderation_record</text>
+<text x="758" y="706" font-size="11" font-weight="500" fill="#DDD5E8">blocked → fail moderation_blocked</text>
+<text x="758" y="725" font-size="11" font-weight="500" fill="#A79FB4">→ 人工复核队列 · 不自动重跑</text>
+<rect x="996" y="640" width="220" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="1010" y="665" font-size="12.4" font-weight="700" fill="#7BE8C8">succeed · 结算</text>
+<text x="1010" y="687" font-size="11" font-weight="500" fill="#DDD5E8">consume_direct 扣费（幂等）</text>
+<text x="1010" y="706" font-size="11" font-weight="500" fill="#DDD5E8">任务快照冻结输入 · 写版本</text>
+<text x="1010" y="725" font-size="11" font-weight="500" fill="#A79FB4">stale 仍结算并通知</text>
+<path d="M266 689 L282 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-muted)"/>
+<path d="M486 689 L502 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-muted)"/>
+<path d="M726 689 L742 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-muted)"/>
+<path d="M978 689 L994 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-muted)"/>
+<rect x="64" y="758" width="370" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="78" y="783" font-size="12.4" font-weight="700" fill="#6FB5FF">Worker 故障隔离 · Failure containment</text>
+<text x="78" y="806" font-size="11" font-weight="500" fill="#DDD5E8">reject_on_worker_lost + acks_late → 重投</text>
+<text x="78" y="825" font-size="11" font-weight="500" fill="#A79FB4">claim_task CAS 防重复消费 · 单活跃唯一约束</text>
+<text x="78" y="844" font-size="11" font-weight="500" fill="#A79FB4">心跳 / 超时回收 · 失败分类落 attempt 表</text>
+<rect x="450" y="758" width="370" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="464" y="783" font-size="12.4" font-weight="700" fill="#FF5F7E">失败结果 · Fail outcomes</text>
+<text x="464" y="806" font-size="11" font-weight="500" fill="#DDD5E8">transient → 重试 / fallback 耗尽后 fail</text>
+<text x="464" y="825" font-size="11" font-weight="500" fill="#A79FB4">moderation_blocked / invalid → 不自动重跑</text>
+<text x="464" y="844" font-size="11" font-weight="500" fill="#A79FB4">失败释放预扣（规划）· 仍记录 provider 成本</text>
+<rect x="836" y="758" width="378" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="850" y="783" font-size="12.4" font-weight="700" fill="#9C8CFF">陈旧结果 · Stale result</text>
+<text x="850" y="806" font-size="11" font-weight="500" fill="#DDD5E8">完成时 rev 变化或 locked → 版本 stale=true</text>
+<text x="850" y="825" font-size="11" font-weight="500" fill="#A79FB4">不更新 current_version_id · 不推进状态</text>
+<text x="850" y="844" font-size="11" font-weight="500" fill="#A79FB4">仍按成功结算并通知 · 结果可追溯</text>
+<path d="M384 738 L384 756" fill="none" stroke="#6FB5FF" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-blue)"/>
+<path d="M614 738 L614 756" fill="none" stroke="#FF5F7E" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-rose)"/>
+<path d="M1106 738 L1106 756" fill="none" stroke="#9C8CFF" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lzar-violet)"/>
+<path d="M48 894 H1232" stroke="#ffffff" stroke-opacity=".09" stroke-width="1"/><text x="48" y="919" font-size="12" font-weight="500" fill="#7D7590">任务只传 id 并从任务快照读取输入 · 失败分类：transient / content / moderation_blocked / invalid · 已交付：draft → storyboard_ready</text><text x="1232" y="919" font-size="12.5" font-weight="600" fill="#A79FB4" text-anchor="end">AI 短剧生产系统 · v1.2.0</text>
+</svg>
