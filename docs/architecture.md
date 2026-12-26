@@ -11,14 +11,14 @@
 - **核心思路**：结构化镜头（Shot）驱动生成；状态机与任务队列保证幂等/可重跑；资产库与版本保障一致性；多租户、计费、审核、审计是内核的一等公民；供应商模型通过 ProviderAdapter 隔离。
 - **三条主链路**：
   1. 生产链路：剧本 → 结构化 → 分镜 → 资产绑定 → 关键帧/视频/配音 → 连续性/审片 → FFmpeg 合成导出（见 [pipeline.svg](assets/zh/pipeline.svg)）。
-  2. 调度链路：Celery + RabbitMQ 队列，两段式视频任务（submit → poll → finalize），每次调用落 `generation_attempt`。
-  3. 配置链路：`plan + tenant.settings`（权益/流程/模式）与模型网关（provider/model/route/price）全部 DB 驱动、可热更新。
+  2. 调度链路：Celery + RabbitMQ 队列，两段式视频任务（submit → poll → finalize），每次调用落 `erik_generation_attempt`。
+  3. 配置链路：`erik_plan + erik_tenant.settings`（权益/流程/模式）与模型网关（provider/model/route/price）全部 DB 驱动、可热更新。
 
 设计原则：
 
 - **不追求一键全自动**：人工审核点是可配置的产品能力（流程检查点）。
 - **一切可重跑**：任务只传 id、从快照读取输入；失败回退到对应阶段，支持单镜头/批量重跑。
-- **不可变输入**：`generation_task.input_snapshot` 与 `render_job.shot_versions` 冻结输入；配置/资产/镜头变更不影响已排队任务。
+- **不可变输入**：`erik_generation_task.input_snapshot` 与 `erik_render_job.shot_versions` 冻结输入；配置/资产/镜头变更不影响已排队任务。
 - **安全与合规默认开启**：RLS 第二道防线、双向审核门禁、AI 标识、授权留痕、计费预扣、审计只追加，不可由租户关闭。
 - **大对象不进 PG**：DB 只存摘要与 storage_key；媒体、provider 原始报文、派生文件在对象存储。
 
@@ -33,7 +33,7 @@ backend/
 │   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
 │   └── workers/                # celery_app.py + tasks/（薄封装：只校验参数、with_tenant、调 service）
 ├── tests/{unit,integration,architecture}   # 另有安全/E2E 测试随 O5/O7 落地
-├── alembic/                    # 数据库迁移（基线 0001 + 0002 invite lookup function）
+├── alembic/                    # 数据库迁移（0001 基线 → 0004 `erik_` 表前缀）
 ├── pyproject.toml              # 依赖与工具配置（uv / ruff / mypy / pytest）
 └── Dockerfile                  # 非 root（uid 1000）、ffmpeg + 中文字体、/healthz 健康检查
 ```
@@ -42,20 +42,20 @@ backend/
 
 | 模块 | 职责 | 关键表 |
 |---|---|---|
-| auth | 注册登录、JWT 会话、邮箱验证、找回密码、邀请/重置 token、限流 | app_user, user_session, auth_token, tenant_invite |
-| tenant | 租户、成员、角色、套餐权益 | tenant, tenant_member, plan, subscription, quota_usage |
-| project | 项目、剧集、项目成员、预算 | project, episode, project_member |
-| script | 剧本导入、结构化、确认 | episode.script_raw / structured_script |
-| storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | scene, shot, shot_comment, shot_dialogue |
-| asset | 资产库、版本、参考图、标签、引用保护、授权记录、上传（presign + 扫描） | asset, asset_version, asset_consent, upload |
-| moderation | 内容安全审核门禁、人工复核队列 | moderation_record |
-| generation | 模型网关、任务/调用记账、状态机、缓存复用 | generation_task, generation_attempt, provider, provider_model, provider_credential, model_route, model_price |
-| continuity | 连续性与轴线校验 | generation_task(kind=continuity_check) |
-| review | 审片队列、审批、镜头版本 | review, shot_version |
-| render | 字幕、FFmpeg 分阶段合成、AI 标识、导出 | render_job |
-| billing | credits 账本、预扣、预算、估费、配额 | billing_account, credit_ledger, credit_hold |
-| notification | 站内通知、邮件偏好 | notification |
-| audit | 审计日志（只追加、按月分区） | audit_log |
+| auth | 注册登录、JWT 会话、邮箱验证、找回密码、邀请/重置 token、限流 | erik_app_user, erik_user_session, erik_auth_token, erik_tenant_invite |
+| tenant | 租户、成员、角色、套餐权益 | erik_tenant, erik_tenant_member, erik_plan, erik_subscription, erik_quota_usage |
+| project | 项目、剧集、项目成员、预算 | erik_project, erik_episode, erik_project_member |
+| script | 剧本导入、结构化、确认 | erik_episode.script_raw / structured_script |
+| storyboard | 场景、镜头、分镜表、排序复制、资产绑定、批注、对白行 | erik_scene, erik_shot, erik_shot_comment, erik_shot_dialogue |
+| asset | 资产库、版本、参考图、标签、引用保护、授权记录、上传（presign + 扫描） | erik_asset, erik_asset_version, erik_asset_consent, erik_upload |
+| moderation | 内容安全审核门禁、人工复核队列 | erik_moderation_record |
+| generation | 模型网关、任务/调用记账、状态机、缓存复用 | erik_generation_task, erik_generation_attempt, erik_provider, erik_provider_model, erik_provider_credential, erik_model_route, erik_model_price |
+| continuity | 连续性与轴线校验 | erik_generation_task(kind=continuity_check) |
+| review | 审片队列、审批、镜头版本 | erik_review, erik_shot_version |
+| render | 字幕、FFmpeg 分阶段合成、AI 标识、导出 | erik_render_job |
+| billing | credits 账本、预扣、预算、估费、配额 | erik_billing_account, erik_credit_ledger, erik_credit_hold |
+| notification | 站内通知、邮件偏好 | erik_notification |
+| audit | 审计日志（只追加、按月分区） | erik_audit_log |
 
 约束：模块间只通过 service 调用、不跨模块直接写表；外部模型调用只在 `providers/`；Celery task 只调 service；import-linter 在 CI 中强制边界。
 
@@ -64,10 +64,11 @@ backend/
 - **基础设施**：PostgreSQL 18（`uuidv7()` 主键）、PgBouncer 事务级连接池（psycopg3 `prepare_threshold=None` 关闭服务端预处理语句）、Redis（缓存/限流/SSE pubsub/锁）、MinIO 或 S3 兼容对象存储、RabbitMQ。
 - **多租户**：所有业务表带 `tenant_id`；应用层统一过滤 + PostgreSQL RLS（28 条 policy，`SET LOCAL app.tenant_id`）；应用/worker 使用非 owner、`NOBYPASSRLS` 角色，平台管理员独立角色 + break-glass 审计。
 - **软删除**：project/episode/scene/shot/asset 使用 `deleted_at`；按 ID/引用一律视为不存在（404）；保留期（默认 30 天）后物理清理。
-- **审计**：`audit_log` 只追加、按月 RANGE 分区（主键含 `created_at`）。
+- **审计**：`erik_audit_log` 只追加、按月 RANGE 分区（主键含 `created_at`）。
 - **领域对象层级**：Project → Episode → Scene → Shot（聚合根）→ ShotVersion；资产 `Asset → AssetVersion`（角色/场景/道具/服装/风格）；生成 `GenerationTask → GenerationAttempt`；计费 `CreditHold / CreditLedger`。
-- **一致性快照**：`generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
-- **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
+- **一致性快照**：`erik_generation_task.input_snapshot`（prompt/参考图版本/候选链/取定单价/shot_rev）、`erik_render_job.shot_versions[]`（待渲染版本）、`render_meta`（ffmpeg/字体/模板版本）。
+- **关键约束**：`generation_task_one_active_uq (shot_id, kind) WHERE status IN ('queued','running')`（同镜头同阶段单活跃任务）；`erik_credit_ledger (task_id) WHERE kind='consume'` 唯一（扣费幂等）；数组列 GIN 索引（资产引用查询）。
+- **表命名**：所有数据库表统一使用 `erik_` 前缀（36 张逻辑表 + 2 个审计分区，如 `erik_tenant`、`erik_project`、`erik_shot`、`erik_audit_log`）；迁移 `0004_prefix_erik` 重命名存量表并同步 `lookup_invite_by_hash`，列名、索引名、RLS 策略与授权随表保留。
 - 完整 DDL、RLS 策略、seed 见 [dev 分支 schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)。
 
 ## 4. 异步任务架构
@@ -75,15 +76,15 @@ backend/
 - **Broker**：RabbitMQ（可靠投递、`acks_late=True`、`reject_on_worker_lost=True`）；序列化仅 JSON（禁用 pickle）；Redis 只做缓存/限流/SSE pubsub/信号量/锁。
 - **队列**：`orchestration / llm / image / video / audio / moderation / check / render / media`（按队列分 worker 容器，资源限额）。
 - **两段式视频**：`video.submit` 取 `provider_job_id` 即返回（写 `next_poll_at`/`deadline_at`）→ `providers.poll_jobs`（beat 每 10s，`FOR UPDATE SKIP LOCKED` 并发轮询）→ `video.finalize`；worker 不 sleep 等长任务。
-- **调用记账**：每次重试/fallback 落 `generation_attempt`（provider_model、provider_job_id、成本、耗时、错误、raw_key）；`generation_task` 只留逻辑作业与汇总。
+- **调用记账**：每次重试/fallback 落 `erik_generation_attempt`（provider_model、provider_job_id、成本、耗时、错误、raw_key）；`erik_generation_task` 只留逻辑作业与汇总。
 - **幂等与重试**：任务入口 `with_tenant` + `claim_task` CAS；`Idempotency-Key` + 请求体 hash（同 key 异 payload → 409）；失败分类 `transient`（重试）/`content`/`moderation_blocked`/`invalid`（不重试）。
 - **状态机**：`transition_shot(shot_id, expect, to, **fields)` CAS 更新；失败回退对应阶段（`failed_stage`/`last_error`）；陈旧结果 `stale=true` 不覆盖 current_version；fallback 仅 transient ≤2 次。
-- **计费**：入队前 `credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。
+- **计费**：入队前 `erik_credit_hold` 预扣（校验 available = balance − held − 预算已占）→ 成功事务内结算（`erik_credit_ledger(consume)`）→ 失败/取消/审核拦截释放；三级预算（项目/剧集/镜头）+ 每日上限 + 80%/100% 告警。
 - 任务细节、状态机转换表与测试门禁见 [dev 分支 celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)。
 
 ## 5. 模型网关（多供应商接入）
 
-- **配置模型**：`provider`（adapter/base_url/credential_ref/config）→ `provider_model`（kind/capabilities/defaults/params_schema）→ `model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `provider_credential`（密文、只写不读）。
+- **配置模型**：`erik_provider`（adapter/base_url/credential_ref/config）→ `erik_provider_model`（kind/capabilities/defaults/params_schema）→ `erik_model_route`（tenant? × kind × purpose × priority，形成 fallback 链）→ `erik_model_price`（按 `effective_from` 版本化）；租户 BYOK 存 `erik_provider_credential`（密文、只写不读）。
 - **路由解析**：服务端在任务创建时解析候选链；参数合并 `model.defaults ← route.params ← 请求参数`（JSON Schema 白名单）+ 能力校验；候选链/合并参数/取定单价写入任务快照；客户端不能指定 provider/model。
 - **ProviderAdapter 协议**：`generate_text / generate_image / generate_tts / submit_video / poll / fetch / cancel / moderate` + `capabilities`；同步类（图/文/TTS）直接返回，异步类（视频）两段式。
 - **已接入大模型适配器（v1.2.0）**：`openai_compatible`（OpenAI / DeepSeek / 通义千问 Qwen / 智谱 GLM / Moonshot Kimi / 字节豆包 / MiniMax / 百度文心等 OpenAI 兼容接口）、`anthropic`（Claude Messages API，`x-api-key` + `anthropic-version`）、`gemini`（Google Gemini `generateContent`，`x-goog-api-key`）；三者均支持 `generate_text` 与轻量 `ping()` 连通性探测。
@@ -100,12 +101,12 @@ backend/
 - **媒体网关**：对外统一 `/media/{key}?t=...`（nginx `secure_link` HMAC，绑定 key + 过期 + 方法，TTL ≤ 600s，支持 Range）；S3 上游仅内网；桶名通过 `S3_BUCKET` 注入 nginx 配置。
 - **上传管线**：presign（类型/大小/存储配额）→ complete → `upload.scan`（magic bytes、ClamAV、像素上限/拒 SVG/HTML、图片重编码去 EXIF、内容审核）→ `ready` 才可被引用。
 - **派生媒体**：`media.derive` 异步产出 `thumb` / `poster` / `preview`（H.264/AAC 可播预览）；单独产物写隐式 AI 元数据（XMP/EXIF/mp4 metadata）；不阻塞状态机。
-- **渲染导出**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
-- **合规**：输入/输出双向内容审核写 `moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列；AI 标识不可关闭。
+- **渲染导出**：`render.episode` 分阶段（normalize → concat → mix_audio(loudnorm) → subtitles → label 显式水印+隐式元数据 → upload），`erik_render_job` 快照 `shot_versions` + `render_meta`；成片输出审核门禁；FFmpeg 沙箱（无网络、`-protocol_whitelist file,pipe`、资源上限、固定版本）。
+- **合规**：输入/输出双向内容审核写 `erik_moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列；AI 标识不可关闭。
 
 ## 7. 安全架构
 
-- **认证**：Argon2id；JWT access 15min + refresh 轮换/重用检测（`user_session`）；`auth_version` 在改密/禁用/成员变更时自增即时失效；reset/verify/invite token 只存哈希、单次、短 TTL；改邮箱双验证；登录渐进延迟 + 限流；管理员 2FA（规划）。
+- **认证**：Argon2id；JWT access 15min + refresh 轮换/重用检测（`erik_user_session`）；`auth_version` 在改密/禁用/成员变更时自增即时失效；reset/verify/invite token 只存哈希、单次、短 TTL；改邮箱双验证；登录渐进延迟 + 限流；管理员 2FA（规划）。
 - **授权**：`tenant_id` 只来自认证上下文；对象级授权；RBAC 权限矩阵；跨租户 404；平台管理员与租户管理员分离 + break-glass 审计。
 - **网络与上传**：nginx 唯一入口，app/worker/PG/Redis/RabbitMQ/MinIO 不暴露公网；`forwarded-allow-ips` 只信可信代理 XFF；presign POST policy / PUT、病毒扫描、去 EXIF、SSRF 防护。
 - **运行期**：Celery JSON-only；FFmpeg 沙箱；SSE 用一次性 ticket（access token 不放 URL）；SSE/通知/审计 payload 只放实体 id 与状态；日志脱敏。
@@ -155,7 +156,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 
 - **方案 A（已交付）**：使用 Cinetic Studio 技能（MIT，Leonxlnx/cinetic）由 agent 编写代码渲染 21.5s 发布片（1920×1080、30fps、原创合成配乐、无第三方素材），源码/分镜/重建说明在 [media/cinetic/](media/cinetic/README.md)；仅用 Python/Skia + FFmpeg 路径，未使用 Remotion kit（Remotion 为单独许可）。
 - **产品化路线**（记录于 [ADR-0006](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/adr/0006-cinetic-motion-design.md)）：
-  - Phase 2 · 模板化 motion 渲染器：独立 `worker-motion` 沙箱镜像（skia/opencv/uharfbuzz/ffmpeg/CJK 字体），模板化片头/片尾/章节卡/对白金句，接入 `generation_task`/审核/AI 标识/版本/计费；纯 Python/Skia 路径规避 Remotion 许可。
+  - Phase 2 · 模板化 motion 渲染器：独立 `worker-motion` 沙箱镜像（skia/opencv/uharfbuzz/ffmpeg/CJK 字体），模板化片头/片尾/章节卡/对白金句，接入 `erik_generation_task`/审核/AI 标识/版本/计费；纯 Python/Skia 路径规避 Remotion 许可。
   - Phase 3 · Agent Studio：沙箱内 coding agent 加载 Cinetic Studio 按 brief 生成宣传片/片头包装，产出 MP4 + 可编辑源码；严格无网络/资源限额/输出校验；音乐与 Remotion 许可需法务确认后才商业化。
 
 ## 12. 扩容阈值与演进
@@ -164,7 +165,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 |---|---|---|
 | 并发异步 provider 作业 | > 200 或 poll 延迟 > 30s | 独立 poller 容器；优先 provider webhook |
 | 单集镜头数 / 渲染时长 | > 80 镜头 或单次 > 10 min | `render.normalize_shot` 按镜头并行 fan-out |
-| `generation_attempt`/`generation_task` | 单表 > 5000 万行 | 按月分区 + 归档 |
+| `erik_generation_attempt`/`erik_generation_task` | 单表 > 5000 万行 | 按月分区 + 归档 |
 | 报表 p95 | > 300ms | 只读副本 |
 | SSE 单实例连接 | > 2k | 独立 SSE 网关 / Redis Streams |
 | 外部可靠投递需求 | — | 引入 outbox 表 |

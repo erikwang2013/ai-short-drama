@@ -51,7 +51,7 @@ def sent_tasks(
     yield calls
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P6_PREFIX}%"}
+            text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P6_PREFIX}%"}
         )
 
 
@@ -67,7 +67,7 @@ def _set_shot_limit(client: TestClient, hdrs: dict[str, str], limit: int) -> Non
 def _task_count(app_db: ModuleType, episode_id: str) -> int:
     with app_db.engine.connect() as conn:
         value = conn.execute(
-            text("SELECT count(*) FROM generation_task WHERE episode_id = :e"),
+            text("SELECT count(*) FROM erik_generation_task WHERE episode_id = :e"),
             {"e": episode_id},
         ).scalar_one()
     return int(value)
@@ -181,7 +181,7 @@ def test_reorder_two_phase_permutation_and_db_index(
     with pytest.raises(IntegrityError):
         with app_db.engine.begin() as conn:
             conn.execute(
-                text("UPDATE shot SET order_no = 1 WHERE id = :id"),
+                text("UPDATE erik_shot SET order_no = 1 WHERE id = :id"),
                 {"id": body2[1]["id"]},
             )
 

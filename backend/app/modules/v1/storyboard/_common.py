@@ -46,7 +46,7 @@ def alive_episode_project_id(
     """Project id of an alive episode under an alive project, else 404."""
     project_id: uuid.UUID | None = session.scalar(
         text(
-            "SELECT e.project_id FROM episode e JOIN project p ON p.id = e.project_id "
+            "SELECT e.project_id FROM erik_episode e JOIN erik_project p ON p.id = e.project_id "
             "WHERE e.id = :id AND e.tenant_id = :tenant_id AND e.deleted_at IS NULL "
             "AND p.tenant_id = :tenant_id AND p.deleted_at IS NULL"
         ),
@@ -72,7 +72,7 @@ def alive_scene(session: Session, tenant_id: uuid.UUID, scene_id: uuid.UUID) -> 
 def scene_alive(session: Session, tenant_id: uuid.UUID, scene_id: uuid.UUID) -> bool:
     found = session.scalar(
         text(
-            "SELECT 1 FROM scene WHERE id = :id AND tenant_id = :tenant_id "
+            "SELECT 1 FROM erik_scene WHERE id = :id AND tenant_id = :tenant_id "
             "AND deleted_at IS NULL"
         ),
         {"id": scene_id, "tenant_id": tenant_id},
@@ -106,9 +106,9 @@ def project_id_for_resource(
     state = "IS NOT NULL" if deleted else "IS NULL"
     if kind == "scene":
         sql = (
-            "SELECT e.project_id FROM scene s "
-            "JOIN episode e ON e.id = s.episode_id "
-            "JOIN project p ON p.id = e.project_id "
+            "SELECT e.project_id FROM erik_scene s "
+            "JOIN erik_episode e ON e.id = s.episode_id "
+            "JOIN erik_project p ON p.id = e.project_id "
             "WHERE s.id = :id AND s.tenant_id = :tenant_id "
             "AND e.tenant_id = :tenant_id AND p.tenant_id = :tenant_id "
             "AND e.deleted_at IS NULL AND p.deleted_at IS NULL "
@@ -116,10 +116,10 @@ def project_id_for_resource(
         )
     else:
         sql = (
-            "SELECT sh.project_id FROM shot sh "
-            "JOIN scene s ON s.id = sh.scene_id "
-            "JOIN episode e ON e.id = sh.episode_id "
-            "JOIN project p ON p.id = e.project_id "
+            "SELECT sh.project_id FROM erik_shot sh "
+            "JOIN erik_scene s ON s.id = sh.scene_id "
+            "JOIN erik_episode e ON e.id = sh.episode_id "
+            "JOIN erik_project p ON p.id = e.project_id "
             "WHERE sh.id = :id AND sh.tenant_id = :tenant_id "
             "AND s.tenant_id = :tenant_id AND e.tenant_id = :tenant_id "
             "AND p.tenant_id = :tenant_id "
@@ -137,7 +137,7 @@ def project_roles(
 ) -> set[str]:
     rows = session.scalars(
         text(
-            "SELECT role FROM project_member WHERE project_id = :pid AND user_id = :uid"
+            "SELECT role FROM erik_project_member WHERE project_id = :pid AND user_id = :uid"
         ),
         {"pid": project_id, "uid": user_id},
     ).all()
@@ -151,7 +151,7 @@ def assert_scene_asset(
         return
     found = session.scalar(
         text(
-            "SELECT 1 FROM asset WHERE id = :id AND tenant_id = :tenant_id "
+            "SELECT 1 FROM erik_asset WHERE id = :id AND tenant_id = :tenant_id "
             "AND deleted_at IS NULL"
         ),
         {"id": asset_id, "tenant_id": tenant_id},
@@ -167,7 +167,7 @@ def _assert_assets(
     if not unique:
         return
     stmt = text(
-        "SELECT count(*) FROM asset WHERE tenant_id = :tenant_id "
+        "SELECT count(*) FROM erik_asset WHERE tenant_id = :tenant_id "
         "AND deleted_at IS NULL AND id IN :ids"
     ).bindparams(bindparam("ids", expanding=True))
     count = session.scalar(stmt, {"tenant_id": tenant_id, "ids": list(unique)})
@@ -182,7 +182,7 @@ def _assert_asset_versions(
     if not unique:
         return
     stmt = text(
-        "SELECT count(*) FROM asset_version av JOIN asset a ON a.id = av.asset_id "
+        "SELECT count(*) FROM erik_asset_version av JOIN erik_asset a ON a.id = av.asset_id "
         "WHERE av.tenant_id = :tenant_id AND a.deleted_at IS NULL AND av.id IN :ids"
     ).bindparams(bindparam("ids", expanding=True))
     count = session.scalar(stmt, {"tenant_id": tenant_id, "ids": list(unique)})
@@ -258,7 +258,7 @@ def lock_episode(session: Session, episode_id: uuid.UUID) -> None:
     # this episode (which would otherwise block a direct shot write for the whole
     # duration of an LLM/video task transaction).
     row = session.execute(
-        text("SELECT id FROM episode WHERE id = :eid FOR NO KEY UPDATE"),
+        text("SELECT id FROM erik_episode WHERE id = :eid FOR NO KEY UPDATE"),
         {"eid": episode_id},
     ).first()
     if row is None:

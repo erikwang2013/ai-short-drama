@@ -71,7 +71,7 @@ def owner_team(
 def add_tenant_member(app_db: ModuleType, tenant_id: str, user_id: str, role: str) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("INSERT INTO tenant_member (tenant_id, user_id, role) VALUES (:t, :u, :r)"),
+            text("INSERT INTO erik_tenant_member (tenant_id, user_id, role) VALUES (:t, :u, :r)"),
             {"t": tenant_id, "u": user_id, "r": role},
         )
 
@@ -96,7 +96,7 @@ def project(client: TestClient, hdrs: dict[str, str], name: str, **extra: Any) -
 def audits(app_db: ModuleType, tenant_id: str, action: str) -> list[Any]:
     return rows(
         app_db,
-        "SELECT action, actor_id, target_type, target_id, meta FROM audit_log "
+        "SELECT action, actor_id, target_type, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action = :a ORDER BY id",
         t=tenant_id,
         a=action,

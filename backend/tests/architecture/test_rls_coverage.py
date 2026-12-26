@@ -7,79 +7,79 @@ from sqlalchemy import text
 
 EXPECTED_TABLES = frozenset(
     {
-        "plan",
-        "tenant",
-        "app_user",
-        "user_session",
-        "auth_token",
-        "tenant_member",
-        "tenant_invite",
-        "subscription",
-        "billing_account",
-        "quota_usage",
-        "project",
-        "project_member",
-        "asset",
-        "asset_version",
-        "asset_consent",
-        "episode",
-        "scene",
-        "shot",
-        "shot_version",
-        "shot_comment",
-        "shot_dialogue",
-        "upload",
-        "generation_task",
-        "generation_attempt",
-        "moderation_record",
-        "review",
-        "render_job",
-        "notification",
-        "credit_ledger",
-        "credit_hold",
-        "audit_log",
-        "provider",
-        "provider_model",
-        "provider_credential",
-        "model_route",
-        "model_price",
+        "erik_plan",
+        "erik_tenant",
+        "erik_app_user",
+        "erik_user_session",
+        "erik_auth_token",
+        "erik_tenant_member",
+        "erik_tenant_invite",
+        "erik_subscription",
+        "erik_billing_account",
+        "erik_quota_usage",
+        "erik_project",
+        "erik_project_member",
+        "erik_asset",
+        "erik_asset_version",
+        "erik_asset_consent",
+        "erik_episode",
+        "erik_scene",
+        "erik_shot",
+        "erik_shot_version",
+        "erik_shot_comment",
+        "erik_shot_dialogue",
+        "erik_upload",
+        "erik_generation_task",
+        "erik_generation_attempt",
+        "erik_moderation_record",
+        "erik_review",
+        "erik_render_job",
+        "erik_notification",
+        "erik_credit_ledger",
+        "erik_credit_hold",
+        "erik_audit_log",
+        "erik_provider",
+        "erik_provider_model",
+        "erik_provider_credential",
+        "erik_model_route",
+        "erik_model_price",
     }
 )
 
 EXPECTED_RLS_TABLES = frozenset(
     {
-        "tenant_member",
-        "tenant_invite",
-        "subscription",
-        "billing_account",
-        "quota_usage",
-        "project",
-        "asset",
-        "asset_version",
-        "asset_consent",
-        "episode",
-        "scene",
-        "shot",
-        "shot_version",
-        "shot_comment",
-        "shot_dialogue",
-        "upload",
-        "generation_task",
-        "generation_attempt",
-        "moderation_record",
-        "review",
-        "render_job",
-        "notification",
-        "credit_ledger",
-        "credit_hold",
-        "audit_log",
-        "project_member",
-        "model_route",
-        "provider_credential",
+        "erik_tenant_member",
+        "erik_tenant_invite",
+        "erik_subscription",
+        "erik_billing_account",
+        "erik_quota_usage",
+        "erik_project",
+        "erik_asset",
+        "erik_asset_version",
+        "erik_asset_consent",
+        "erik_episode",
+        "erik_scene",
+        "erik_shot",
+        "erik_shot_version",
+        "erik_shot_comment",
+        "erik_shot_dialogue",
+        "erik_upload",
+        "erik_generation_task",
+        "erik_generation_attempt",
+        "erik_moderation_record",
+        "erik_review",
+        "erik_render_job",
+        "erik_notification",
+        "erik_credit_ledger",
+        "erik_credit_hold",
+        "erik_audit_log",
+        "erik_project_member",
+        "erik_model_route",
+        "erik_provider_credential",
     }
 )
 
-EXPECTED_AUDIT_PARTITIONS = frozenset({"audit_log_2026_12", "audit_log_default"})
+EXPECTED_AUDIT_PARTITIONS = frozenset({"erik_audit_log_2026_12", "erik_audit_log_default"})
 
 
 def _table_info(db_module: ModuleType) -> list[tuple[str, bool, bool, bool, int, str | None]]:
@@ -114,7 +114,7 @@ def test_every_tenant_table_has_rls(app_db: ModuleType) -> None:
     base_tables = [row for row in rows if not row[3]]
 
     # tenant_id-bearing base tables must all be protected by enabled+forced RLS.
-    assert {row[0] for row in base_tables} == EXPECTED_RLS_TABLES - {"project_member"}
+    assert {row[0] for row in base_tables} == EXPECTED_RLS_TABLES - {"erik_project_member"}
     for name, rls, force_rls, _partition, policy_count, _parent in base_tables:
         assert rls, f"{name} has tenant_id but RLS is disabled"
         assert force_rls, f"{name} is missing FORCE ROW LEVEL SECURITY"
@@ -124,14 +124,14 @@ def test_every_tenant_table_has_rls(app_db: ModuleType) -> None:
     # parent carries the RLS policy and app_rls is deliberately not granted on them.
     assert {row[0] for row in partitions} == EXPECTED_AUDIT_PARTITIONS
     for name, _rls, _force, _partition, _policies, parent in partitions:
-        assert parent == "audit_log", f"{name} is not a partition of audit_log"
+        assert parent == "erik_audit_log", f"{name} is not a partition of erik_audit_log"
     for name in EXPECTED_AUDIT_PARTITIONS:
         with app_db.engine.connect() as conn:
             has_direct = conn.execute(
                 text("SELECT has_table_privilege('app_rls', :name, 'SELECT')"),
                 {"name": name},
             ).scalar_one()
-        assert has_direct is False, f"app_rls must access {name} only via audit_log"
+        assert has_direct is False, f"app_rls must access {name} only via erik_audit_log"
 
     with app_db.engine.connect() as conn:
         rls_tables = {
@@ -189,5 +189,5 @@ def test_model_metadata_matches_ddl_tables(app_db: ModuleType) -> None:
     assert db_tables == EXPECTED_TABLES
     assert metadata_tables == EXPECTED_TABLES
     assert partitions == EXPECTED_AUDIT_PARTITIONS
-    assert "audit_log" in metadata_tables
+    assert "erik_audit_log" in metadata_tables
     assert not partitions & metadata_tables

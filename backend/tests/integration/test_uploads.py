@@ -71,7 +71,7 @@ def test_presign_returns_post_policy_and_creates_pending_row(
     found = rows(
         app_db,
         "SELECT id, tenant_id, storage_key, filename, content_type, size_bytes, "
-        "purpose, status, created_by FROM upload WHERE id = :id",
+        "purpose, status, created_by FROM erik_upload WHERE id = :id",
         id=body["upload_id"],
     )
     assert len(found) == 1
@@ -89,7 +89,7 @@ def test_presign_returns_post_policy_and_creates_pending_row(
 
     audits = rows(
         app_db,
-        "SELECT action, actor_id, target_type, target_id, meta FROM audit_log "
+        "SELECT action, actor_id, target_type, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'upload.%' ORDER BY id",
         t=team_id,
     )
@@ -120,11 +120,12 @@ def test_presign_rejects_unsafe_content_types(
     )
     assert resp.status_code == 422, resp.text
     assert resp.json()["code"] == "VALIDATION_ERROR"
-    assert scalar(app_db, "SELECT count(*) FROM upload WHERE tenant_id = :t", t=team_id) == 0
+    assert scalar(app_db, "SELECT count(*) FROM erik_upload WHERE tenant_id = :t", t=team_id) == 0
     assert (
         scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'upload.presign'",
+            "SELECT count(*) FROM erik_audit_log "
+            "WHERE tenant_id = :t AND action = 'upload.presign'",
             t=team_id,
         )
         == 0
@@ -155,7 +156,7 @@ def test_presign_rejects_purpose_content_type_combos(
     resp = presign(client, hdrs, purpose=purpose, content_type=content_type)
     assert resp.status_code == 422, resp.text
     assert resp.json()["code"] == "VALIDATION_ERROR"
-    assert scalar(app_db, "SELECT count(*) FROM upload WHERE tenant_id = :t", t=team_id) == 0
+    assert scalar(app_db, "SELECT count(*) FROM erik_upload WHERE tenant_id = :t", t=team_id) == 0
 
 
 def test_presign_valid_combo_and_schema_validation(
@@ -207,7 +208,7 @@ def test_presign_enforces_max_upload_mb(
     assert too_big.status_code == 422, too_big.text
     assert too_big.json()["code"] == "UPLOAD_TOO_LARGE"
     assert presign(client, hdrs, size=200 * mib).status_code == 201
-    assert scalar(app_db, "SELECT count(*) FROM upload WHERE tenant_id = :t", t=team_id) == 1
+    assert scalar(app_db, "SELECT count(*) FROM erik_upload WHERE tenant_id = :t", t=team_id) == 1
 
     small = client.patch(
         "/api/v1/tenants/current",
@@ -247,11 +248,12 @@ def test_presign_enforces_storage_quota(
     denied = presign(client, hdrs, size=1)
     assert denied.status_code == 409, denied.text
     assert denied.json()["code"] == "QUOTA_EXCEEDED"
-    assert scalar(app_db, "SELECT count(*) FROM upload WHERE tenant_id = :t", t=team_id) == 0
+    assert scalar(app_db, "SELECT count(*) FROM erik_upload WHERE tenant_id = :t", t=team_id) == 0
     assert (
         scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'upload.presign'",
+            "SELECT count(*) FROM erik_audit_log "
+            "WHERE tenant_id = :t AND action = 'upload.presign'",
             t=team_id,
         )
         == 0
@@ -275,7 +277,7 @@ def test_presign_enforces_storage_quota(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
+                "INSERT INTO erik_quota_usage (tenant_id, metric, period_start, used) "
                 "VALUES (:t, 'storage_bytes', :p, :u)"
             ),
             {"t": team_id, "p": date(1970, 1, 1), "u": limit_bytes - 100},
@@ -300,20 +302,23 @@ def test_complete_verifies_object_updates_quota_and_enqueues_once(
     missing = client.post(f"/api/v1/uploads/{upload_id}/complete", headers=hdrs)
     assert missing.status_code == 422, missing.text
     assert missing.json()["code"] == "UPLOAD_NOT_FOUND"
-    row = rows(app_db, "SELECT status, size_bytes FROM upload WHERE id = :id", id=upload_id)[0]
+    row = rows(app_db, "SELECT status, size_bytes FROM erik_upload WHERE id = :id", id=upload_id)[0]
     assert (row.status, int(row.size_bytes)) == ("pending", 2048)
     assert sent_tasks == []
-    assert scalar(app_db, "SELECT count(*) FROM quota_usage WHERE tenant_id = :t", t=team_id) == 0
+    assert (
+        scalar(app_db, "SELECT count(*) FROM erik_quota_usage WHERE tenant_id = :t", t=team_id)
+        == 0
+    )
 
     put_object(key, b"x" * 1000, "image/png")
     done = client.post(f"/api/v1/uploads/{upload_id}/complete", headers=hdrs)
     assert done.status_code == 200, done.text
     assert done.json() == {"status": "scanning"}
 
-    row = rows(app_db, "SELECT status, size_bytes FROM upload WHERE id = :id", id=upload_id)[0]
+    row = rows(app_db, "SELECT status, size_bytes FROM erik_upload WHERE id = :id", id=upload_id)[0]
     assert row.status == "scanning" and int(row.size_bytes) == 1000
     used_sql = (
-        "SELECT used FROM quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
+        "SELECT used FROM erik_quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
         "AND period_start = :p"
     )
     used = scalar(app_db, used_sql, t=team_id, p=date(1970, 1, 1))
@@ -321,7 +326,7 @@ def test_complete_verifies_object_updates_quota_and_enqueues_once(
     assert sent_tasks == [{"name": "upload.scan", "args": [upload_id], "queue": "moderation"}]
     audits = rows(
         app_db,
-        "SELECT actor_id, target_id, meta FROM audit_log "
+        "SELECT actor_id, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action = 'upload.complete' ORDER BY id",
         t=team_id,
     )
@@ -340,7 +345,8 @@ def test_complete_verifies_object_updates_quota_and_enqueues_once(
     assert (
         scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'upload.complete'",
+            "SELECT count(*) FROM erik_audit_log "
+            "WHERE tenant_id = :t AND action = 'upload.complete'",
             t=team_id,
         )
         == 1
@@ -371,10 +377,13 @@ def test_complete_rejects_object_larger_than_declared(
     too_large = client.post(f"/api/v1/uploads/{upload_id}/complete", headers=hdrs)
     assert too_large.status_code == 422, too_large.text
     assert too_large.json()["code"] == "UPLOAD_TOO_LARGE"
-    row = rows(app_db, "SELECT status, size_bytes FROM upload WHERE id = :id", id=upload_id)[0]
+    row = rows(app_db, "SELECT status, size_bytes FROM erik_upload WHERE id = :id", id=upload_id)[0]
     assert row.status == "pending" and int(row.size_bytes) == 10
     assert sent_tasks == []
-    assert scalar(app_db, "SELECT count(*) FROM quota_usage WHERE tenant_id = :t", t=team_id) == 0
+    assert (
+        scalar(app_db, "SELECT count(*) FROM erik_quota_usage WHERE tenant_id = :t", t=team_id)
+        == 0
+    )
 
 
 def test_upload_access_control_and_cross_tenant_isolation(
@@ -435,7 +444,7 @@ def test_upload_access_control_and_cross_tenant_isolation(
 
     row = rows(
         app_db,
-        "SELECT tenant_id, storage_key, status FROM upload WHERE id = :id",
+        "SELECT tenant_id, storage_key, status FROM erik_upload WHERE id = :id",
         id=upload_id,
     )[0]
     assert str(row.tenant_id) == team_a

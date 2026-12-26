@@ -148,20 +148,20 @@ def seed_asset(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO asset (id, tenant_id, asset_type, name) "
+                "INSERT INTO erik_asset (id, tenant_id, asset_type, name) "
                 "VALUES (:id, :t, :type, :name)"
             ),
             {"id": asset_id, "t": tenant_id, "type": asset_type, "name": name},
         )
         conn.execute(
             text(
-                "INSERT INTO asset_version (id, tenant_id, asset_id, version_no) "
+                "INSERT INTO erik_asset_version (id, tenant_id, asset_id, version_no) "
                 "VALUES (:vid, :t, :aid, 1)"
             ),
             {"vid": version_id, "t": tenant_id, "aid": asset_id},
         )
         conn.execute(
-            text("UPDATE asset SET current_version_id = :vid WHERE id = :id"),
+            text("UPDATE erik_asset SET current_version_id = :vid WHERE id = :id"),
             {"vid": version_id, "id": asset_id},
         )
     return str(asset_id), str(version_id)

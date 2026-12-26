@@ -315,7 +315,7 @@ def set_tenant_routes(
     with with_tenant(tenant_id) as session:
         # Serialize chain replacement per tenant; validation and replace share this tx.
         session.execute(
-            text("SELECT id FROM tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
+            text("SELECT id FROM erik_tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
         )
         _require_custom_route_feature(session, tenant_id)
         priorities = [item.priority for item in payload.routes]

@@ -158,7 +158,7 @@ def test_patch_structured_resets_approved_to_storyboard_ready(
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "UPDATE shot SET status = :s, last_error = :e, failed_stage = :f "
+                    "UPDATE erik_shot SET status = :s, last_error = :e, failed_stage = :f "
                     "WHERE id = :id"
                 ),
                 {"s": status, "e": error, "f": stage, "id": shot["id"]},

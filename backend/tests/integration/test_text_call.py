@@ -165,7 +165,7 @@ def test_text_call_transient_fallback_charges_once(
         assert ledgers[0].amount == Decimal("-20.00")
         assert ledgers[0].balance_after == Decimal("80.00")
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("80.00")
@@ -239,7 +239,7 @@ def test_text_call_insufficient_credits_blocks_before_provider(
         assert list(session.scalars(select(GenerationAttempt))) == []
         assert list(session.scalars(select(CreditLedger))) == []
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("10.00")
@@ -299,7 +299,7 @@ def test_call_text_idempotent_replay_no_second_charge(
         assert len(ledgers) == 1
         assert ledgers[0].amount == Decimal("-10.00")
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("90.00")
@@ -335,7 +335,7 @@ def test_text_call_unit_aware_credit_precheck(
         assert list(session.scalars(select(GenerationAttempt))) == []
         assert list(session.scalars(select(CreditLedger))) == []
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("10.00")
@@ -392,7 +392,7 @@ def test_text_call_constructor_failure_is_invalid_and_hides_config_details(
         assert "super-secret" not in (attempts[0].error or "")
         assert list(session.scalars(select(CreditLedger))) == []
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("100.00")
@@ -487,7 +487,7 @@ def test_text_call_snapshot_preserves_unit_and_bills_actual_cost(
         assert result.task.cost_credits == Decimal("20.00")
     with with_tenant(tid) as session:
         balance = session.scalar(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
             {"tid": tid},
         )
         assert balance == Decimal("80.00")

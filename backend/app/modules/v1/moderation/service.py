@@ -111,7 +111,7 @@ def provider_decision(
         return None
     # generation.models is off-limits across modules; read provider connection fields via SQL.
     provider_row = session.execute(
-        sa_text("SELECT base_url, credential_ref FROM provider WHERE id = :id"),
+        sa_text("SELECT base_url, credential_ref FROM erik_provider WHERE id = :id"),
         {"id": candidate.provider_id},
     ).mappings().first()
     if provider_row is None:

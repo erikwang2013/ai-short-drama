@@ -41,7 +41,7 @@ def _assert_character(
 ) -> None:
     found = session.scalar(
         text(
-            "SELECT 1 FROM asset WHERE id = :id AND tenant_id = :tenant_id "
+            "SELECT 1 FROM erik_asset WHERE id = :id AND tenant_id = :tenant_id "
             "AND deleted_at IS NULL AND asset_type = 'character'"
         ),
         {"id": asset_id, "tenant_id": tenant_id},

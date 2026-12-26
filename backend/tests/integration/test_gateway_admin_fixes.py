@@ -329,7 +329,7 @@ def test_tenant_route_put_locks_tenant_row_and_concurrent_puts_stay_atomic(
     )
     with app_db.engine.connect() as conn:
         tx = conn.begin()
-        conn.execute(text("SELECT id FROM tenant WHERE id = :tid FOR UPDATE"), {"tid": team})
+        conn.execute(text("SELECT id FROM erik_tenant WHERE id = :tid FOR UPDATE"), {"tid": team})
         lock_thread.start()
         lock_thread.join(timeout=0.5)
         assert lock_thread.is_alive()
@@ -388,7 +388,7 @@ def _chain_rows(app_db: ModuleType, tenant_id: str, purpose: str) -> list[tuple[
     with app_db.engine.connect() as conn:
         rows = conn.execute(
             text(
-                "SELECT provider_model_id, priority FROM model_route "
+                "SELECT provider_model_id, priority FROM erik_model_route "
                 "WHERE tenant_id = :t AND kind = 'llm' AND purpose = :p "
                 "ORDER BY priority"
             ),

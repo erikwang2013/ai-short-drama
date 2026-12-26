@@ -91,7 +91,7 @@ def _object_exists(key: str) -> bool:
 def _used(app_db: ModuleType, tenant_id: str) -> Decimal:
     rows = _rows(
         app_db,
-        "SELECT used FROM quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
+        "SELECT used FROM erik_quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
         "AND period_start = :p",
         t=tenant_id,
         p=STORAGE_PERIOD,
@@ -103,7 +103,7 @@ def _seed_used(app_db: ModuleType, tenant_id: str, used: Decimal | int) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
+                "INSERT INTO erik_quota_usage (tenant_id, metric, period_start, used) "
                 "VALUES (:t, 'storage_bytes', :p, :u) "
                 "ON CONFLICT (tenant_id, metric, period_start) "
                 "DO UPDATE SET used = EXCLUDED.used"
@@ -180,7 +180,7 @@ def _rows(app_db: ModuleType, sql: str, **params: Any) -> list[dict[str, Any]]:
 
 
 def _row(app_db: ModuleType, upload_id: str) -> dict[str, Any]:
-    found = _rows(app_db, "SELECT * FROM upload WHERE id = :id", id=upload_id)
+    found = _rows(app_db, "SELECT * FROM erik_upload WHERE id = :id", id=upload_id)
     assert len(found) == 1
     return found[0]
 
@@ -188,7 +188,7 @@ def _row(app_db: ModuleType, upload_id: str) -> dict[str, Any]:
 def _quota(app_db: ModuleType, tenant_id: str) -> int:
     rows = _rows(
         app_db,
-        "SELECT used FROM quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
+        "SELECT used FROM erik_quota_usage WHERE tenant_id = :t AND metric = 'storage_bytes' "
         "AND period_start = :p",
         t=tenant_id,
         p=STORAGE_PERIOD,
@@ -199,7 +199,7 @@ def _quota(app_db: ModuleType, tenant_id: str) -> int:
 def _scan_audits(app_db: ModuleType, tenant_id: str) -> list[dict[str, Any]]:
     return _rows(
         app_db,
-        "SELECT actor_id, target_id, meta FROM audit_log "
+        "SELECT actor_id, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action = 'upload.scan' ORDER BY id",
         t=tenant_id,
     )
@@ -208,7 +208,7 @@ def _scan_audits(app_db: ModuleType, tenant_id: str) -> list[dict[str, Any]]:
 def _moderation_records(app_db: ModuleType, tenant_id: str) -> list[dict[str, Any]]:
     return _rows(
         app_db,
-        "SELECT * FROM moderation_record WHERE tenant_id = :t ORDER BY created_at, id",
+        "SELECT * FROM erik_moderation_record WHERE tenant_id = :t ORDER BY created_at, id",
         t=tenant_id,
     )
 
@@ -216,7 +216,7 @@ def _moderation_records(app_db: ModuleType, tenant_id: str) -> list[dict[str, An
 def _purge(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{PROVIDER_PREFIX}%"}
+            text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{PROVIDER_PREFIX}%"}
         )
     redis = Redis.from_url(REDIS_DB15, decode_responses=True)
     try:
@@ -264,7 +264,7 @@ def _create_upload(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO upload (id, tenant_id, storage_key, filename, content_type, "
+                "INSERT INTO erik_upload (id, tenant_id, storage_key, filename, content_type, "
                 "size_bytes, purpose, status, created_by) VALUES "
                 "(:id, :t, :k, :f, :ct, :sz, :p, :s, :u)"
             ),
@@ -282,10 +282,10 @@ def _create_upload(
         )
         conn.execute(
             text(
-                "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
+                "INSERT INTO erik_quota_usage (tenant_id, metric, period_start, used) "
                 "VALUES (:t, 'storage_bytes', :p, :u) "
                 "ON CONFLICT (tenant_id, metric, period_start) "
-                "DO UPDATE SET used = quota_usage.used + :u"
+                "DO UPDATE SET used = erik_quota_usage.used + :u"
             ),
             {"t": team_id, "p": STORAGE_PERIOD, "u": len(data)},
         )

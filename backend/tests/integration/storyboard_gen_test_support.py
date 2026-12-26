@@ -100,7 +100,7 @@ def seed_episode(
     route = seed_storyboard_route(app_db, team_id) if seed else {}
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE billing_account SET credit_balance = :b WHERE tenant_id = :t"),
+            text("UPDATE erik_billing_account SET credit_balance = :b WHERE tenant_id = :t"),
             {"b": Decimal(balance), "t": team_id},
         )
     specs = scenes if scenes is not None else [default_scene()]
@@ -162,7 +162,7 @@ def run_worker(task_id: str) -> None:
 def balance(app_db: ModuleType, tenant_id: str) -> Decimal:
     with app_db.engine.connect() as conn:
         value = conn.execute(
-            text("SELECT credit_balance FROM billing_account WHERE tenant_id = :t"),
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :t"),
             {"t": tenant_id},
         ).scalar()
     assert value is not None

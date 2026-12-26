@@ -181,7 +181,7 @@ def scan_upload(
 def _task_tenant(upload_id: uuid.UUID) -> uuid.UUID | None:
     with SessionLocal() as session:
         tenant_id: uuid.UUID | None = session.scalar(
-            sa_text("SELECT tenant_id FROM upload WHERE id = :id"), {"id": upload_id}
+            sa_text("SELECT tenant_id FROM erik_upload WHERE id = :id"), {"id": upload_id}
         )
     return tenant_id
 

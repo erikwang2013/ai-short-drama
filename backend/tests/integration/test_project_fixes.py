@@ -21,7 +21,7 @@ from storyboard_test_support import create_shot, make_episode, make_scene
 
 def _deleted_at(app_db: ModuleType, table: str, row_id: str) -> Any:
     return scalar(
-        app_db, f"SELECT deleted_at FROM {table} WHERE id = :id", id=row_id
+        app_db, f"SELECT deleted_at FROM erik_{table} WHERE id = :id", id=row_id
     )
 
 
@@ -48,7 +48,7 @@ def test_trash_pagination_order_filter_and_bounds(
     with app_db.engine.begin() as conn:
         for ep_id, ts in times.items():
             conn.execute(
-                text("UPDATE episode SET deleted_at = :ts WHERE id = :id"),
+                text("UPDATE erik_episode SET deleted_at = :ts WHERE id = :id"),
                 {"ts": ts, "id": ep_id},
             )
     tie = sorted([ep_ids[1], ep_ids[2]], key=lambda x: uuid.UUID(x), reverse=True)

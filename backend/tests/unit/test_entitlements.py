@@ -86,7 +86,7 @@ def tenant_row(app_db: ModuleType, entitlements_env: None) -> Iterator[uuid.UUID
         tenant_id = conn.execute(text("SELECT uuidv7()")).scalar_one()
         conn.execute(
             text(
-                "INSERT INTO tenant (id, name, type, plan_code, settings) "
+                "INSERT INTO erik_tenant (id, name, type, plan_code, settings) "
                 "VALUES (:id, 'Ent Test', 'team', 'team_studio', CAST(:s AS jsonb))"
             ),
             {"id": tenant_id, "s": '{"limits": {"seats": 20}}'},
@@ -96,7 +96,7 @@ def tenant_row(app_db: ModuleType, entitlements_env: None) -> Iterator[uuid.UUID
         yield tenant_id
     finally:
         with app_db.engine.begin() as conn:
-            conn.execute(text("DELETE FROM tenant WHERE id = :id"), {"id": tenant_id})
+            conn.execute(text("DELETE FROM erik_tenant WHERE id = :id"), {"id": tenant_id})
         _clear_redis_for(tenant_id)
 
 
@@ -251,7 +251,7 @@ def test_resolve_entitlements_caches_and_invalidates(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE tenant SET settings = CAST(:s AS jsonb) WHERE id = :id"),
+            text("UPDATE erik_tenant SET settings = CAST(:s AS jsonb) WHERE id = :id"),
             {"id": tenant_row, "s": '{"limits": {"seats": 30}}'},
         )
     with app_db.SessionLocal() as session:
@@ -265,7 +265,7 @@ def test_resolve_entitlements_caches_and_invalidates(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE tenant SET settings = CAST(:s AS jsonb) WHERE id = :id"),
+            text("UPDATE erik_tenant SET settings = CAST(:s AS jsonb) WHERE id = :id"),
             {"id": tenant_row, "s": '{"features": {"bogus": true}}'},
         )
     invalidate_entitlements(tenant_row)

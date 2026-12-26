@@ -73,7 +73,7 @@ def sent_tasks(
 def _cleanup_p5_providers(app_db: ModuleType) -> Iterator[None]:
     yield
     with app_db.engine.begin() as conn:
-        conn.execute(text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
+        conn.execute(text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
 
 
 def test_structure_task_worker_success(
@@ -159,7 +159,7 @@ def test_structure_blocked_input_returns_422_without_task(
     expect(_post_structure(client, fx), 422, "CONTENT_BLOCKED")
     assert sent_tasks == []
     assert _fetch_one(
-        app_db, "SELECT id FROM generation_task WHERE episode_id = :e", e=fx["episode_id"]
+        app_db, "SELECT id FROM erik_generation_task WHERE episode_id = :e", e=fx["episode_id"]
     ) is None
     assert _script(client, fx)["script_status"] == "imported"
     recs = _records(app_db, fx["episode_id"], "input")
@@ -476,5 +476,7 @@ def test_structure_permissions_states_and_no_route(
     expect(_post_structure(client, no_route), 409, "NO_ROUTE")
     assert _script(client, no_route)["script_status"] == "imported"
     assert _fetch_one(
-        app_db, "SELECT id FROM generation_task WHERE episode_id = :e", e=no_route["episode_id"]
+        app_db,
+        "SELECT id FROM erik_generation_task WHERE episode_id = :e",
+        e=no_route["episode_id"],
     ) is None

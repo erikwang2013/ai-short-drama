@@ -47,11 +47,11 @@ def _clear_redis_keys() -> None:
 def _cleanup(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM tenant WHERE name LIKE :prefix"),
+            text("DELETE FROM erik_tenant WHERE name LIKE :prefix"),
             {"prefix": f"{TENANT_NAME_PREFIX}%"},
         )
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :prefix"),
+            text("DELETE FROM erik_provider WHERE code LIKE :prefix"),
             {"prefix": f"{PROVIDER_CODE_PREFIX}%"},
         )
 

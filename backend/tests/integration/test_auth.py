@@ -48,15 +48,15 @@ def auth_client(pg_url: str, app_db: ModuleType) -> Iterator[TestClient]:
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
-                text("DELETE FROM app_user WHERE email LIKE :pattern"),
+                text("DELETE FROM erik_app_user WHERE email LIKE :pattern"),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
         redis_client = Redis.from_url(REDIS_DB15, decode_responses=True)
@@ -127,7 +127,7 @@ def test_register_creates_personal_tenant(
     user_id = body["id"]
     user = _rows(
         app_db,
-        "SELECT email, password_hash, auth_version, status FROM app_user WHERE id = :id",
+        "SELECT email, password_hash, auth_version, status FROM erik_app_user WHERE id = :id",
         id=user_id,
     )[0]
     assert user.email == email
@@ -137,8 +137,8 @@ def test_register_creates_personal_tenant(
 
     tenant = _rows(
         app_db,
-        "SELECT t.id, t.type, t.plan_code, tm.role FROM tenant t "
-        "JOIN tenant_member tm ON tm.tenant_id = t.id WHERE tm.user_id = :uid",
+        "SELECT t.id, t.type, t.plan_code, tm.role FROM erik_tenant t "
+        "JOIN erik_tenant_member tm ON tm.tenant_id = t.id WHERE tm.user_id = :uid",
         uid=user_id,
     )[0]
     assert tenant.type == "personal"
@@ -147,14 +147,14 @@ def test_register_creates_personal_tenant(
 
     billing = _rows(
         app_db,
-        "SELECT credit_balance FROM billing_account WHERE tenant_id = :tid",
+        "SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid",
         tid=tenant.id,
     )[0]
     assert float(billing.credit_balance) == 0.0
 
     audits = _rows(
         app_db,
-        "SELECT action FROM audit_log WHERE tenant_id = :tid AND actor_id = :uid",
+        "SELECT action FROM erik_audit_log WHERE tenant_id = :tid AND actor_id = :uid",
         tid=tenant.id,
         uid=user_id,
     )
@@ -199,7 +199,7 @@ def test_login_and_me(auth_client: TestClient, app_db: ModuleType) -> None:
         row.action
         for row in _rows(
             app_db,
-            "SELECT action FROM audit_log WHERE actor_id = :uid ORDER BY id",
+            "SELECT action FROM erik_audit_log WHERE actor_id = :uid ORDER BY id",
             uid=me.json()["id"],
         )
     ]
@@ -222,10 +222,10 @@ def test_refresh_rotation_reuse_detects(
     assert second["refresh_token"] != first["refresh_token"]
     assert auth_client.get("/api/v1/me", headers=_auth_headers(second)).status_code == 200
 
-    user_id = _scalar(app_db, "SELECT id FROM app_user WHERE email = :email", email=email)
+    user_id = _scalar(app_db, "SELECT id FROM erik_app_user WHERE email = :email", email=email)
     sessions = _rows(
         app_db,
-        "SELECT id, revoked_at, replaced_by FROM user_session WHERE user_id = :uid",
+        "SELECT id, revoked_at, replaced_by FROM erik_user_session WHERE user_id = :uid",
         uid=user_id,
     )
     assert len(sessions) == 2
@@ -241,7 +241,7 @@ def test_refresh_rotation_reuse_detects(
 
     active = _scalar(
         app_db,
-        "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+        "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
         uid=user_id,
     )
     assert active == 0
@@ -255,7 +255,7 @@ def test_refresh_rotation_reuse_detects(
         row.action
         for row in _rows(
             app_db,
-            "SELECT action FROM audit_log WHERE actor_id = :uid ORDER BY id",
+            "SELECT action FROM erik_audit_log WHERE actor_id = :uid ORDER BY id",
             uid=user_id,
         )
     ]
@@ -267,7 +267,7 @@ def test_logout_revokes_session(auth_client: TestClient, app_db: ModuleType) -> 
     email = _email()
     _register(auth_client, email)
     tokens = _login(auth_client, email)
-    user_id = _scalar(app_db, "SELECT id FROM app_user WHERE email = :email", email=email)
+    user_id = _scalar(app_db, "SELECT id FROM erik_app_user WHERE email = :email", email=email)
 
     resp = auth_client.post(
         "/api/v1/auth/logout",
@@ -279,7 +279,7 @@ def test_logout_revokes_session(auth_client: TestClient, app_db: ModuleType) -> 
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -287,7 +287,8 @@ def test_logout_revokes_session(auth_client: TestClient, app_db: ModuleType) -> 
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NOT NULL",
+            "SELECT count(*) FROM erik_user_session "
+            "WHERE user_id = :uid AND revoked_at IS NOT NULL",
             uid=user_id,
         )
         == 1
@@ -363,13 +364,13 @@ def test_update_me_display_name(
     me = auth_client.get("/api/v1/me", headers=headers)
     assert me.json()["display_name"] == "After"
     assert (
-        _scalar(app_db, "SELECT display_name FROM app_user WHERE email = :email", email=email)
+        _scalar(app_db, "SELECT display_name FROM erik_app_user WHERE email = :email", email=email)
         == "After"
     )
 
     audits = _rows(
         app_db,
-        "SELECT action, target_type, target_id, meta FROM audit_log "
+        "SELECT action, target_type, target_id, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.profile_update'",
         uid=user_id,
     )
@@ -390,13 +391,13 @@ def test_update_me_display_name(
             auth_client.patch("/api/v1/me", json={"display_name": "Broken"}, headers=headers)
 
     assert (
-        _scalar(app_db, "SELECT display_name FROM app_user WHERE email = :email", email=email)
+        _scalar(app_db, "SELECT display_name FROM erik_app_user WHERE email = :email", email=email)
         == "After"
     )
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE actor_id = :uid "
+            "SELECT count(*) FROM erik_audit_log WHERE actor_id = :uid "
             "AND action = 'auth.profile_update'",
             uid=user_id,
         )
@@ -408,7 +409,7 @@ def test_update_me_display_name(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE actor_id = :uid "
+            "SELECT count(*) FROM erik_audit_log WHERE actor_id = :uid "
             "AND action = 'auth.profile_update'",
             uid=user_id,
         )
@@ -429,7 +430,7 @@ def test_auth_version_bump_invalidates_access_token(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE app_user SET auth_version = auth_version + 1 WHERE email = :email"
+                "UPDATE erik_app_user SET auth_version = auth_version + 1 WHERE email = :email"
             ),
             {"email": email},
         )

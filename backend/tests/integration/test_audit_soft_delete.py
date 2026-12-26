@@ -45,15 +45,15 @@ def auth_client(pg_url: str, app_db: ModuleType) -> Iterator[TestClient]:
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
-                text("DELETE FROM app_user WHERE email LIKE :pattern"),
+                text("DELETE FROM erik_app_user WHERE email LIKE :pattern"),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
         redis_client = Redis.from_url(REDIS_DB15, decode_responses=True)
@@ -76,7 +76,7 @@ def _create_tenants(app_db: ModuleType, *tenant_ids: uuid.UUID) -> None:
         for tid in tenant_ids:
             conn.execute(
                 text(
-                    "INSERT INTO tenant (id, name, type, plan_code) "
+                    "INSERT INTO erik_tenant (id, name, type, plan_code) "
                     "VALUES (:id, :name, 'personal', 'personal_free')"
                 ),
                 {"id": tid, "name": f"audit-test-{tid.hex}"},
@@ -86,7 +86,7 @@ def _create_tenants(app_db: ModuleType, *tenant_ids: uuid.UUID) -> None:
 def _drop_tenants(app_db: ModuleType, *tenant_ids: uuid.UUID) -> None:
     with app_db.engine.begin() as conn:
         for tid in tenant_ids:
-            conn.execute(text("DELETE FROM tenant WHERE id = :id"), {"id": tid})
+            conn.execute(text("DELETE FROM erik_tenant WHERE id = :id"), {"id": tid})
 
 
 def _count(app_db: ModuleType, sql: str, **params: Any) -> int:
@@ -125,12 +125,12 @@ def test_audit_same_transaction_rolls_back(app_db: ModuleType) -> None:
                 raise RuntimeError("rollback")
 
         assert (
-            _count(app_db, "SELECT count(*) FROM project WHERE id = :id", id=project_id) == 0
+            _count(app_db, "SELECT count(*) FROM erik_project WHERE id = :id", id=project_id) == 0
         )
         assert (
             _count(
                 app_db,
-                "SELECT count(*) FROM audit_log WHERE target_id = :id",
+                "SELECT count(*) FROM erik_audit_log WHERE target_id = :id",
                 id=project_id,
             )
             == 0
@@ -150,12 +150,12 @@ def test_audit_same_transaction_rolls_back(app_db: ModuleType) -> None:
             )
 
         assert (
-            _count(app_db, "SELECT count(*) FROM project WHERE id = :id", id=project_id) == 1
+            _count(app_db, "SELECT count(*) FROM erik_project WHERE id = :id", id=project_id) == 1
         )
         assert (
             _count(
                 app_db,
-                "SELECT count(*) FROM audit_log WHERE target_id = :id",
+                "SELECT count(*) FROM erik_audit_log WHERE target_id = :id",
                 id=project_id,
             )
             == 1
@@ -295,9 +295,9 @@ def test_session_revocation_writes_transactional_audit(
     assert revoked.status_code == 204, revoked.text
     rows = _rows(
         app_db,
-        "SELECT action, target_type, target_id, meta FROM audit_log "
+        "SELECT action, target_type, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = ("
-        "SELECT tm.tenant_id FROM tenant_member tm WHERE tm.user_id = :uid"
+        "SELECT tm.tenant_id FROM erik_tenant_member tm WHERE tm.user_id = :uid"
         ") AND actor_id = :uid AND action = 'auth.session_revoke'",
         uid=user_id,
     )
@@ -310,7 +310,7 @@ def test_session_revocation_writes_transactional_audit(
     assert all_revoked.status_code == 204, all_revoked.text
     rows = _rows(
         app_db,
-        "SELECT action, target_type, target_id, meta FROM audit_log "
+        "SELECT action, target_type, target_id, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.sessions_revoke_all'",
         uid=user_id,
     )
@@ -320,7 +320,7 @@ def test_session_revocation_writes_transactional_audit(
     assert_payload_clean(rows[0].meta)
 
     meta_rows = _rows(
-        app_db, "SELECT meta FROM audit_log WHERE actor_id = :uid", uid=user_id
+        app_db, "SELECT meta FROM erik_audit_log WHERE actor_id = :uid", uid=user_id
     )
     assert len(meta_rows) >= 3
     for row in meta_rows:
@@ -344,7 +344,7 @@ def test_session_revocation_writes_transactional_audit(
     assert (
         _count(
             app_db,
-            "SELECT count(*) FROM user_session WHERE id = :sid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE id = :sid AND revoked_at IS NULL",
             sid=third_sid,
         )
         == 1
@@ -352,7 +352,7 @@ def test_session_revocation_writes_transactional_audit(
     assert (
         _count(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE action = 'auth.session_revoke' "
+            "SELECT count(*) FROM erik_audit_log WHERE action = 'auth.session_revoke' "
             "AND target_id = :sid",
             sid=third_sid,
         )
@@ -364,7 +364,7 @@ def test_session_revocation_writes_transactional_audit(
     assert (
         _count(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE action = 'auth.session_revoke' "
+            "SELECT count(*) FROM erik_audit_log WHERE action = 'auth.session_revoke' "
             "AND target_id = :sid",
             sid=third_sid,
         )

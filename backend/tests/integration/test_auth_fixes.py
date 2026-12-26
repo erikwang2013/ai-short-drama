@@ -70,16 +70,16 @@ def auth_fixes_client(
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
                 text(
-                    "DELETE FROM app_user "
+                    "DELETE FROM erik_app_user "
                     "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -148,7 +148,7 @@ def test_concurrent_refresh_rotates_once_and_loser_gets_invalid_token(
     email = _email()
     _register(client, email)
     tokens = _login(client, email)
-    user_id = _scalar(app_db, "SELECT id FROM app_user WHERE email = :email", email=email)
+    user_id = _scalar(app_db, "SELECT id FROM erik_app_user WHERE email = :email", email=email)
 
     barrier = threading.Barrier(2)
 
@@ -172,7 +172,7 @@ def test_concurrent_refresh_rotates_once_and_loser_gets_invalid_token(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid",
             uid=user_id,
         )
         == 2
@@ -180,7 +180,7 @@ def test_concurrent_refresh_rotates_once_and_loser_gets_invalid_token(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 1
@@ -188,7 +188,8 @@ def test_concurrent_refresh_rotates_once_and_loser_gets_invalid_token(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE actor_id = :uid AND action = 'auth.token_reused'",
+            "SELECT count(*) FROM erik_audit_log "
+            "WHERE actor_id = :uid AND action = 'auth.token_reused'",
             uid=user_id,
         )
         == 0
@@ -215,11 +216,11 @@ def test_refresh_reuse_after_rotation_still_revokes_sessions(
     )
     assert replay.status_code == 401
     assert replay.json()["code"] == "TOKEN_REUSED"
-    user_id = _scalar(app_db, "SELECT id FROM app_user WHERE email = :email", email=email)
+    user_id = _scalar(app_db, "SELECT id FROM erik_app_user WHERE email = :email", email=email)
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -242,7 +243,7 @@ def test_logout_revokes_session_and_audits_under_header_tenant(
     team_id = created.json()["id"]
     personal_id = _scalar(
         app_db,
-        "SELECT t.id FROM tenant t JOIN tenant_member tm ON tm.tenant_id = t.id "
+        "SELECT t.id FROM erik_tenant t JOIN erik_tenant_member tm ON tm.tenant_id = t.id "
         "WHERE tm.user_id = :uid AND t.type = 'personal'",
         uid=owner["id"],
     )
@@ -256,14 +257,14 @@ def test_logout_revokes_session_and_audits_under_header_tenant(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=owner["id"],
         )
         == 0
     )
     logout_tenants = _rows(
         app_db,
-        "SELECT tenant_id FROM audit_log WHERE actor_id = :uid AND action = 'auth.logout'",
+        "SELECT tenant_id FROM erik_audit_log WHERE actor_id = :uid AND action = 'auth.logout'",
         uid=owner["id"],
     )
     assert [str(row.tenant_id) for row in logout_tenants] == [team_id]
@@ -285,14 +286,14 @@ def test_logout_revokes_session_and_audits_under_header_tenant(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=owner["id"],
         )
         == 0
     )
     logout_tenants = _rows(
         app_db,
-        "SELECT tenant_id FROM audit_log WHERE actor_id = :uid AND action = 'auth.logout' "
+        "SELECT tenant_id FROM erik_audit_log WHERE actor_id = :uid AND action = 'auth.logout' "
         "ORDER BY id",
         uid=owner["id"],
     )
@@ -320,7 +321,7 @@ def test_forgot_password_unknown_does_no_token_or_mail_work(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM auth_token t JOIN app_user u ON u.id = t.user_id "
+            "SELECT count(*) FROM erik_auth_token t JOIN erik_app_user u ON u.id = t.user_id "
             "WHERE u.email = :email AND t.purpose = 'reset_password'",
             email=unknown_email,
         )
@@ -329,7 +330,8 @@ def test_forgot_password_unknown_does_no_token_or_mail_work(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM auth_token WHERE user_id = :uid AND purpose = 'reset_password'",
+            "SELECT count(*) FROM erik_auth_token "
+            "WHERE user_id = :uid AND purpose = 'reset_password'",
             uid=registered["id"],
         )
         == 1
@@ -369,7 +371,7 @@ def test_reset_and_change_password_invalidate_email_change_tokens(
 
     user = _rows(
         app_db,
-        "SELECT email, pending_email, auth_version FROM app_user WHERE id = :uid",
+        "SELECT email, pending_email, auth_version FROM erik_app_user WHERE id = :uid",
         uid=user_id,
     )[0]
     assert user.email == email
@@ -384,8 +386,8 @@ def test_reset_and_change_password_invalidate_email_change_tokens(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM auth_token WHERE user_id = :uid AND purpose = 'change_email' "
-            "AND used_at IS NULL",
+            "SELECT count(*) FROM erik_auth_token "
+            "WHERE user_id = :uid AND purpose = 'change_email' AND used_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -411,7 +413,7 @@ def test_reset_and_change_password_invalidate_email_change_tokens(
     )
     assert changed.status_code == 200, changed.text
     assert (
-        _scalar(app_db, "SELECT pending_email FROM app_user WHERE id = :uid", uid=user_id)
+        _scalar(app_db, "SELECT pending_email FROM erik_app_user WHERE id = :uid", uid=user_id)
         is None
     )
     stale_confirm2 = client.post(

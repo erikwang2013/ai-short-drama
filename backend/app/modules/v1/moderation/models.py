@@ -11,16 +11,16 @@ from app.core.db import Base
 
 
 class ModerationRecord(Base):
-    __tablename__ = "moderation_record"
+    __tablename__ = "erik_moderation_record"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
     project_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("project.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("erik_project.id", ondelete="SET NULL")
     )
     target_type: Mapped[str] = mapped_column(Text, nullable=False)
     target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
@@ -36,7 +36,7 @@ class ModerationRecord(Base):
     )
     raw_key: Mapped[str | None] = mapped_column(Text)
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id")
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id")
     )
     review_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

@@ -50,7 +50,7 @@ def blocklist(project_client: TestClient, monkeypatch: pytest.MonkeyPatch) -> It
 def _cleanup_p5_providers(app_db: ModuleType) -> Iterator[None]:
     yield
     with app_db.engine.begin() as conn:
-        conn.execute(text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
+        conn.execute(text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
 
 
 def _setup(client: TestClient, suffix: str = "MQ") -> dict[str, Any]:
@@ -90,7 +90,7 @@ def _guard(
                 service.assert_passed(rec)
             assert exc_info.value.code == "CONTENT_BLOCKED"
             assert exc_info.value.status_code == 422
-    row = fetch_one(app_db, "SELECT * FROM moderation_record WHERE id = :id", id=record_id)
+    row = fetch_one(app_db, "SELECT * FROM erik_moderation_record WHERE id = :id", id=record_id)
     assert row is not None
     return {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in row.items()}
 
@@ -187,7 +187,7 @@ def test_guard_text_local_blocklist_and_boundaries(
     _expect_guard_error(fx, target_type="bogus")
     _expect_guard_error(fx, direction="sideways")
     assert len(fetch_all(
-        app_db, "SELECT id FROM moderation_record WHERE target_id = :t", t=fx["episode_id"]
+        app_db, "SELECT id FROM erik_moderation_record WHERE target_id = :t", t=fx["episode_id"]
     )) == 2
 
 
@@ -227,7 +227,7 @@ def test_queue_list_filter_and_review_flow(
     _guard(app_db, fx, "safe line")
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE moderation_record SET status = 'manual_review' WHERE id = :id"),
+            text("UPDATE erik_moderation_record SET status = 'manual_review' WHERE id = :id"),
             {"id": manual["id"]},
         )
 

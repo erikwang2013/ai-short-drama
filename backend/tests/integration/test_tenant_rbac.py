@@ -69,16 +69,16 @@ def tenant_client(
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
                 text(
-                    "DELETE FROM app_user "
+                    "DELETE FROM erik_app_user "
                     "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -195,7 +195,8 @@ def test_non_admin_cannot_manage_tenant_or_members(
     )
     audit_before = _scalar(
         app_db,
-        f"SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action IN ({audited_actions})",
+        f"SELECT count(*) FROM erik_audit_log WHERE tenant_id = :t "
+        f"AND action IN ({audited_actions})",
         t=team_id,
     )
 
@@ -234,11 +235,11 @@ def test_non_admin_cannot_manage_tenant_or_members(
     )
     assert rename.status_code == 403
 
-    assert _scalar(app_db, "SELECT name FROM tenant WHERE id = :t", t=team_id) == "Acme Studio"
+    assert _scalar(app_db, "SELECT name FROM erik_tenant WHERE id = :t", t=team_id) == "Acme Studio"
     assert (
         _scalar(
             app_db,
-            "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            "SELECT role FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
             t=team_id,
             u=owner["id"],
         )
@@ -247,7 +248,7 @@ def test_non_admin_cannot_manage_tenant_or_members(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t "
+            "SELECT count(*) FROM erik_audit_log WHERE tenant_id = :t "
             f"AND action IN ({audited_actions})",
             t=team_id,
         )
@@ -285,17 +286,17 @@ def test_self_escalation_and_owner_protection(
     assert (
         _scalar(
             app_db,
-            "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            "SELECT role FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
             t=team_id,
             u=admin_id,
         )
         == "admin"
     )
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :u", u=admin_id) == 1
+    assert _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :u", u=admin_id) == 1
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t "
+            "SELECT count(*) FROM erik_audit_log WHERE tenant_id = :t "
             "AND action = 'tenant.member.role_update'",
             t=team_id,
         )
@@ -345,21 +346,24 @@ def test_last_owner_cannot_be_removed_or_demoted(
     assert (
         _scalar(
             app_db,
-            "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            "SELECT role FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
             t=team_id,
             u=user["id"],
         )
         == "owner"
     )
     assert (
-        _scalar(app_db, "SELECT count(*) FROM tenant_member WHERE tenant_id = :t", t=team_id)
+        _scalar(app_db, "SELECT count(*) FROM erik_tenant_member WHERE tenant_id = :t", t=team_id)
         == 1
     )
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :u", u=user["id"]) == 1
+    assert (
+        _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :u", u=user["id"])
+        == 1
+    )
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action IN "
+            "SELECT count(*) FROM erik_audit_log WHERE tenant_id = :t AND action IN "
             "('tenant.member.remove', 'tenant.member.role_update')",
             t=team_id,
         )
@@ -389,7 +393,7 @@ def test_demote_and_remove_revoke_target_access_token(
     )
     assert demoted.status_code == 200, demoted.text
     assert demoted.json()["role"] == "viewer"
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :u", u=target_id) == 2
+    assert _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :u", u=target_id) == 2
     assert client.get("/api/v1/me", headers=_headers(target_tokens)).status_code == 401
     refresh = client.post(
         "/api/v1/auth/refresh", json={"refresh_token": target_tokens["refresh_token"]}
@@ -398,7 +402,7 @@ def test_demote_and_remove_revoke_target_access_token(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :u AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :u AND revoked_at IS NULL",
             u=target_id,
         )
         == 0
@@ -414,11 +418,11 @@ def test_demote_and_remove_revoke_target_access_token(
     )
     assert removed.status_code == 204
     assert client.get("/api/v1/me", headers=_headers(fresh)).status_code == 401
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :u", u=target_id) == 3
+    assert _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :u", u=target_id) == 3
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            "SELECT count(*) FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
             t=team_id,
             u=target_id,
         )
@@ -427,7 +431,7 @@ def test_demote_and_remove_revoke_target_access_token(
 
     audits = _rows(
         app_db,
-        "SELECT action, target_id, meta FROM audit_log WHERE tenant_id = :t AND action IN "
+        "SELECT action, target_id, meta FROM erik_audit_log WHERE tenant_id = :t AND action IN "
         "('tenant.member.role_update', 'tenant.member.remove') ORDER BY id",
         t=team_id,
     )
@@ -476,7 +480,7 @@ def test_invite_stores_hash_only_and_accept_creates_member(
     assert f"{APP_BASE_URL}/invites/{raw}" in msg.html
     assert raw not in str(created.json())
 
-    stored = _rows(app_db, "SELECT * FROM tenant_invite WHERE id = :id", id=invite["id"])
+    stored = _rows(app_db, "SELECT * FROM erik_tenant_invite WHERE id = :id", id=invite["id"])
     assert len(stored) == 1
     row = stored[0]
     assert row.email == invitee_email and row.role == "editor"
@@ -489,13 +493,13 @@ def test_invite_stores_hash_only_and_accept_creates_member(
         if isinstance(value, str):
             assert raw not in value
     assert (
-        _scalar(app_db, "SELECT count(*) FROM tenant_invite WHERE token_hash = :raw", raw=raw)
+        _scalar(app_db, "SELECT count(*) FROM erik_tenant_invite WHERE token_hash = :raw", raw=raw)
         == 0
     )
 
     create_audit = _rows(
         app_db,
-        "SELECT target_id, meta FROM audit_log WHERE tenant_id = :t "
+        "SELECT target_id, meta FROM erik_audit_log WHERE tenant_id = :t "
         "AND action = 'tenant.invite.create'",
         t=team_id,
     )
@@ -519,14 +523,14 @@ def test_invite_stores_hash_only_and_accept_creates_member(
     assert accepted.json() == {"tenant_id": team_id, "role": "editor"}
     members = _rows(
         app_db,
-        "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+        "SELECT role FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
         t=team_id,
         u=invitee["id"],
     )
     assert len(members) == 1 and members[0].role == "editor"
     accept_audit = _rows(
         app_db,
-        "SELECT actor_id, target_id, meta FROM audit_log WHERE tenant_id = :t "
+        "SELECT actor_id, target_id, meta FROM erik_audit_log WHERE tenant_id = :t "
         "AND action = 'tenant.invite.accept'",
         t=team_id,
     )
@@ -582,7 +586,7 @@ def test_invite_accept_rejects_wrong_email_expired_and_invalid(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE tenant_invite SET expires_at = now() - interval '1 minute' "
+                "UPDATE erik_tenant_invite SET expires_at = now() - interval '1 minute' "
                 "WHERE id = :id"
             ),
             {"id": invite_id},
@@ -602,8 +606,8 @@ def test_invite_accept_rejects_wrong_email_expired_and_invalid(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_member WHERE tenant_id = :t AND user_id IN "
-            "(SELECT id FROM app_user WHERE email IN (:e1, :e2))",
+            "SELECT count(*) FROM erik_tenant_member WHERE tenant_id = :t AND user_id IN "
+            "(SELECT id FROM erik_app_user WHERE email IN (:e1, :e2))",
             t=team_id,
             e1=invitee_email,
             e2=other_email,
@@ -611,7 +615,7 @@ def test_invite_accept_rejects_wrong_email_expired_and_invalid(
         == 0
     )
     assert (
-        _scalar(app_db, "SELECT accepted_at FROM tenant_invite WHERE id = :id", id=invite_id)
+        _scalar(app_db, "SELECT accepted_at FROM erik_tenant_invite WHERE id = :id", id=invite_id)
         is None
     )
 
@@ -642,7 +646,7 @@ def test_invite_accept_lookup_works_under_rls_role(
     with app_db.engine.begin() as conn:
         conn.execute(text("SET LOCAL ROLE app_rls"))
         direct = conn.execute(
-            text("SELECT count(*) FROM tenant_invite WHERE token_hash = :h"),
+            text("SELECT count(*) FROM erik_tenant_invite WHERE token_hash = :h"),
             {"h": token_hash},
         ).scalar_one()
         found = conn.execute(
@@ -670,7 +674,7 @@ def test_invite_accept_lookup_works_under_rls_role(
     assert (
         _scalar(
             app_db,
-            "SELECT role FROM tenant_member WHERE tenant_id = :t AND user_id = :u",
+            "SELECT role FROM erik_tenant_member WHERE tenant_id = :t AND user_id = :u",
             t=team_id,
             u=invitee["id"],
         )
@@ -801,7 +805,7 @@ def test_tenant_lifecycle_entitlements_and_plan_list(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_member "
+            "SELECT count(*) FROM erik_tenant_member "
             "WHERE tenant_id = :t AND user_id = :u AND role = 'owner'",
             t=team_id,
             u=owner["id"],
@@ -809,12 +813,12 @@ def test_tenant_lifecycle_entitlements_and_plan_list(
         == 1
     )
     assert (
-        _scalar(app_db, "SELECT count(*) FROM billing_account WHERE tenant_id = :t", t=team_id)
+        _scalar(app_db, "SELECT count(*) FROM erik_billing_account WHERE tenant_id = :t", t=team_id)
         == 1
     )
     create_audits = _rows(
         app_db,
-        "SELECT actor_id, target_id, meta FROM audit_log WHERE tenant_id = :t "
+        "SELECT actor_id, target_id, meta FROM erik_audit_log WHERE tenant_id = :t "
         "AND action = 'tenant.create'",
         t=team_id,
     )
@@ -900,14 +904,15 @@ def test_tenant_lifecycle_entitlements_and_plan_list(
     assert (
         _scalar(
             app_db,
-            "SELECT (settings->'limits'->>'seats') FROM tenant WHERE id = :t",
+            "SELECT (settings->'limits'->>'seats') FROM erik_tenant WHERE id = :t",
             t=team_id,
         )
         == "20"
     )
     update_audits = _rows(
         app_db,
-        "SELECT meta FROM audit_log WHERE tenant_id = :t AND action = 'tenant.update' ORDER BY id",
+        "SELECT meta FROM erik_audit_log "
+        "WHERE tenant_id = :t AND action = 'tenant.update' ORDER BY id",
         t=team_id,
     )
     assert len(update_audits) == 2

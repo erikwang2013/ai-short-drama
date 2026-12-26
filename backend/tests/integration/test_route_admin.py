@@ -287,7 +287,11 @@ def test_admin_model_routes_crud_guard_duplicates_and_preview(
     )
     assert deleted.status_code == 204
     assert (
-        _scalar(app_db, "SELECT count(*) FROM model_route WHERE id = :id", id=tenant_route["id"])
+        _scalar(
+            app_db,
+            "SELECT count(*) FROM erik_model_route WHERE id = :id",
+            id=tenant_route["id"],
+        )
         == 0
     )
     gone = route_client.delete(
@@ -297,7 +301,7 @@ def test_admin_model_routes_crud_guard_duplicates_and_preview(
 
     audits = _rows(
         app_db,
-        "SELECT action, target_id, meta FROM audit_log "
+        "SELECT action, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'model.route.%' ORDER BY created_at, id",
         t=admin_tenant_id,
     )

@@ -54,7 +54,7 @@ def _check_storage_quota(
 def _lock_tenant_storage(session: Session, tenant_id: uuid.UUID) -> None:
     # Serialize quota checks/increments per tenant across concurrent completes.
     session.execute(
-        text("SELECT id FROM tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
+        text("SELECT id FROM erik_tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
     )
 
 

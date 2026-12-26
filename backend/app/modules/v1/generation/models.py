@@ -21,22 +21,22 @@ from app.core.db import Base
 
 
 class GenerationTask(Base):
-    __tablename__ = "generation_task"
+    __tablename__ = "erik_generation_task"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
     project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("project.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_project.id", ondelete="CASCADE"), nullable=False
     )
     episode_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("episode.id", ondelete="CASCADE")
+        UUID(as_uuid=True), ForeignKey("erik_episode.id", ondelete="CASCADE")
     )
     shot_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("shot.id", ondelete="CASCADE")
+        UUID(as_uuid=True), ForeignKey("erik_shot.id", ondelete="CASCADE")
     )
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     purpose: Mapped[str | None] = mapped_column(Text)
@@ -58,7 +58,7 @@ class GenerationTask(Base):
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("3"))
     cache_hit_task_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("generation_task.id", ondelete="SET NULL")
+        UUID(as_uuid=True), ForeignKey("erik_generation_task.id", ondelete="SET NULL")
     )
     cost_credits: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, server_default=text("0")
@@ -71,7 +71,7 @@ class GenerationTask(Base):
     error: Mapped[str | None] = mapped_column(Text)
     error_code: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id")
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id")
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -81,7 +81,7 @@ class GenerationTask(Base):
 
 
 class Provider(Base):
-    __tablename__ = "provider"
+    __tablename__ = "erik_provider"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
@@ -104,14 +104,14 @@ class Provider(Base):
 
 
 class ProviderModel(Base):
-    __tablename__ = "provider_model"
+    __tablename__ = "erik_provider_model"
     __table_args__ = (UniqueConstraint("provider_id", "model_key"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     provider_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("provider.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_provider.id", ondelete="CASCADE"), nullable=False
     )
     model_key: Mapped[str] = mapped_column(Text, nullable=False)
     display_name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -133,21 +133,23 @@ class ProviderModel(Base):
 
 
 class GenerationAttempt(Base):
-    __tablename__ = "generation_attempt"
+    __tablename__ = "erik_generation_attempt"
     __table_args__ = (UniqueConstraint("task_id", "attempt_no"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
     task_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("generation_task.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True),
+        ForeignKey("erik_generation_task.id", ondelete="CASCADE"),
+        nullable=False,
     )
     attempt_no: Mapped[int] = mapped_column(Integer, nullable=False)
     provider_model_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("provider_model.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_provider_model.id", ondelete="CASCADE"), nullable=False
     )
     provider_job_id: Mapped[str | None] = mapped_column(Text)
     next_poll_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -174,16 +176,16 @@ class GenerationAttempt(Base):
 
 
 class ProviderCredential(Base):
-    __tablename__ = "provider_credential"
+    __tablename__ = "erik_provider_credential"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE")
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE")
     )
     provider_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("provider.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_provider.id", ondelete="CASCADE"), nullable=False
     )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     secret_cipher: Mapped[str] = mapped_column(Text, nullable=False)
@@ -194,7 +196,7 @@ class ProviderCredential(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id")
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
@@ -202,18 +204,18 @@ class ProviderCredential(Base):
 
 
 class ModelRoute(Base):
-    __tablename__ = "model_route"
+    __tablename__ = "erik_model_route"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE")
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE")
     )
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     purpose: Mapped[str] = mapped_column(Text, nullable=False)
     provider_model_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("provider_model.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_provider_model.id", ondelete="CASCADE"), nullable=False
     )
     params: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
@@ -226,13 +228,13 @@ class ModelRoute(Base):
 
 
 class ModelPrice(Base):
-    __tablename__ = "model_price"
+    __tablename__ = "erik_model_price"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     provider_model_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("provider_model.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_provider_model.id", ondelete="CASCADE"), nullable=False
     )
     unit: Mapped[str] = mapped_column(Text, nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)

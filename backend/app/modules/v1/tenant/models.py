@@ -12,7 +12,7 @@ from app.core.db import Base
 
 
 class Plan(Base):
-    __tablename__ = "plan"
+    __tablename__ = "erik_plan"
 
     code: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
@@ -33,14 +33,14 @@ class Plan(Base):
 
 
 class Tenant(Base):
-    __tablename__ = "tenant"
+    __tablename__ = "erik_tenant"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     type: Mapped[str] = mapped_column(Text, nullable=False)
-    plan_code: Mapped[str] = mapped_column(Text, ForeignKey("plan.code"), nullable=False)
+    plan_code: Mapped[str] = mapped_column(Text, ForeignKey("erik_plan.code"), nullable=False)
     settings: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
@@ -54,13 +54,13 @@ class Tenant(Base):
 
 
 class TenantMember(Base):
-    __tablename__ = "tenant_member"
+    __tablename__ = "erik_tenant_member"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), primary_key=True
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id", ondelete="CASCADE"), primary_key=True
     )
     role: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -69,13 +69,13 @@ class TenantMember(Base):
 
 
 class TenantInvite(Base):
-    __tablename__ = "tenant_invite"
+    __tablename__ = "erik_tenant_invite"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
     email: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[str] = mapped_column(Text, nullable=False)
@@ -83,7 +83,7 @@ class TenantInvite(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id")
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id")
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
@@ -91,15 +91,15 @@ class TenantInvite(Base):
 
 
 class Subscription(Base):
-    __tablename__ = "subscription"
+    __tablename__ = "erik_subscription"
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("uuidv7()")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
-    plan_code: Mapped[str] = mapped_column(Text, ForeignKey("plan.code"), nullable=False)
+    plan_code: Mapped[str] = mapped_column(Text, ForeignKey("erik_plan.code"), nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="active")
     period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     period_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -109,10 +109,10 @@ class Subscription(Base):
 
 
 class BillingAccount(Base):
-    __tablename__ = "billing_account"
+    __tablename__ = "erik_billing_account"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), primary_key=True
     )
     credit_balance: Mapped[Decimal] = mapped_column(
         Numeric(14, 2), nullable=False, server_default=text("0")
@@ -123,10 +123,10 @@ class BillingAccount(Base):
 
 
 class QuotaUsage(Base):
-    __tablename__ = "quota_usage"
+    __tablename__ = "erik_quota_usage"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), primary_key=True
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), primary_key=True
     )
     metric: Mapped[str] = mapped_column(Text, primary_key=True)
     period_start: Mapped[date] = mapped_column(Date, primary_key=True)

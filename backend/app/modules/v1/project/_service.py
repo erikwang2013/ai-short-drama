@@ -26,12 +26,12 @@ MAX_PAGE_SIZE = 100
 # models (import-linter contract); RLS on tenant_member keeps it tenant-scoped.
 _TENANT_USER_SQL = text(
     "SELECT u.id, u.email, u.display_name "
-    "FROM tenant_member tm JOIN app_user u ON u.id = tm.user_id "
+    "FROM erik_tenant_member tm JOIN erik_app_user u ON u.id = tm.user_id "
     "WHERE tm.tenant_id = :tenant_id AND tm.user_id = :user_id"
 )
 _MEMBERS_SQL = text(
     "SELECT pm.user_id, u.email, u.display_name, pm.role, pm.created_at "
-    "FROM project_member pm JOIN app_user u ON u.id = pm.user_id "
+    "FROM erik_project_member pm JOIN erik_app_user u ON u.id = pm.user_id "
     "WHERE pm.project_id = :project_id ORDER BY pm.created_at, pm.user_id"
 )
 
@@ -48,7 +48,7 @@ def _assert_default_style(
         return
     found = session.scalar(
         text(
-            "SELECT 1 FROM asset "
+            "SELECT 1 FROM erik_asset "
             "WHERE id = :id AND tenant_id = :tenant_id AND deleted_at IS NULL"
         ),
         {"id": asset_id, "tenant_id": tenant_id},
@@ -142,22 +142,22 @@ def soft_delete_project(
     params = {"now": now, "pid": project_id, "tid": tenant_id}
     session.execute(
         text(
-            "UPDATE episode SET deleted_at = :now, updated_at = :now "
+            "UPDATE erik_episode SET deleted_at = :now, updated_at = :now "
             "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at IS NULL"
         ),
         params,
     )
     session.execute(
         text(
-            "UPDATE scene SET deleted_at = :now, updated_at = :now "
+            "UPDATE erik_scene SET deleted_at = :now, updated_at = :now "
             "WHERE tenant_id = :tid AND deleted_at IS NULL AND episode_id IN ("
-            "SELECT id FROM episode WHERE project_id = :pid AND tenant_id = :tid)"
+            "SELECT id FROM erik_episode WHERE project_id = :pid AND tenant_id = :tid)"
         ),
         params,
     )
     session.execute(
         text(
-            "UPDATE shot SET deleted_at = :now, updated_at = :now "
+            "UPDATE erik_shot SET deleted_at = :now, updated_at = :now "
             "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at IS NULL"
         ),
         params,
@@ -233,22 +233,22 @@ def restore_project(
     params = {"ts": cascade_ts, "now": now, "pid": project_id, "tid": tenant_id}
     session.execute(
         text(
-            "UPDATE episode SET deleted_at = NULL, updated_at = :now "
+            "UPDATE erik_episode SET deleted_at = NULL, updated_at = :now "
             "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at = :ts"
         ),
         params,
     )
     session.execute(
         text(
-            "UPDATE scene SET deleted_at = NULL, updated_at = :now "
+            "UPDATE erik_scene SET deleted_at = NULL, updated_at = :now "
             "WHERE tenant_id = :tid AND deleted_at = :ts AND episode_id IN ("
-            "SELECT id FROM episode WHERE project_id = :pid AND tenant_id = :tid)"
+            "SELECT id FROM erik_episode WHERE project_id = :pid AND tenant_id = :tid)"
         ),
         params,
     )
     session.execute(
         text(
-            "UPDATE shot SET deleted_at = NULL, updated_at = :now "
+            "UPDATE erik_shot SET deleted_at = NULL, updated_at = :now "
             "WHERE project_id = :pid AND tenant_id = :tid AND deleted_at = :ts"
         ),
         params,
@@ -310,12 +310,12 @@ def list_trash(
             )
     scene_sql = (
         "SELECT s.id, s.episode_id, e.project_id, s.title, s.order_no, s.deleted_at "
-        "FROM scene s JOIN episode e ON e.id = s.episode_id "
+        "FROM erik_scene s JOIN erik_episode e ON e.id = s.episode_id "
         "WHERE s.tenant_id = :tenant_id AND s.deleted_at IS NOT NULL"
     )
     shot_sql = (
         "SELECT sh.id, sh.project_id, sh.episode_id, sh.scene_id, sh.order_no, "
-        "sh.deleted_at FROM shot sh "
+        "sh.deleted_at FROM erik_shot sh "
         "WHERE sh.tenant_id = :tenant_id AND sh.deleted_at IS NOT NULL"
     )
     params: dict[str, Any] = {"tenant_id": tenant_id}

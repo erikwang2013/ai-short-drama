@@ -55,21 +55,21 @@ def _clear_redis_keys() -> None:
 def _cleanup(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :prefix"),
+            text("DELETE FROM erik_provider WHERE code LIKE :prefix"),
             {"prefix": f"{PROVIDER_CODE_PREFIX}%"},
         )
         conn.execute(
             text(
-                "DELETE FROM tenant WHERE id IN ("
-                "SELECT tm.tenant_id FROM tenant_member tm "
-                "JOIN app_user u ON u.id = tm.user_id "
+                "DELETE FROM erik_tenant WHERE id IN ("
+                "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                "JOIN erik_app_user u ON u.id = tm.user_id "
                 "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
         )
         conn.execute(
             text(
-                "DELETE FROM app_user "
+                "DELETE FROM erik_app_user "
                 "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -153,7 +153,7 @@ def _admin_tenant_id(app_db: ModuleType, user_id: str) -> str:
     return str(
         _scalar(
             app_db,
-            "SELECT tenant_id FROM tenant_member WHERE user_id = :u LIMIT 1",
+            "SELECT tenant_id FROM erik_tenant_member WHERE user_id = :u LIMIT 1",
             u=user_id,
         )
     )
@@ -230,7 +230,7 @@ def test_byok_requires_feature_and_secret_is_write_only(
     stored = _rows(
         app_db,
         "SELECT tenant_id, provider_id, name, secret_cipher, key_version, extra, "
-        "status, created_by FROM provider_credential WHERE id = :id",
+        "status, created_by FROM erik_provider_credential WHERE id = :id",
         id=body["id"],
     )
     assert len(stored) == 1
@@ -269,7 +269,7 @@ def test_byok_requires_feature_and_secret_is_write_only(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO tenant_member (tenant_id, user_id, role) "
+                "INSERT INTO erik_tenant_member (tenant_id, user_id, role) "
                 "VALUES (:t, :u, 'editor')"
             ),
             {"t": team_id, "u": editor["id"]},
@@ -291,7 +291,7 @@ def test_byok_requires_feature_and_secret_is_write_only(
     assert (
         _scalar(
             app_db,
-            "SELECT status FROM provider_credential WHERE id = :id",
+            "SELECT status FROM erik_provider_credential WHERE id = :id",
             id=body["id"],
         )
         == "revoked"
@@ -299,7 +299,7 @@ def test_byok_requires_feature_and_secret_is_write_only(
 
     audits = _rows(
         app_db,
-        "SELECT action, actor_id, target_id, meta FROM audit_log "
+        "SELECT action, actor_id, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'model.credential.%' ORDER BY id",
         t=team_id,
     )
@@ -354,7 +354,7 @@ def test_cross_tenant_isolation_via_tenant_header(
     assert (
         _scalar(
             app_db,
-            "SELECT status FROM provider_credential WHERE id = :id",
+            "SELECT status FROM erik_provider_credential WHERE id = :id",
             id=id_a,
         )
         == "active"
@@ -438,7 +438,7 @@ def test_platform_credentials_crud_and_admin_guard(
     row = _rows(
         app_db,
         "SELECT tenant_id, secret_cipher, key_version, extra "
-        "FROM provider_credential WHERE id = :id",
+        "FROM erik_provider_credential WHERE id = :id",
         id=body["id"],
     )[0]
     assert row.tenant_id is None
@@ -511,7 +511,7 @@ def test_platform_credentials_crud_and_admin_guard(
     assert (
         _scalar(
             app_db,
-            "SELECT status FROM provider_credential WHERE id = :id",
+            "SELECT status FROM erik_provider_credential WHERE id = :id",
             id=body["id"],
         )
         == "active"
@@ -537,7 +537,7 @@ def test_platform_credentials_crud_and_admin_guard(
     assert (
         _scalar(
             app_db,
-            "SELECT status FROM provider_credential WHERE id = :id",
+            "SELECT status FROM erik_provider_credential WHERE id = :id",
             id=tenant_cred.json()["id"],
         )
         == "active"
@@ -550,7 +550,7 @@ def test_platform_credentials_crud_and_admin_guard(
     assert (
         _scalar(
             app_db,
-            "SELECT status FROM provider_credential WHERE id = :id",
+            "SELECT status FROM erik_provider_credential WHERE id = :id",
             id=body["id"],
         )
         == "revoked"
@@ -574,7 +574,7 @@ def test_platform_credentials_crud_and_admin_guard(
     admin_tenant_id = _admin_tenant_id(app_db, admin["id"])
     audits = _rows(
         app_db,
-        "SELECT action, target_id, meta FROM audit_log "
+        "SELECT action, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'model.credential.%' ORDER BY id",
         t=admin_tenant_id,
     )
@@ -637,7 +637,7 @@ def test_validation_error_never_echoes_secret(
     admin_tenant_id = _admin_tenant_id(app_db, admin["id"])
     audits = _rows(
         app_db,
-        "SELECT meta FROM audit_log WHERE tenant_id = :t "
+        "SELECT meta FROM erik_audit_log WHERE tenant_id = :t "
         "AND action = 'model.credential.create'",
         t=admin_tenant_id,
     )
@@ -742,7 +742,7 @@ def test_resolve_credential_secret_prefers_byok_then_env_ref(
     assert (
         _scalar(
             app_db,
-            "SELECT last_used_at FROM provider_credential WHERE id = :id",
+            "SELECT last_used_at FROM erik_provider_credential WHERE id = :id",
             id=cred_id,
         )
         is None
@@ -755,7 +755,7 @@ def test_resolve_credential_secret_prefers_byok_then_env_ref(
     assert (
         _scalar(
             app_db,
-            "SELECT last_used_at FROM provider_credential WHERE id = :id",
+            "SELECT last_used_at FROM erik_provider_credential WHERE id = :id",
             id=cred_id,
         )
         is not None

@@ -68,21 +68,21 @@ def _clear_redis_keys() -> None:
 def _cleanup(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :prefix"),
+            text("DELETE FROM erik_provider WHERE code LIKE :prefix"),
             {"prefix": f"{PROVIDER_CODE_PREFIX}%"},
         )
         conn.execute(
             text(
-                "DELETE FROM tenant WHERE id IN ("
-                "SELECT tm.tenant_id FROM tenant_member tm "
-                "JOIN app_user u ON u.id = tm.user_id "
+                "DELETE FROM erik_tenant WHERE id IN ("
+                "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                "JOIN erik_app_user u ON u.id = tm.user_id "
                 "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
         )
         conn.execute(
             text(
-                "DELETE FROM app_user "
+                "DELETE FROM erik_app_user "
                 "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -275,7 +275,7 @@ def test_admin_configures_provider_base_url_and_stored_credential(
 
     cipher = _scalar(
         app_db,
-        "SELECT secret_cipher FROM provider_credential WHERE id = :id",
+        "SELECT secret_cipher FROM erik_provider_credential WHERE id = :id",
         id=credential["id"],
     )
     assert cipher and secret not in cipher and cipher != secret
@@ -351,7 +351,7 @@ def test_admin_configures_provider_base_url_and_stored_credential(
 
     audit_rows = _rows(
         app_db,
-        "SELECT meta FROM audit_log WHERE action LIKE 'model.%' ORDER BY id",
+        "SELECT meta FROM erik_audit_log WHERE action LIKE 'model.%' ORDER BY id",
     )
     for row in audit_rows:
         assert secret not in str(row.meta)

@@ -11,17 +11,17 @@ from app.core.db import Base
 
 
 class AuditLog(Base):
-    __tablename__ = "audit_log"
+    __tablename__ = "erik_audit_log"
     __table_args__ = {"postgresql_partition_by": "RANGE (created_at)"}
 
     id: Mapped[int] = mapped_column(
         BigInteger, primary_key=True, server_default=text("nextval('audit_log_id_seq')")
     )
     tenant_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), nullable=False
+        UUID(as_uuid=True), ForeignKey("erik_tenant.id", ondelete="CASCADE"), nullable=False
     )
     actor_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("app_user.id")
+        UUID(as_uuid=True), ForeignKey("erik_app_user.id")
     )
     action: Mapped[str] = mapped_column(Text, nullable=False)
     target_type: Mapped[str] = mapped_column(Text, nullable=False)

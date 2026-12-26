@@ -48,13 +48,13 @@ def sent_tasks(
 def _cleanup_p5_providers(app_db: ModuleType) -> Iterator[None]:
     yield
     with app_db.engine.begin() as conn:
-        conn.execute(text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
+        conn.execute(text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
 
 
 def _task_count(app_db: ModuleType, episode_id: str) -> int:
     row = _fetch_one(
         app_db,
-        "SELECT count(*) AS n FROM generation_task WHERE episode_id = :e",
+        "SELECT count(*) AS n FROM erik_generation_task WHERE episode_id = :e",
         e=episode_id,
     )
     assert row is not None
@@ -267,7 +267,7 @@ def test_blocked_restructure_persists_only_moderation_record(
     before_row = _fetch_one(
         app_db,
         "SELECT script_status, script_raw, structured_script::text AS structured, "
-        "updated_at FROM episode WHERE id = :id",
+        "updated_at FROM erik_episode WHERE id = :id",
         id=fx["episode_id"],
     )
     assert before_row is not None
@@ -283,7 +283,7 @@ def test_blocked_restructure_persists_only_moderation_record(
         after_row = _fetch_one(
             app_db,
             "SELECT script_status, script_raw, structured_script::text AS structured, "
-            "updated_at FROM episode WHERE id = :id",
+            "updated_at FROM erik_episode WHERE id = :id",
             id=fx["episode_id"],
         )
         assert after_row == before_row

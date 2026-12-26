@@ -10,7 +10,7 @@
 
 ## 2. 目标用户与三种模式
 
-同一套内核 + 三种前端皮肤，差异由 `plan.features` + `tenant.settings` + 前端皮肤决定（详见 dev 分支 [mode-config.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/mode-config.md)）。
+同一套内核 + 三种前端皮肤，差异由 `erik_plan.features` + `erik_tenant.settings` + 前端皮肤决定（详见 dev 分支 [mode-config.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/mode-config.md)）。
 
 | 模式 | 用户 | 核心诉求 | 产品形态 |
 |---|---|---|---|
@@ -29,7 +29,7 @@
 | reviewer | 项目 | 审片通过/驳回 |
 | viewer | 项目 | 只读 |
 
-租户角色（`tenant_member.role`）∪ 项目角色（`project_member.role`）共同授权；平台管理员与租户管理员分离（`/admin/*` 仅平台角色 + MFA/break-glass 审计）。
+租户角色（`erik_tenant_member.role`）∪ 项目角色（`erik_project_member.role`）共同授权；平台管理员与租户管理员分离（`/admin/*` 仅平台角色 + MFA/break-glass 审计）。
 
 ## 4. 功能地图
 
@@ -44,7 +44,7 @@
 | 审片 | 审片队列、通过/驳回/需修改（驳回需 reason_code + back_to）、批注、版本列表/详情/恢复 | 🟡 部分交付（P5：审核人工复核队列；审片/版本 R1–R3 规划中） |
 | 渲染导出 | 导出预设（竖屏 9:16 1080×1920 默认、预览 720）、分阶段 FFmpeg 合成（9:16/字幕/响度归一/显式水印+隐式元数据）、成片审核、下载 | 规划（R6） |
 | 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 路由、能力校验、参数白名单、transient fallback（≤2）、熔断、版本化计价、租户 BYOK | ✅ 已交付（M1–M6 + v1.2.0：OpenAI 兼容 / Anthropic Claude / Google Gemini 适配器与国内外主流供应商预设；管理端可配置接口地址与加密密钥并探测连通性；熔断 O1 规划） |
-| 计费与成本 | credits 账本、`credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5：直接扣费与可用额度；hold/预算/告警/成本看板 G1 规划中） |
+| 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5：直接扣费与可用额度；hold/预算/告警/成本看板 G1 规划中） |
 | 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；基础邮件发送 F8 已交付） |
 | 审核与合规 | 输入/输出双向内容审核门禁、人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 | 🟡 部分交付（P5/A2：文本与媒体审核门禁、人工复核队列、审核留痕；完整 AI 标识/授权校验随 R6/A5 落地） |
 | 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录时序对齐、生产密钥强度校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
@@ -91,22 +91,22 @@ draft → storyboard_ready → assets_bound
 
 ## 8. 计费、预算与成本治理
 
-- **credits**：订阅/套餐发放（月度 grant）、`credit_ledger` 只追加流水、`billing_account` 余额；`balance / held / available`。
-- **预扣（credit_hold）**：创建生成任务时同事务锁账户、校验 available（余额 − held − 预算已占）并写入 `credit_hold`；成功结算（扣款 + consume + hold→settled），失败/取消/审核拦截/缓存命中释放；实际 > hold 时差额从 available 扣并阻断后续任务。
+- **credits**：订阅/套餐发放（月度 grant）、`erik_credit_ledger` 只追加流水、`erik_billing_account` 余额；`balance / held / available`。
+- **预扣（credit_hold）**：创建生成任务时同事务锁账户、校验 available（余额 − held − 预算已占）并写入 `erik_credit_hold`；成功结算（扣款 + consume + hold→settled），失败/取消/审核拦截/缓存命中释放；实际 > hold 时差额从 available 扣并阻断后续任务。
 - **三级预算**：project / episode / shot 的 `budget_credits`；超预算 409 `BUDGET_EXCEEDED`（`force=true` 需 producer+ 权限并写审计）；80%/100% 告警。
 - **每日上限**：`limits.daily_credit_cap`；租户冻结（`TENANT_FROZEN`）；并发配额以 DB 计数为准。
 - **成本对账**：无论成功/失败/取消都记录 provider 实际成本（`cost_amount`），admin 看成本-收入毛利；缓存命中（同 `input_hash` 且审核 passed/策略版本一致）不扣费。
 
 ## 9. 审核、合规与 AI 标识
 
-- 输入（剧本/分镜/参考图/prompt）与输出（关键帧/视频/配音/成片）都过审核并写 `moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列，不自动重跑。
-- 授权留痕 `asset_consent`（likeness/voice/copyright）；真人肖像/声音克隆必须 valid 授权，否则 422 `CONSENT_REQUIRED`。
+- 输入（剧本/分镜/参考图/prompt）与输出（关键帧/视频/配音/成片）都过审核并写 `erik_moderation_record`；blocked → 任务 failed `moderation_blocked` + 人工复核队列，不自动重跑。
+- 授权留痕 `erik_asset_consent`（likeness/voice/copyright）；真人肖像/声音克隆必须 valid 授权，否则 422 `CONSENT_REQUIRED`。
 - AI 标识：成片强制显式水印/角标（文本可配）+ 隐式元数据（工具、render_job_id、内容编号）；独立产物写隐式元数据；不可完全关闭。
 - 数据与隐私：软删除 + 回收站、留存清理（保留 N 版、失败产物 TTL、prompt/原始报文保留期）、数据导出（P1）、审计只追加。
 
 ## 10. 模型网关与多模型
 
-- DB 配置：`provider → provider_model → model_route（tenant? × kind × purpose × priority）→ model_price（effective_from）`；租户 BYOK（`provider_credential`，密文、只写不读）。
+- DB 配置：`erik_provider → erik_provider_model → erik_model_route（tenant? × kind × purpose × priority）→ erik_model_price（effective_from）`；租户 BYOK（`erik_provider_credential`，密文、只写不读）。
 - 路由解析：租户路由覆盖全局；参数合并（默认值 ← 路由参数 ← 请求参数，白名单校验）；能力校验；候选链/价格写入任务快照。
 - fallback：仅 transient/熔断打开时按 priority 尝试下一候选（≤2 次）；content/moderation_blocked/invalid 不 fallback。
 - 新增供应商 = 新 adapter 类 + 后台配置，不改业务代码。

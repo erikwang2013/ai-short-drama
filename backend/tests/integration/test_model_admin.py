@@ -52,21 +52,21 @@ def _clear_redis_keys() -> None:
 def _cleanup(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM provider WHERE code LIKE :prefix"),
+            text("DELETE FROM erik_provider WHERE code LIKE :prefix"),
             {"prefix": f"{PROVIDER_CODE_PREFIX}%"},
         )
         conn.execute(
             text(
-                "DELETE FROM tenant WHERE id IN ("
-                "SELECT tm.tenant_id FROM tenant_member tm "
-                "JOIN app_user u ON u.id = tm.user_id "
+                "DELETE FROM erik_tenant WHERE id IN ("
+                "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                "JOIN erik_app_user u ON u.id = tm.user_id "
                 "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
         )
         conn.execute(
             text(
-                "DELETE FROM app_user "
+                "DELETE FROM erik_app_user "
                 "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -149,7 +149,7 @@ def _admin_tenant_id(app_db: ModuleType, user_id: str) -> str:
     return str(
         _scalar(
             app_db,
-            "SELECT tenant_id FROM tenant_member WHERE user_id = :u LIMIT 1",
+            "SELECT tenant_id FROM erik_tenant_member WHERE user_id = :u LIMIT 1",
             u=user_id,
         )
     )
@@ -161,14 +161,14 @@ def _model_audits(
     if action is not None:
         return _rows(
             app_db,
-            "SELECT action, target_id, meta FROM audit_log "
+            "SELECT action, target_id, meta FROM erik_audit_log "
             "WHERE tenant_id = :t AND action = :a ORDER BY id",
             t=tenant_id,
             a=action,
         )
     return _rows(
         app_db,
-        "SELECT action, target_id, meta FROM audit_log "
+        "SELECT action, target_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'model.%' ORDER BY id",
         t=tenant_id,
     )

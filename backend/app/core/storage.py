@@ -223,7 +223,7 @@ def get_storage() -> Storage:
 def storage_used_bytes(session: Session, tenant_id: uuid.UUID) -> Decimal:
     used = session.scalar(
         text(
-            "SELECT used FROM quota_usage "
+            "SELECT used FROM erik_quota_usage "
             "WHERE tenant_id = :tid AND metric = 'storage_bytes' AND period_start = :p"
         ),
         {"tid": tenant_id, "p": STORAGE_PERIOD},
@@ -238,10 +238,10 @@ def add_storage_usage(session: Session, tenant_id: uuid.UUID, delta_bytes: int) 
     """
     session.execute(
         text(
-            "INSERT INTO quota_usage (tenant_id, metric, period_start, used) "
+            "INSERT INTO erik_quota_usage (tenant_id, metric, period_start, used) "
             "VALUES (:tid, 'storage_bytes', :p, GREATEST(CAST(:delta AS numeric), 0)) "
             "ON CONFLICT (tenant_id, metric, period_start) "
-            "DO UPDATE SET used = GREATEST(quota_usage.used + CAST(:delta AS numeric), 0)"
+            "DO UPDATE SET used = GREATEST(erik_quota_usage.used + CAST(:delta AS numeric), 0)"
         ),
         {"tid": tenant_id, "p": STORAGE_PERIOD, "delta": delta_bytes},
     )

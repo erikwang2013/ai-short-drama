@@ -112,9 +112,9 @@ def _test_tenant_ids(app_db: ModuleType) -> list[str]:
     with app_db.engine.connect() as conn:
         rows = conn.execute(
             text(
-                "SELECT DISTINCT t.id FROM tenant t "
-                "JOIN tenant_member tm ON tm.tenant_id = t.id "
-                "JOIN app_user u ON u.id = tm.user_id "
+                "SELECT DISTINCT t.id FROM erik_tenant t "
+                "JOIN erik_tenant_member tm ON tm.tenant_id = t.id "
+                "JOIN erik_app_user u ON u.id = tm.user_id "
                 "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern"
             ),
             {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -126,23 +126,23 @@ def _cleanup(app_db: ModuleType) -> None:
     _delete_prefixes([f"tenants/{tid}/" for tid in _test_tenant_ids(app_db)])
     pattern = f"%{TEST_EMAIL_DOMAIN}"
     subquery = (
-        "SELECT tm.tenant_id FROM tenant_member tm "
-        "JOIN app_user u ON u.id = tm.user_id "
+        "SELECT tm.tenant_id FROM erik_tenant_member tm "
+        "JOIN erik_app_user u ON u.id = tm.user_id "
         "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern"
     )
     with app_db.engine.begin() as conn:
-        for table in ("quota_usage", "upload"):
+        for table in ("erik_quota_usage", "erik_upload"):
             conn.execute(
                 text(f"DELETE FROM {table} WHERE tenant_id IN ({subquery})"),
                 {"pattern": pattern},
             )
         conn.execute(
-            text(f"DELETE FROM tenant WHERE id IN ({subquery})"),
+            text(f"DELETE FROM erik_tenant WHERE id IN ({subquery})"),
             {"pattern": pattern},
         )
         conn.execute(
             text(
-                "DELETE FROM app_user "
+                "DELETE FROM erik_app_user "
                 "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
             ),
             {"pattern": pattern},
@@ -244,7 +244,7 @@ def member(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO tenant_member (tenant_id, user_id, role) "
+                "INSERT INTO erik_tenant_member (tenant_id, user_id, role) "
                 "VALUES (:t, :u, :r)"
             ),
             {"t": team_id, "u": user["id"], "r": role},

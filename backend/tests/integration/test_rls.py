@@ -16,13 +16,13 @@ def tenants(app_db: ModuleType) -> Iterator[tuple[uuid.UUID, uuid.UUID]]:
         for tid in (t1, t2):
             conn.execute(
                 text(
-                    "INSERT INTO tenant (id, name, type, plan_code) "
+                    "INSERT INTO erik_tenant (id, name, type, plan_code) "
                     "VALUES (:id, :name, 'personal', 'personal_free')"
                 ),
                 {"id": tid, "name": f"rls-test-{tid.hex}"},
             )
             conn.execute(
-                text("INSERT INTO project (tenant_id, name) VALUES (:tid, :name)"),
+                text("INSERT INTO erik_project (tenant_id, name) VALUES (:tid, :name)"),
                 {"tid": tid, "name": f"project-{tid.hex}"},
             )
     try:
@@ -30,8 +30,8 @@ def tenants(app_db: ModuleType) -> Iterator[tuple[uuid.UUID, uuid.UUID]]:
     finally:
         with app_db.engine.begin() as conn:
             for tid in (t1, t2):
-                conn.execute(text("DELETE FROM project WHERE tenant_id = :tid"), {"tid": tid})
-                conn.execute(text("DELETE FROM tenant WHERE id = :tid"), {"tid": tid})
+                conn.execute(text("DELETE FROM erik_project WHERE tenant_id = :tid"), {"tid": tid})
+                conn.execute(text("DELETE FROM erik_tenant WHERE id = :tid"), {"tid": tid})
 
 
 def test_with_tenant_isolates_rows(
@@ -62,7 +62,7 @@ def test_with_tenant_rollback_no_context_leak(
 
     with app_db.engine.connect() as conn:
         rolled_back = conn.execute(
-            text("SELECT count(*) FROM project WHERE name = :name"),
+            text("SELECT count(*) FROM erik_project WHERE name = :name"),
             {"name": f"rolled-back-{t1.hex}"},
         ).scalar_one()
         assert rolled_back == 0

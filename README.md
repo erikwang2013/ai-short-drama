@@ -13,11 +13,11 @@
 AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产状态管理系统**：
 
 - **结构化镜头（Shot）是核心聚合根**：景别、机位、运镜、动作、对白、情绪、时长、资产绑定、连续性锚点全部落库，由状态机驱动。
-- **资产库保障一致性**：角色 / 场景 / 道具 / 服装 / 风格统一为 `asset + asset_version`；参考图注入 + 轴线/站位约束 + 生成后规则校验 + 人工审片，四层保障。
-- **状态机 + 任务队列保障可重跑**：任意镜头、任意阶段可单镜头重跑 / 批量重跑；每次 provider 调用单独落 `generation_attempt`，失败可追溯。
+- **资产库保障一致性**：角色 / 场景 / 道具 / 服装 / 风格统一为 `erik_asset + erik_asset_version`；参考图注入 + 轴线/站位约束 + 生成后规则校验 + 人工审片，四层保障。
+- **状态机 + 任务队列保障可重跑**：任意镜头、任意阶段可单镜头重跑 / 批量重跑；每次 provider 调用单独落 `erik_generation_attempt`，失败可追溯。
 - **审片与版本保障可交付**：审片队列、版本快照与恢复、FFmpeg 分阶段合成导出、AI 生成显式 + 隐式标识。
-- **多租户与计费支撑三类客户**：同一内核，通过 `plan + tenant.settings` 配置化出三种模式与计费。
-- **模型网关隔离供应商**：`provider → provider_model → model_route → model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
+- **多租户与计费支撑三类客户**：同一内核，通过 `erik_plan + erik_tenant.settings` 配置化出三种模式与计费。
+- **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
 当前版本 **v1.2.0**：在 v1.1.0 后端生产内核基础上，补齐全局 API 限流/防刷与缓存击穿/穿透/雪崩基础防护（IP + 租户 `api_rpm` 滑动窗口、TTL 抖动、singleflight、负缓存）、生产密钥校验、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储与 `post|put` 预签名上传（nginx 8090 S3 上传代理 + `scripts/init_storage.py`）、国内外主流大模型适配（OpenAI 兼容 / Anthropic Claude / Google Gemini 及 Provider 预设，管理端可配置接口地址与加密密钥并探测连通性），并新增架构/功能/请求周期/生命周期 SVG 图与项目功能/目录说明。开发文档、开发任务、规划、ADR 与静态官网源码位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
@@ -37,7 +37,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 生成流水线 | 关键帧、视频（两段式 submit→poll→finalize）、配音（按对白行）、字幕 SRT、连续性校验、审片、FFmpeg 分阶段渲染导出 |
 | 一致性 | 资产 ID 绑定 → 参考图注入 → 轴线/站位/服装连续规则 → 生成后校验与人工审片；陈旧结果 `stale` 不覆盖当前版本 |
 | 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 优先级路由、能力校验、参数白名单、transient fallback（≤2）、熔断、按生效时间版本化计价、租户 BYOK |
-| 计费与成本 | credits 账本、`credit_hold` 预扣/结算/释放、三级预算（项目/剧集/镜头）、每日上限、80%/100% 告警、成本-收入毛利 |
+| 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算（项目/剧集/镜头）、每日上限、80%/100% 告警、成本-收入毛利 |
 | 审核与合规 | 输入/输出双向内容审核门禁与人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 |
 | 安全基线 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描/去 EXIF/防炸弹、SSRF/DNS rebinding 防护、审计只追加、密钥加密与轮换 |
 | 协作 | 审片队列、时间点批注、通知中心（站内+邮件）、回收站/恢复、审计日志、运营后台 |
@@ -63,7 +63,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 模型网关 | Provider/Model/Route/Price 配置、加密凭据与 BYOK、参数合并与能力校验、transient fallback、直接扣费、模型目录与默认 seed、国内外主流大模型预设 | ✅ 已交付（真实图像/视频/语音供应商实现按商务接入） |
 | 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本/授权/绑定/派生随 A3–A8 |
 | 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | ⏳ 规划（G/R 任务） |
-| 计费与成本 | credits 直接扣费/可用额度已交付；`credit_hold` 预扣、三级预算、告警与成本看板 | 🟡 部分交付（G1） |
+| 计费与成本 | credits 直接扣费/可用额度已交付；`erik_credit_hold` 预扣、三级预算、告警与成本看板 | 🟡 部分交付（G1） |
 | 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台 FE 规划中） |
 
 | 模式 | 用户 | 核心诉求 | 形态 |
@@ -85,7 +85,7 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 
 ![镜头与任务生命周期](docs/assets/zh/lifecycle.svg)
 
-镜头状态机：`draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`；失败回退到对应阶段（`failed_stage` / `last_error`），PATCH 已通过/已渲染镜头会回到 `storyboard_ready`，任务完成时若 `rev` 变化或已锁定则结果标记 `stale=true` 且不覆盖当前版本。任务生命周期：`queued → running → attempt(s) → succeeded/failed`，transient 错误最多 fallback 2 次，内容/参数错误不 fallback，成功按实际用量直接扣费并写 `credit_ledger`。
+镜头状态机：`draft → storyboard_ready → assets_bound → keyframe_generating → keyframe_ready → video_generating → video_ready → continuity_checking → review_pending → approved → rendered`；失败回退到对应阶段（`failed_stage` / `last_error`），PATCH 已通过/已渲染镜头会回到 `storyboard_ready`，任务完成时若 `rev` 变化或已锁定则结果标记 `stale=true` 且不覆盖当前版本。任务生命周期：`queued → running → attempt(s) → succeeded/failed`，transient 错误最多 fallback 2 次，内容/参数错误不 fallback，成功按实际用量直接扣费并写 `erik_credit_ledger`。
 
 **技术栈**：Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2（同步 + psycopg3）· Alembic · Celery + RabbitMQ · Redis · PostgreSQL 18（`uuidv7()`、RLS、审计月分区）· MinIO 或 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容）· ClamAV · nginx 媒体网关与 S3 上传代理 · FFmpeg（分阶段渲染、AI 标识，规划）· Vue3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI（规划）· OpenTelemetry + Prometheus + Sentry（规划）。
 
@@ -93,9 +93,9 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 
 **关键设计**：
 
-- 所有生成（含 LLM 结构化）落 `generation_task`，每次重试/fallback 落 `generation_attempt`；两段式视频任务轮询不占 worker。
-- 任务快照（`input_snapshot` / `render_job.shot_versions`）冻结输入，配置变更不影响已排队任务。
-- 模型网关：`provider → provider_model → model_route（tenant? × kind × purpose × priority）→ model_price（effective_from）`；新增供应商 = 新 adapter 类 + 后台配置。
+- 所有生成（含 LLM 结构化）落 `erik_generation_task`，每次重试/fallback 落 `erik_generation_attempt`；两段式视频任务轮询不占 worker。
+- 任务快照（`input_snapshot` / `erik_render_job.shot_versions`）冻结输入，配置变更不影响已排队任务。
+- 模型网关：`erik_provider → erik_provider_model → erik_model_route（tenant? × kind × purpose × priority）→ erik_model_price（effective_from）`；新增供应商 = 新 adapter 类 + 后台配置。
 - 对象存储走 S3 兼容协议：默认 MinIO，可切自研 `erikwang2013/oss`（`S3_ENDPOINT` 切换，上传签名支持 `S3_PRESIGN_MODE=post|put`）。
 - API 版本化：所有业务接口挂在 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
 
@@ -215,7 +215,7 @@ cd frontend && pnpm install && pnpm dev   # 规划中（W1 任务 FE1 起）
 6. **连续性 / 审片**：规则校验 → 审片队列（通过 / 驳回 / 需修改）→ 版本对比与恢复。
 7. **合成导出**：FFmpeg 分阶段合成（9:16 默认、字幕、响度归一、AI 显式水印 + 隐式元数据）→ 下载成片。
 
-接口遵循 `/api/v1`（`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`）；三种模式的流程检查点、权限与配额由 `plan.features` + `tenant.settings` 配置。
+接口遵循 `/api/v1`（`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`）；三种模式的流程检查点、权限与配额由 `erik_plan.features` + `erik_tenant.settings` 配置。
 
 ## 文档索引
 

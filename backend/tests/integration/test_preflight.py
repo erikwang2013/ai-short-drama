@@ -29,7 +29,7 @@ def confirmed_flow(
     ep = make_episode(client, hdrs, pid)
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE episode SET script_status = 'confirmed' WHERE id = :id"),
+            text("UPDATE erik_episode SET script_status = 'confirmed' WHERE id = :id"),
             {"id": ep["id"]},
         )
     return {
@@ -43,7 +43,7 @@ def confirmed_flow(
 def set_balance(app_db: ModuleType, tenant_id: str, value: str) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE billing_account SET credit_balance = :v WHERE tenant_id = :t"),
+            text("UPDATE erik_billing_account SET credit_balance = :v WHERE tenant_id = :t"),
             {"v": value, "t": tenant_id},
         )
 
@@ -102,7 +102,7 @@ def test_unconfirmed_episode_and_invalid_action(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE episode SET script_status = 'structured' WHERE id = :id"),
+            text("UPDATE erik_episode SET script_status = 'structured' WHERE id = :id"),
             {"id": ep["id"]},
         )
     assert codes(preflight(client, hdrs, ep["id"])) == [
@@ -165,7 +165,7 @@ def test_confirmed_episode_blockers_credits_and_validator(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("DELETE FROM billing_account WHERE tenant_id = :t"), {"t": tid}
+            text("DELETE FROM erik_billing_account WHERE tenant_id = :t"), {"t": tid}
         )
     missing = preflight(client, hdrs, ep_id)
     expect(missing, 200)
@@ -259,7 +259,7 @@ def test_orphan_shot_referencing_soft_deleted_scene(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE scene SET deleted_at = now() WHERE id = :id"),
+            text("UPDATE erik_scene SET deleted_at = now() WHERE id = :id"),
             {"id": scene2["id"]},
         )
 
@@ -286,34 +286,34 @@ def test_preflight_has_no_side_effects(
         return {
             "episode": rows(
                 app_db,
-                "SELECT id, script_status, updated_at, deleted_at FROM episode "
+                "SELECT id, script_status, updated_at, deleted_at FROM erik_episode "
                 "WHERE tenant_id = :t ORDER BY id",
                 t=tid,
             ),
             "scene": rows(
                 app_db,
-                "SELECT id, updated_at, deleted_at FROM scene "
+                "SELECT id, updated_at, deleted_at FROM erik_scene "
                 "WHERE tenant_id = :t ORDER BY id",
                 t=tid,
             ),
             "shot": rows(
                 app_db,
-                "SELECT id, rev, updated_at, deleted_at FROM shot "
+                "SELECT id, rev, updated_at, deleted_at FROM erik_shot "
                 "WHERE tenant_id = :t ORDER BY id",
                 t=tid,
             ),
             "audit": scalar(
-                app_db, "SELECT count(*) FROM audit_log WHERE tenant_id = :t", t=tid
+                app_db, "SELECT count(*) FROM erik_audit_log WHERE tenant_id = :t", t=tid
             ),
             "ledger": scalar(
-                app_db, "SELECT count(*) FROM credit_ledger WHERE tenant_id = :t", t=tid
+                app_db, "SELECT count(*) FROM erik_credit_ledger WHERE tenant_id = :t", t=tid
             ),
             "hold": scalar(
-                app_db, "SELECT count(*) FROM credit_hold WHERE tenant_id = :t", t=tid
+                app_db, "SELECT count(*) FROM erik_credit_hold WHERE tenant_id = :t", t=tid
             ),
             "balance": scalar(
                 app_db,
-                "SELECT credit_balance FROM billing_account WHERE tenant_id = :t",
+                "SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :t",
                 t=tid,
             ),
         }

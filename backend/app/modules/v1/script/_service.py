@@ -39,7 +39,7 @@ def find_alive_episode(
     row = session.execute(
         text(
             "SELECT e.id, e.project_id, e.script_status, e.script_raw, e.structured_script "
-            "FROM episode e JOIN project p ON p.id = e.project_id "
+            "FROM erik_episode e JOIN erik_project p ON p.id = e.project_id "
             "WHERE e.id = :id AND e.tenant_id = :tid AND e.deleted_at IS NULL "
             "AND p.tenant_id = :tid AND p.deleted_at IS NULL"
         ),
@@ -59,7 +59,7 @@ def _alive_episode(
 
 def _episode_status(session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUID) -> str:
     status: str | None = session.scalar(
-        text("SELECT script_status FROM episode WHERE id = :id AND tenant_id = :tid"),
+        text("SELECT script_status FROM erik_episode WHERE id = :id AND tenant_id = :tid"),
         {"id": episode_id, "tid": tenant_id},
     )
     return status or "empty"
@@ -72,7 +72,7 @@ def _persist_blocked_record(tenant_id: uuid.UUID, record: Any) -> None:
     with with_tenant(tenant_id) as session:
         session.execute(
             text(
-                "INSERT INTO moderation_record (tenant_id, project_id, target_type, "
+                "INSERT INTO erik_moderation_record (tenant_id, project_id, target_type, "
                 "target_id, direction, provider, policy_version, status, categories, raw) "
                 "VALUES (:tenant_id, :project_id, :target_type, :target_id, :direction, "
                 ":provider, :policy_version, :status, CAST(:categories AS jsonb), "
@@ -195,7 +195,7 @@ def request_structure(
         return task.id, False
     session.execute(
         text(
-            "UPDATE episode SET script_status = 'structuring', updated_at = now() "
+            "UPDATE erik_episode SET script_status = 'structuring', updated_at = now() "
             "WHERE id = :id AND tenant_id = :tid"
         ),
         {"id": episode_id, "tid": tenant_id},
@@ -230,7 +230,7 @@ def update_structured_script(
     data = json.dumps(payload.model_dump(mode="json"), ensure_ascii=False)
     session.execute(
         text(
-            "UPDATE episode SET structured_script = CAST(:data AS jsonb), updated_at = now() "
+            "UPDATE erik_episode SET structured_script = CAST(:data AS jsonb), updated_at = now() "
             "WHERE id = :id AND tenant_id = :tid"
         ),
         {"data": data, "id": episode_id, "tid": tenant_id},
@@ -257,7 +257,7 @@ def confirm_script(
     row = _alive_episode(session, tenant_id, episode_id)
     has_scenes = session.scalar(
         text(
-            "SELECT 1 FROM scene WHERE episode_id = :eid AND tenant_id = :tid "
+            "SELECT 1 FROM erik_scene WHERE episode_id = :eid AND tenant_id = :tid "
             "AND deleted_at IS NULL LIMIT 1"
         ),
         {"eid": episode_id, "tid": tenant_id},
@@ -286,7 +286,7 @@ def confirm_script(
         scenes.append(created)
     session.execute(
         text(
-            "UPDATE episode SET script_status = 'confirmed', updated_at = now() "
+            "UPDATE erik_episode SET script_status = 'confirmed', updated_at = now() "
             "WHERE id = :id AND tenant_id = :tid"
         ),
         {"id": episode_id, "tid": tenant_id},

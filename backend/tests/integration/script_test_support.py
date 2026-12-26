@@ -29,7 +29,7 @@ def fetch_one(app_db: ModuleType, sql: str, **params: Any) -> dict[str, Any] | N
 
 
 def task_row(app_db: ModuleType, task_id: str) -> dict[str, Any]:
-    row = fetch_one(app_db, "SELECT * FROM generation_task WHERE id = :id", id=task_id)
+    row = fetch_one(app_db, "SELECT * FROM erik_generation_task WHERE id = :id", id=task_id)
     assert row is not None
     return row
 
@@ -37,13 +37,13 @@ def task_row(app_db: ModuleType, task_id: str) -> dict[str, Any]:
 def attempts(app_db: ModuleType, task_id: str) -> list[dict[str, Any]]:
     return fetch_all(
         app_db,
-        "SELECT * FROM generation_attempt WHERE task_id = :id ORDER BY attempt_no",
+        "SELECT * FROM erik_generation_attempt WHERE task_id = :id ORDER BY attempt_no",
         id=task_id,
     )
 
 
 def ledgers(app_db: ModuleType, task_id: str) -> list[dict[str, Any]]:
-    return fetch_all(app_db, "SELECT * FROM credit_ledger WHERE task_id = :id", id=task_id)
+    return fetch_all(app_db, "SELECT * FROM erik_credit_ledger WHERE task_id = :id", id=task_id)
 
 
 def records(
@@ -52,12 +52,12 @@ def records(
     if direction is None:
         return fetch_all(
             app_db,
-            "SELECT * FROM moderation_record WHERE target_id = :tid ORDER BY created_at, id",
+            "SELECT * FROM erik_moderation_record WHERE target_id = :tid ORDER BY created_at, id",
             tid=episode_id,
         )
     return fetch_all(
         app_db,
-        "SELECT * FROM moderation_record WHERE target_id = :tid AND direction = :d",
+        "SELECT * FROM erik_moderation_record WHERE target_id = :tid AND direction = :d",
         tid=episode_id,
         d=direction,
     )
@@ -167,7 +167,7 @@ def seed_episode(
     route = seed_llm(app_db, team_id, second=second_route) if seed else {}
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE billing_account SET credit_balance = :b WHERE tenant_id = :t"),
+            text("UPDATE erik_billing_account SET credit_balance = :b WHERE tenant_id = :t"),
             {"b": Decimal(balance), "t": team_id},
         )
     return {

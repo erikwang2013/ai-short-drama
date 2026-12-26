@@ -100,7 +100,7 @@ def test_list_projects_filters_and_cursor_pagination(
     project(client, headers(other_tokens, other_team), "Alpha Other")
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE project SET status = 'archived' WHERE id = :id"),
+            text("UPDATE erik_project SET status = 'archived' WHERE id = :id"),
             {"id": created[1]["id"]},
         )
 

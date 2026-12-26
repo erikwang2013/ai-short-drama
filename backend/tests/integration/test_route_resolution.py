@@ -145,7 +145,7 @@ def test_priority_tie_break_is_deterministic_by_created_at_then_id(
     tenant = _create_team(route_client, headers)
     kind = "llm"
     insert_sql = text(
-        "INSERT INTO model_route (id, tenant_id, kind, purpose, provider_model_id, params, "
+        "INSERT INTO erik_model_route (id, tenant_id, kind, purpose, provider_model_id, params, "
         "priority, enabled, created_at) VALUES (:id, NULL, :k, :p, :pm, '{}'::jsonb, :pr, "
         "true, :ts)"
     )

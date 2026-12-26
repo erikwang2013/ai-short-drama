@@ -36,7 +36,7 @@ def _read_balance(session: Session, tenant_id: uuid.UUID) -> Decimal | None:
     # billing_account's ORM class lives in the tenant module; cross-module model
     # imports are forbidden by import-linter, so billing_account uses locked SQL.
     value = session.scalar(
-        text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid"),
+        text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
         {"tid": tenant_id},
     )
     return None if value is None else _credits(value)
@@ -44,7 +44,7 @@ def _read_balance(session: Session, tenant_id: uuid.UUID) -> Decimal | None:
 
 def _lock_balance(session: Session, tenant_id: uuid.UUID) -> Decimal:
     value = session.scalar(
-        text("SELECT credit_balance FROM billing_account WHERE tenant_id = :tid FOR UPDATE"),
+        text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid FOR UPDATE"),
         {"tid": tenant_id},
     )
     if value is None:
@@ -104,7 +104,7 @@ def consume_direct(
         with session.begin_nested():
             session.execute(
                 text(
-                    "UPDATE billing_account SET credit_balance = :balance, updated_at = :now "
+                    "UPDATE erik_billing_account SET credit_balance = :balance, updated_at = :now "
                     "WHERE tenant_id = :tid"
                 ),
                 {"balance": new_balance, "now": _now(), "tid": tenant_uuid},

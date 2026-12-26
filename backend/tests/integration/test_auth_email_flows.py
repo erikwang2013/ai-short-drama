@@ -73,16 +73,16 @@ def email_client(
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
                 text(
-                    "DELETE FROM app_user "
+                    "DELETE FROM erik_app_user "
                     "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -161,7 +161,7 @@ def test_verify_email_register_mail_single_use(
 
     stored = _rows(
         app_db,
-        "SELECT purpose, token_hash, used_at FROM auth_token WHERE user_id = :uid",
+        "SELECT purpose, token_hash, used_at FROM erik_auth_token WHERE user_id = :uid",
         uid=user_id,
     )
     assert len(stored) == 1
@@ -169,20 +169,20 @@ def test_verify_email_register_mail_single_use(
     assert stored[0].token_hash == hash_token(raw)
     assert stored[0].used_at is None
     assert (
-        _scalar(app_db, "SELECT email_verified_at FROM app_user WHERE id = :uid", uid=user_id)
+        _scalar(app_db, "SELECT email_verified_at FROM erik_app_user WHERE id = :uid", uid=user_id)
         is None
     )
 
     verified = email_client.post("/api/v1/auth/verify-email", json={"token": raw})
     assert verified.status_code == 200, verified.text
     assert (
-        _scalar(app_db, "SELECT email_verified_at FROM app_user WHERE id = :uid", uid=user_id)
+        _scalar(app_db, "SELECT email_verified_at FROM erik_app_user WHERE id = :uid", uid=user_id)
         is not None
     )
 
     audits = _rows(
         app_db,
-        "SELECT action, target_type, target_id, meta FROM audit_log "
+        "SELECT action, target_type, target_id, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.email_verified'",
         uid=user_id,
     )
@@ -226,7 +226,7 @@ def test_verify_email_resend_expired_and_wrong_purpose(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE auth_token SET expires_at = now() - interval '1 minute' "
+                "UPDATE erik_auth_token SET expires_at = now() - interval '1 minute' "
                 "WHERE user_id = :uid"
             ),
             {"uid": user_id},
@@ -273,7 +273,7 @@ def test_forgot_password_identical_response(
 
     audits = _rows(
         app_db,
-        "SELECT action, meta FROM audit_log "
+        "SELECT action, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.password_reset_requested'",
         uid=user_id,
     )
@@ -282,7 +282,7 @@ def test_forgot_password_identical_response(
 
     stored = _rows(
         app_db,
-        "SELECT purpose, token_hash FROM auth_token "
+        "SELECT purpose, token_hash FROM erik_auth_token "
         "WHERE user_id = :uid AND purpose = 'reset_password'",
         uid=user_id,
     )
@@ -315,7 +315,7 @@ def test_reset_password_revokes_sessions_and_tokens(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE auth_token SET expires_at = now() - interval '1 minute' "
+                "UPDATE erik_auth_token SET expires_at = now() - interval '1 minute' "
                 "WHERE user_id = :uid"
             ),
             {"uid": user_id},
@@ -346,7 +346,7 @@ def test_reset_password_revokes_sessions_and_tokens(
     user = _rows(
         app_db,
         "SELECT auth_version, password_changed_at, password_hash "
-        "FROM app_user WHERE id = :uid",
+        "FROM erik_app_user WHERE id = :uid",
         uid=user_id,
     )[0]
     assert user.auth_version == 2
@@ -356,7 +356,7 @@ def test_reset_password_revokes_sessions_and_tokens(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -385,7 +385,7 @@ def test_reset_password_revokes_sessions_and_tokens(
 
     audits = _rows(
         app_db,
-        "SELECT action, meta FROM audit_log "
+        "SELECT action, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.password_reset'",
         uid=user_id,
     )
@@ -421,7 +421,10 @@ def test_password_change_rate_limited_before_password_verify(
     assert blocked.status_code == 429
     assert blocked.json()["code"] == "RATE_LIMITED"
     assert int(blocked.headers["retry-after"]) >= 1
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :uid", uid=user_id) == 1
+    assert (
+        _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :uid", uid=user_id)
+        == 1
+    )
 
 
 def test_change_password_requires_current_password(
@@ -454,11 +457,14 @@ def test_change_password_requires_current_password(
     )
     assert wrong.status_code == 403
     assert wrong.json()["code"] == "INVALID_PASSWORD"
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :uid", uid=user_id) == 1
+    assert (
+        _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :uid", uid=user_id)
+        == 1
+    )
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM audit_log "
+            "SELECT count(*) FROM erik_audit_log "
             "WHERE actor_id = :uid AND action = 'auth.password_changed'",
             uid=user_id,
         )
@@ -471,11 +477,14 @@ def test_change_password_requires_current_password(
         headers=headers,
     )
     assert changed.status_code == 200, changed.text
-    assert _scalar(app_db, "SELECT auth_version FROM app_user WHERE id = :uid", uid=user_id) == 2
+    assert (
+        _scalar(app_db, "SELECT auth_version FROM erik_app_user WHERE id = :uid", uid=user_id)
+        == 2
+    )
     assert (
         _scalar(
             app_db,
-            "SELECT password_changed_at FROM app_user WHERE id = :uid",
+            "SELECT password_changed_at FROM erik_app_user WHERE id = :uid",
             uid=user_id,
         )
         is not None
@@ -483,7 +492,7 @@ def test_change_password_requires_current_password(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -505,7 +514,7 @@ def test_change_password_requires_current_password(
 
     audits = _rows(
         app_db,
-        "SELECT meta FROM audit_log "
+        "SELECT meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.password_changed'",
         uid=user_id,
     )
@@ -541,7 +550,7 @@ def test_email_change_requires_password_and_sends_two_emails(
     assert wrong.json()["code"] == "INVALID_PASSWORD"
     assert capture_mailer.sent == []
     assert (
-        _scalar(app_db, "SELECT pending_email FROM app_user WHERE id = :uid", uid=user_id)
+        _scalar(app_db, "SELECT pending_email FROM erik_app_user WHERE id = :uid", uid=user_id)
         is None
     )
 
@@ -583,7 +592,7 @@ def test_email_change_requires_password_and_sends_two_emails(
 
     user = _rows(
         app_db,
-        "SELECT email, pending_email, auth_version FROM app_user WHERE id = :uid",
+        "SELECT email, pending_email, auth_version FROM erik_app_user WHERE id = :uid",
         uid=user_id,
     )[0]
     assert user.email == email
@@ -592,7 +601,7 @@ def test_email_change_requires_password_and_sends_two_emails(
 
     audits = _rows(
         app_db,
-        "SELECT action, meta FROM audit_log "
+        "SELECT action, meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.email_change_requested'",
         uid=user_id,
     )
@@ -632,7 +641,7 @@ def test_email_change_confirm_updates_email_and_bumps_auth_version(
     user = _rows(
         app_db,
         "SELECT email, pending_email, auth_version, email_verified_at "
-        "FROM app_user WHERE id = :uid",
+        "FROM erik_app_user WHERE id = :uid",
         uid=user_id,
     )[0]
     assert user.email == new_email
@@ -650,7 +659,7 @@ def test_email_change_confirm_updates_email_and_bumps_auth_version(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM user_session WHERE user_id = :uid AND revoked_at IS NULL",
+            "SELECT count(*) FROM erik_user_session WHERE user_id = :uid AND revoked_at IS NULL",
             uid=user_id,
         )
         == 0
@@ -670,7 +679,7 @@ def test_email_change_confirm_updates_email_and_bumps_auth_version(
 
     audits = _rows(
         app_db,
-        "SELECT meta FROM audit_log "
+        "SELECT meta FROM erik_audit_log "
         "WHERE actor_id = :uid AND action = 'auth.email_change_confirmed'",
         uid=user_id,
     )
@@ -705,7 +714,7 @@ def test_email_change_confirm_conflict_returns_409(
 
     user = _rows(
         app_db,
-        "SELECT email, pending_email, auth_version FROM app_user WHERE id = :uid",
+        "SELECT email, pending_email, auth_version FROM erik_app_user WHERE id = :uid",
         uid=user_id,
     )[0]
     assert user.email == email_a

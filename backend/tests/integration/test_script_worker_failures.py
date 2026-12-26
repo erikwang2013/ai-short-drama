@@ -39,7 +39,7 @@ def _stub_send_task(project_client: TestClient, monkeypatch: pytest.MonkeyPatch)
 def _cleanup_p5_providers(app_db: ModuleType) -> Iterator[None]:
     yield
     with app_db.engine.begin() as conn:
-        conn.execute(text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
+        conn.execute(text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P5_PREFIX}%"})
 
 
 class _FailingOutputModeration:
@@ -69,7 +69,7 @@ class _RaisingLLM:
 def _balance(app_db: ModuleType, tenant_id: str) -> Decimal:
     row = _fetch_one(
         app_db,
-        "SELECT credit_balance FROM billing_account WHERE tenant_id = :t",
+        "SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :t",
         t=tenant_id,
     )
     assert row is not None
@@ -100,7 +100,7 @@ def _assert_failed_cleanly(
     assert _balance(app_db, fx["team_id"]) == Decimal(balance)
     stuck = _fetch_one(
         app_db,
-        "SELECT count(*) AS n FROM generation_task "
+        "SELECT count(*) AS n FROM erik_generation_task "
         "WHERE episode_id = :e AND status IN ('queued', 'running')",
         e=fx["episode_id"],
     )

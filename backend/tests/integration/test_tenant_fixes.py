@@ -68,16 +68,16 @@ def tenant_fixes_client(
         with app_db.engine.begin() as conn:
             conn.execute(
                 text(
-                    "DELETE FROM tenant WHERE id IN ("
-                    "SELECT tm.tenant_id FROM tenant_member tm "
-                    "JOIN app_user u ON u.id = tm.user_id "
+                    "DELETE FROM erik_tenant WHERE id IN ("
+                    "SELECT tm.tenant_id FROM erik_tenant_member tm "
+                    "JOIN erik_app_user u ON u.id = tm.user_id "
                     "WHERE u.email LIKE :pattern OR u.pending_email LIKE :pattern)"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
             )
             conn.execute(
                 text(
-                    "DELETE FROM app_user "
+                    "DELETE FROM erik_app_user "
                     "WHERE email LIKE :pattern OR pending_email LIKE :pattern"
                 ),
                 {"pattern": f"%{TEST_EMAIL_DOMAIN}"},
@@ -232,7 +232,7 @@ def test_settings_patch_merges_sections_and_rejects_invalid(
     assert (
         _scalar(
             app_db,
-            "SELECT settings->'limits'->>'seats' FROM tenant WHERE id = :t",
+            "SELECT settings->'limits'->>'seats' FROM erik_tenant WHERE id = :t",
             t=team_id,
         )
         == "20"
@@ -240,7 +240,7 @@ def test_settings_patch_merges_sections_and_rejects_invalid(
     assert (
         _scalar(
             app_db,
-            "SELECT settings->'limits'->>'concurrency' FROM tenant WHERE id = :t",
+            "SELECT settings->'limits'->>'concurrency' FROM erik_tenant WHERE id = :t",
             t=team_id,
         )
         == "8"
@@ -279,7 +279,7 @@ def test_new_invite_supersedes_pending_invite_for_same_email(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_invite WHERE tenant_id = :t AND accepted_at IS NULL",
+            "SELECT count(*) FROM erik_tenant_invite WHERE tenant_id = :t AND accepted_at IS NULL",
             t=team_id,
         )
         == 1
@@ -287,7 +287,7 @@ def test_new_invite_supersedes_pending_invite_for_same_email(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_invite WHERE tenant_id = :t AND token_hash = :h",
+            "SELECT count(*) FROM erik_tenant_invite WHERE tenant_id = :t AND token_hash = :h",
             t=team_id,
             h=hash_token(new_token),
         )
@@ -296,7 +296,7 @@ def test_new_invite_supersedes_pending_invite_for_same_email(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_invite WHERE tenant_id = :t AND token_hash = :h",
+            "SELECT count(*) FROM erik_tenant_invite WHERE tenant_id = :t AND token_hash = :h",
             t=team_id,
             h=hash_token(old_token),
         )
@@ -351,7 +351,7 @@ def test_invite_send_failure_compensates_and_retry_works(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_invite WHERE tenant_id = :t AND accepted_at IS NULL",
+            "SELECT count(*) FROM erik_tenant_invite WHERE tenant_id = :t AND accepted_at IS NULL",
             t=team_id,
         )
         == 0
@@ -411,7 +411,7 @@ def test_remove_member_cleans_pending_invites_for_email(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO tenant_invite "
+                "INSERT INTO erik_tenant_invite "
                 "(tenant_id, email, role, token_hash, expires_at, created_by) "
                 "VALUES (:t, :email, 'viewer', :h, now() + interval '7 days', :by)"
             ),
@@ -430,7 +430,7 @@ def test_remove_member_cleans_pending_invites_for_email(
     assert (
         _scalar(
             app_db,
-            "SELECT count(*) FROM tenant_invite WHERE tenant_id = :t "
+            "SELECT count(*) FROM erik_tenant_invite WHERE tenant_id = :t "
             "AND lower(email) = :email AND accepted_at IS NULL",
             t=team_id,
             email=member_email,

@@ -80,7 +80,7 @@ def _builtin_blockers(
         )
     scene_count = session.scalar(
         text(
-            "SELECT count(*) FROM scene "
+            "SELECT count(*) FROM erik_scene "
             "WHERE tenant_id = :tid AND episode_id = :eid AND deleted_at IS NULL"
         ),
         params,
@@ -89,8 +89,8 @@ def _builtin_blockers(
         blockers.append(Blocker(code="NO_SCENES", message="Episode has no scenes"))
     shot_count = session.scalar(
         text(
-            "SELECT count(*) FROM shot s "
-            "JOIN scene sc ON sc.id = s.scene_id AND sc.tenant_id = s.tenant_id "
+            "SELECT count(*) FROM erik_shot s "
+            "JOIN erik_scene sc ON sc.id = s.scene_id AND sc.tenant_id = s.tenant_id "
             "WHERE s.tenant_id = :tid AND s.episode_id = :eid "
             "AND s.deleted_at IS NULL AND sc.deleted_at IS NULL"
         ),
@@ -101,8 +101,8 @@ def _builtin_blockers(
     orphan_ids: list[uuid.UUID] = list(
         session.execute(
             text(
-                "SELECT s.id FROM shot s "
-                "JOIN scene sc ON sc.id = s.scene_id AND sc.tenant_id = s.tenant_id "
+                "SELECT s.id FROM erik_shot s "
+                "JOIN erik_scene sc ON sc.id = s.scene_id AND sc.tenant_id = s.tenant_id "
                 "WHERE s.tenant_id = :tid AND s.episode_id = :eid "
                 "AND s.deleted_at IS NULL AND sc.deleted_at IS NOT NULL "
                 "ORDER BY s.order_no, s.id"

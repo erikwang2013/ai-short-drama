@@ -94,7 +94,7 @@ def test_presigned_post_upload_through_nginx_end_to_end(
     ]
     row = rows(
         app_db,
-        "SELECT status, size_bytes FROM upload WHERE id = :id",
+        "SELECT status, size_bytes FROM erik_upload WHERE id = :id",
         id=body["upload_id"],
     )[0]
     assert row.status == "scanning" and int(row.size_bytes) == len(payload)
@@ -134,7 +134,7 @@ def test_presigned_put_upload_through_nginx_end_to_end(
     ]
     row = rows(
         app_db,
-        "SELECT status, size_bytes FROM upload WHERE id = :id",
+        "SELECT status, size_bytes FROM erik_upload WHERE id = :id",
         id=body["upload_id"],
     )[0]
     assert row.status == "scanning" and int(row.size_bytes) == len(payload)
@@ -161,7 +161,7 @@ def test_presigned_put_does_not_bound_size_but_complete_rejects_oversize(
         assert too_large.json()["code"] == "UPLOAD_TOO_LARGE"
     row = rows(
         app_db,
-        "SELECT status, size_bytes FROM upload WHERE id = :id",
+        "SELECT status, size_bytes FROM erik_upload WHERE id = :id",
         id=body["upload_id"],
     )[0]
     assert row.status == "pending" and int(row.size_bytes) == 10

@@ -80,8 +80,8 @@ def _scene_context(
 ) -> tuple[uuid.UUID, str, list[str]]:
     row = session.execute(
         text(
-            "SELECT e.project_id, e.structured_script FROM episode e "
-            "JOIN project p ON p.id = e.project_id "
+            "SELECT e.project_id, e.structured_script FROM erik_episode e "
+            "JOIN erik_project p ON p.id = e.project_id "
             "WHERE e.id = :eid AND e.tenant_id = :tid AND e.deleted_at IS NULL "
             "AND p.tenant_id = :tid AND p.deleted_at IS NULL"
         ),
@@ -102,7 +102,7 @@ def _active_scene_task_exists(
 ) -> bool:
     found = session.scalar(
         text(
-            "SELECT 1 FROM generation_task WHERE tenant_id = :tid AND kind = 'storyboard' "
+            "SELECT 1 FROM erik_generation_task WHERE tenant_id = :tid AND kind = 'storyboard' "
             "AND status IN ('queued', 'running') "
             "AND input_snapshot->>'scene_id' = :sid LIMIT 1"
         ),
@@ -116,7 +116,7 @@ def _active_scene_ids(
 ) -> set[uuid.UUID]:
     rows = session.scalars(
         text(
-            "SELECT input_snapshot->>'scene_id' FROM generation_task "
+            "SELECT input_snapshot->>'scene_id' FROM erik_generation_task "
             "WHERE tenant_id = :tid AND episode_id = :eid AND kind = 'storyboard' "
             "AND status IN ('queued', 'running')"
         ),
@@ -313,7 +313,7 @@ def request_episode_generation(
 def _task_tenant(task_id: uuid.UUID) -> uuid.UUID | None:
     with SessionLocal() as session:
         tenant_id: uuid.UUID | None = session.scalar(
-            text("SELECT tenant_id FROM generation_task WHERE id = :id"), {"id": task_id}
+            text("SELECT tenant_id FROM erik_generation_task WHERE id = :id"), {"id": task_id}
         )
     return tenant_id
 

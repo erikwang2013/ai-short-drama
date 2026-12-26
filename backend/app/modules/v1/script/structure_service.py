@@ -28,7 +28,7 @@ _BLOCKED_ERROR = "Structured script blocked by moderation"
 def _task_tenant(task_id: uuid.UUID) -> uuid.UUID | None:
     with SessionLocal() as session:
         tenant_id: uuid.UUID | None = session.scalar(
-            text("SELECT tenant_id FROM generation_task WHERE id = :id"), {"id": task_id}
+            text("SELECT tenant_id FROM erik_generation_task WHERE id = :id"), {"id": task_id}
         )
     return tenant_id
 
@@ -42,7 +42,7 @@ def _fail_structure(
 ) -> None:
     session.execute(
         text(
-            "UPDATE episode SET script_status = 'imported', structured_script = NULL, "
+            "UPDATE erik_episode SET script_status = 'imported', structured_script = NULL, "
             "updated_at = now() WHERE id = :id AND tenant_id = :tid"
         ),
         {"id": episode_id, "tid": tenant_id},
@@ -126,7 +126,7 @@ def _execute(session: Session, tenant_id: uuid.UUID, task: Any) -> None:
     structured = StructuredScript.model_validate(json.loads(result.content))
     session.execute(
         text(
-            "UPDATE episode SET structured_script = CAST(:data AS jsonb), "
+            "UPDATE erik_episode SET structured_script = CAST(:data AS jsonb), "
             "script_status = 'structured', updated_at = now() "
             "WHERE id = :id AND tenant_id = :tid"
         ),

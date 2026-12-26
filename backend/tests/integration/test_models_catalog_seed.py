@@ -46,7 +46,7 @@ def _cleanup_seed(app_db: ModuleType) -> None:
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "DELETE FROM provider WHERE code IN "
+                "DELETE FROM erik_provider WHERE code IN "
                 "('llm_default','image_default','video_default','tts_default') "
                 "OR code LIKE 'm6-%'"
             )
@@ -68,10 +68,10 @@ def _seed_counts(app_db: ModuleType) -> tuple[int, int, int, int]:
             return int(conn.execute(text(sql)).scalar_one())
 
     return (
-        one("SELECT count(*) FROM provider"),
-        one("SELECT count(*) FROM provider_model"),
-        one("SELECT count(*) FROM model_route WHERE tenant_id IS NULL"),
-        one("SELECT count(*) FROM model_price"),
+        one("SELECT count(*) FROM erik_provider"),
+        one("SELECT count(*) FROM erik_provider_model"),
+        one("SELECT count(*) FROM erik_model_route WHERE tenant_id IS NULL"),
+        one("SELECT count(*) FROM erik_model_price"),
     )
 
 
@@ -101,7 +101,7 @@ def test_seed_models_is_idempotent_and_upserts(
             for row in conn.execute(
                 text(
                     "SELECT code, name, adapter, base_url, credential_ref, config, enabled "
-                    "FROM provider ORDER BY code"
+                    "FROM erik_provider ORDER BY code"
                 )
             ).all()
         }
@@ -127,7 +127,7 @@ def test_seed_models_is_idempotent_and_upserts(
             for row in conn.execute(
                 text(
                     "SELECT pm.model_key, pm.display_name, pm.kind, pm.capabilities, "
-                    "pm.defaults, pm.enabled FROM provider_model pm"
+                    "pm.defaults, pm.enabled FROM erik_provider_model pm"
                 )
             ).all()
         }
@@ -158,9 +158,9 @@ def test_seed_models_is_idempotent_and_upserts(
         routes = conn.execute(
             text(
                 "SELECT r.kind, r.purpose, p.code AS provider_code, pm.model_key, r.params, "
-                "r.priority, r.enabled FROM model_route r "
-                "JOIN provider_model pm ON pm.id = r.provider_model_id "
-                "JOIN provider p ON p.id = pm.provider_id "
+                "r.priority, r.enabled FROM erik_model_route r "
+                "JOIN erik_provider_model pm ON pm.id = r.provider_model_id "
+                "JOIN erik_provider p ON p.id = pm.provider_id "
                 "WHERE r.tenant_id IS NULL ORDER BY r.kind, r.purpose"
             )
         ).all()
@@ -188,8 +188,8 @@ def test_seed_models_is_idempotent_and_upserts(
             for row in conn.execute(
                 text(
                     "SELECT pm.model_key, mp.unit, mp.unit_price, mp.credit_rate, "
-                    "mp.currency, mp.effective_from FROM model_price mp "
-                    "JOIN provider_model pm ON pm.id = mp.provider_model_id"
+                    "mp.currency, mp.effective_from FROM erik_model_price mp "
+                    "JOIN erik_provider_model pm ON pm.id = mp.provider_model_id"
                 )
             ).all()
         }
@@ -219,8 +219,8 @@ def test_seed_models_is_idempotent_and_upserts(
     with app_db.engine.connect() as conn:
         after = conn.execute(
             text(
-                "SELECT pm.model_key, mp.effective_from FROM model_price mp "
-                "JOIN provider_model pm ON pm.id = mp.provider_model_id"
+                "SELECT pm.model_key, mp.effective_from FROM erik_model_price mp "
+                "JOIN erik_provider_model pm ON pm.id = mp.provider_model_id"
             )
         ).all()
     assert {row.model_key: row.effective_from for row in after} == effective_before
@@ -229,13 +229,13 @@ def test_seed_models_is_idempotent_and_upserts(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "UPDATE provider SET name = 'tampered', enabled = false "
+                "UPDATE erik_provider SET name = 'tampered', enabled = false "
                 "WHERE code = 'llm_default'"
             )
         )
         conn.execute(
             text(
-                "UPDATE provider_model SET display_name = 'tampered', enabled = false "
+                "UPDATE erik_provider_model SET display_name = 'tampered', enabled = false "
                 "WHERE model_key = 'default-chat'"
             )
         )
@@ -246,7 +246,7 @@ def test_seed_models_is_idempotent_and_upserts(
             text(
                 "SELECT p.name AS provider_name, p.enabled AS provider_enabled, "
                 "pm.display_name AS model_name, pm.enabled AS model_enabled "
-                "FROM provider p JOIN provider_model pm ON pm.provider_id = p.id "
+                "FROM erik_provider p JOIN erik_provider_model pm ON pm.provider_id = p.id "
                 "WHERE p.code = 'llm_default' AND pm.model_key = 'default-chat'"
             )
         ).one()
@@ -265,33 +265,33 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO provider (code, name, adapter, config, enabled) "
+                "INSERT INTO erik_provider (code, name, adapter, config, enabled) "
                 "VALUES ('m6-admin', 'Admin Provider', 'video_default', "
                 "'{}'::jsonb, true)"
             )
         )
         conn.execute(
             text(
-                "INSERT INTO provider_model (provider_id, model_key, display_name, "
+                "INSERT INTO erik_provider_model (provider_id, model_key, display_name, "
                 "kind, enabled) SELECT id, 'admin-video', 'Admin Video', 'video', true "
-                "FROM provider WHERE code = 'm6-admin'"
+                "FROM erik_provider WHERE code = 'm6-admin'"
             )
         )
         conn.execute(
             text(
-                "INSERT INTO model_route (tenant_id, kind, purpose, provider_model_id, "
+                "INSERT INTO erik_model_route (tenant_id, kind, purpose, provider_model_id, "
                 "params, priority, enabled) SELECT NULL, 'video', 'main_shot', pm.id, "
-                "'{\"duration\": 8}'::jsonb, 5, true FROM provider_model pm "
-                "JOIN provider p ON p.id = pm.provider_id "
+                "'{\"duration\": 8}'::jsonb, 5, true FROM erik_provider_model pm "
+                "JOIN erik_provider p ON p.id = pm.provider_id "
                 "WHERE p.code = 'm6-admin' AND pm.model_key = 'admin-video'"
             )
         )
         conn.execute(
             text(
-                "INSERT INTO model_price (provider_model_id, unit, unit_price, "
+                "INSERT INTO erik_model_price (provider_model_id, unit, unit_price, "
                 "credit_rate, currency, effective_from) SELECT pm.id, 'second', 99, 7, "
-                "'USD', now() + interval '1 day' FROM provider_model pm "
-                "JOIN provider p ON p.id = pm.provider_id "
+                "'USD', now() + interval '1 day' FROM erik_provider_model pm "
+                "JOIN erik_provider p ON p.id = pm.provider_id "
                 "WHERE p.code = 'video_default' AND pm.model_key = 'default-video'"
             )
         )
@@ -301,17 +301,18 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
             route = conn.execute(
                 text(
                     "SELECT r.provider_model_id, r.params, r.priority, r.enabled "
-                    "FROM model_route r JOIN provider_model pm ON pm.id = r.provider_model_id "
-                    "JOIN provider p ON p.id = pm.provider_id WHERE r.tenant_id IS NULL "
+                    "FROM erik_model_route r "
+                    "JOIN erik_provider_model pm ON pm.id = r.provider_model_id "
+                    "JOIN erik_provider p ON p.id = pm.provider_id WHERE r.tenant_id IS NULL "
                     "AND p.code = 'm6-admin'"
                 )
             ).all()
             price = conn.execute(
                 text(
                     "SELECT mp.id, mp.unit, mp.unit_price, mp.credit_rate, mp.currency, "
-                    "mp.effective_from FROM model_price mp "
-                    "JOIN provider_model pm ON pm.id = mp.provider_model_id "
-                    "JOIN provider p ON p.id = pm.provider_id "
+                    "mp.effective_from FROM erik_model_price mp "
+                    "JOIN erik_provider_model pm ON pm.id = mp.provider_model_id "
+                    "JOIN erik_provider p ON p.id = pm.provider_id "
                     "WHERE p.code = 'video_default' AND pm.model_key = 'default-video' "
                     "AND mp.effective_from > now()"
                 )
@@ -342,24 +343,24 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
         counts = conn.execute(
             text(
                 "SELECT "
-                "(SELECT count(*) FROM provider WHERE code IN "
+                "(SELECT count(*) FROM erik_provider WHERE code IN "
                 " ('llm_default','image_default','video_default','tts_default')), "
-                "(SELECT count(*) FROM provider_model pm JOIN provider p "
+                "(SELECT count(*) FROM erik_provider_model pm JOIN erik_provider p "
                 " ON p.id = pm.provider_id WHERE p.code IN "
                 " ('llm_default','image_default','video_default','tts_default')), "
-                "(SELECT count(*) FROM model_route r JOIN provider_model pm "
-                " ON pm.id = r.provider_model_id JOIN provider p ON p.id = pm.provider_id "
+                "(SELECT count(*) FROM erik_model_route r JOIN erik_provider_model pm "
+                " ON pm.id = r.provider_model_id JOIN erik_provider p ON p.id = pm.provider_id "
                 " WHERE r.tenant_id IS NULL AND p.code IN "
                 " ('llm_default','image_default','video_default','tts_default')), "
-                "(SELECT count(*) FROM model_price mp JOIN provider_model pm "
-                " ON pm.id = mp.provider_model_id JOIN provider p ON p.id = pm.provider_id "
+                "(SELECT count(*) FROM erik_model_price mp JOIN erik_provider_model pm "
+                " ON pm.id = mp.provider_model_id JOIN erik_provider p ON p.id = pm.provider_id "
                 " WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
                 " AND mp.effective_from <= now())"
             )
         ).one()
-        total_prices = conn.execute(text("SELECT count(*) FROM model_price")).scalar_one()
+        total_prices = conn.execute(text("SELECT count(*) FROM erik_model_price")).scalar_one()
         total_routes = conn.execute(
-            text("SELECT count(*) FROM model_route WHERE tenant_id IS NULL")
+            text("SELECT count(*) FROM erik_model_route WHERE tenant_id IS NULL")
         ).scalar_one()
     assert tuple(counts) == (4, 4, 7, 4)
     assert total_routes == 8
@@ -368,8 +369,9 @@ def test_seed_does_not_overwrite_admin_routes_or_future_prices(
         seed_prices = conn.execute(
             text(
                 "SELECT pm.model_key, mp.unit, mp.unit_price, mp.credit_rate, mp.currency "
-                "FROM model_price mp JOIN provider_model pm ON pm.id = mp.provider_model_id "
-                "JOIN provider p ON p.id = pm.provider_id "
+                "FROM erik_model_price mp "
+                "JOIN erik_provider_model pm ON pm.id = mp.provider_model_id "
+                "JOIN erik_provider p ON p.id = pm.provider_id "
                 "WHERE p.code IN ('llm_default','image_default','video_default','tts_default') "
                 "AND mp.effective_from <= now() ORDER BY pm.model_key"
             )
@@ -460,7 +462,8 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
     with app_db.engine.connect() as conn:
         video_model_id = conn.execute(
             text(
-                "SELECT pm.id FROM provider_model pm JOIN provider p ON p.id = pm.provider_id "
+                "SELECT pm.id FROM erik_provider_model pm "
+                "JOIN erik_provider p ON p.id = pm.provider_id "
                 "WHERE p.code = 'video_default' AND pm.model_key = 'default-video'"
             )
         ).scalar_one()
@@ -469,7 +472,7 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
         # Future price on a model that already has a current price must be ignored.
         conn.execute(
             text(
-                "INSERT INTO model_price (provider_model_id, unit, unit_price, credit_rate, "
+                "INSERT INTO erik_model_price (provider_model_id, unit, unit_price, credit_rate, "
                 "currency, effective_from) VALUES (:pm, 'second', 99, 7, 'USD', "
                 "now() + interval '1 day')"
             ),
@@ -478,24 +481,24 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
         # A model with only a future price must not appear at all.
         conn.execute(
             text(
-                "INSERT INTO provider (code, name, adapter, config, enabled) "
+                "INSERT INTO erik_provider (code, name, adapter, config, enabled) "
                 "VALUES ('m6-future', 'Future Provider', 'openai_compatible', "
                 "'{}'::jsonb, true)"
             )
         )
         conn.execute(
             text(
-                "INSERT INTO provider_model (provider_id, model_key, display_name, kind, "
+                "INSERT INTO erik_provider_model (provider_id, model_key, display_name, kind, "
                 "enabled) SELECT id, 'future-model', 'Future Model', 'llm', true "
-                "FROM provider WHERE code = 'm6-future'"
+                "FROM erik_provider WHERE code = 'm6-future'"
             )
         )
         conn.execute(
             text(
-                "INSERT INTO model_price (provider_model_id, unit, unit_price, credit_rate, "
+                "INSERT INTO erik_model_price (provider_model_id, unit, unit_price, credit_rate, "
                 "currency, effective_from) SELECT pm.id, '1k_tokens', 9, 1, 'CNY', "
-                "now() + interval '1 day' FROM provider_model pm "
-                "JOIN provider p ON p.id = pm.provider_id WHERE p.code = 'm6-future'"
+                "now() + interval '1 day' FROM erik_provider_model pm "
+                "JOIN erik_provider p ON p.id = pm.provider_id WHERE p.code = 'm6-future'"
             )
         )
     after_future = route_client.get(
@@ -514,7 +517,7 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
         # A newer price that is already effective replaces the seed price.
         conn.execute(
             text(
-                "INSERT INTO model_price (provider_model_id, unit, unit_price, credit_rate, "
+                "INSERT INTO erik_model_price (provider_model_id, unit, unit_price, credit_rate, "
                 "currency, effective_from) VALUES (:pm, 'second', 0.75, 120, 'CNY', "
                 "now() - interval '1 hour')"
             ),
@@ -530,10 +533,10 @@ def test_catalog_excludes_disabled_and_uses_only_current_prices(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE provider SET enabled = false WHERE code = 'image_default'")
+            text("UPDATE erik_provider SET enabled = false WHERE code = 'image_default'")
         )
         conn.execute(
-            text("UPDATE provider_model SET enabled = false WHERE model_key = 'default-tts'")
+            text("UPDATE erik_provider_model SET enabled = false WHERE model_key = 'default-tts'")
         )
     remaining = route_client.get("/api/v1/models/catalog", headers=headers).json()
     assert [(row["provider_code"], row["model_key"]) for row in remaining] == [

@@ -160,7 +160,7 @@ def test_invalid_character_id_rejected_and_unchanged(
     deleted_char, _ = seed_asset(app_db, tid, asset_type="character", name="Gone")
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE asset SET deleted_at = now() WHERE id = :id"),
+            text("UPDATE erik_asset SET deleted_at = now() WHERE id = :id"),
             {"id": deleted_char},
         )
     shot = create_shot(client, hdrs, fx["scene_id"])

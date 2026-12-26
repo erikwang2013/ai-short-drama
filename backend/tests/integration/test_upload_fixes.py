@@ -55,7 +55,8 @@ def _complete_count(app_db: ModuleType, team_id: str) -> int:
     return int(
         scalar(
             app_db,
-            "SELECT count(*) FROM audit_log WHERE tenant_id = :t AND action = 'upload.complete'",
+            "SELECT count(*) FROM erik_audit_log "
+            "WHERE tenant_id = :t AND action = 'upload.complete'",
             t=team_id,
         )
     )

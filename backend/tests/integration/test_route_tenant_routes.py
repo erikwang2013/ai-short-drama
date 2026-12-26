@@ -54,7 +54,9 @@ def test_tenant_routes_feature_gate_replacement_isolation_and_audit(
     assert denied_get.status_code == 403 and denied_get.json()["code"] == "FORBIDDEN"
     denied_put = route_client.put(path, json=chain, headers=team_headers)
     assert denied_put.status_code == 403 and denied_put.json()["code"] == "FORBIDDEN"
-    assert _scalar(app_db, "SELECT count(*) FROM model_route WHERE tenant_id = :t", t=team) == 0
+    assert (
+        _scalar(app_db, "SELECT count(*) FROM erik_model_route WHERE tenant_id = :t", t=team) == 0
+    )
 
     enabled = route_client.patch(
         "/api/v1/tenants/current",
@@ -95,7 +97,9 @@ def test_tenant_routes_feature_gate_replacement_isolation_and_audit(
         headers=team_headers,
     )
     assert dup.status_code == 409 and dup.json()["code"] == "CONFLICT"
-    assert _scalar(app_db, "SELECT count(*) FROM model_route WHERE tenant_id = :t", t=team) == 0
+    assert (
+        _scalar(app_db, "SELECT count(*) FROM erik_model_route WHERE tenant_id = :t", t=team) == 0
+    )
     bad_item = route_client.put(
         path,
         json={
@@ -143,7 +147,7 @@ def test_tenant_routes_feature_gate_replacement_isolation_and_audit(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO tenant_member (tenant_id, user_id, role) "
+                "INSERT INTO erik_tenant_member (tenant_id, user_id, role) "
                 "VALUES (:t, :u, 'editor')"
             ),
             {"t": team, "u": editor["id"]},
@@ -182,7 +186,7 @@ def test_tenant_routes_feature_gate_replacement_isolation_and_audit(
 
     audits = _rows(
         app_db,
-        "SELECT action, actor_id, meta FROM audit_log "
+        "SELECT action, actor_id, meta FROM erik_audit_log "
         "WHERE tenant_id = :t AND action LIKE 'model.route.%' ORDER BY created_at, id",
         t=team,
     )
@@ -227,7 +231,7 @@ def test_route_cache_hit_invalidation_isolation_and_fail_open(
     with app_db.engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO model_route (id, tenant_id, kind, purpose, provider_model_id, "
+                "INSERT INTO erik_model_route (id, tenant_id, kind, purpose, provider_model_id, "
                 "params, priority, enabled) VALUES (:id, NULL, :k, :p, :pm, "
                 "'{}'::jsonb, 5, true)"
             ),

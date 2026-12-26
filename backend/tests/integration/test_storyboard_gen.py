@@ -80,7 +80,7 @@ def events(
 def _cleanup_p6_providers(app_db: ModuleType) -> Iterator[None]:
     yield
     with app_db.engine.begin() as conn:
-        conn.execute(text("DELETE FROM provider WHERE code LIKE :p"), {"p": f"{P6_PREFIX}%"})
+        conn.execute(text("DELETE FROM erik_provider WHERE code LIKE :p"), {"p": f"{P6_PREFIX}%"})
 
 
 def _scene_status(client: TestClient, fx: dict[str, Any], scene_id: str) -> str:
@@ -92,7 +92,7 @@ def _scene_status(client: TestClient, fx: dict[str, Any], scene_id: str) -> str:
 def _task_count(app_db: ModuleType, episode_id: str) -> int:
     row = fetch_one(
         app_db,
-        "SELECT count(*) AS n FROM generation_task WHERE episode_id = :e",
+        "SELECT count(*) AS n FROM erik_generation_task WHERE episode_id = :e",
         e=episode_id,
     )
     assert row is not None

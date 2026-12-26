@@ -329,7 +329,7 @@ def test_import_script_quota_and_script_endpoints(
 
     with app_db.engine.begin() as conn:
         conn.execute(
-            text("UPDATE episode SET structured_script = :s WHERE id = :id"),
+            text("UPDATE erik_episode SET structured_script = :s WHERE id = :id"),
             {"s": json.dumps({"scenes": [{"order_no": 1}]}), "id": ep["id"]},
         )
     raw = "Scene 1\nAction: hello"
@@ -472,7 +472,7 @@ def test_episode_permissions_project_roles_and_cross_tenant(
     # Sanity: audit still carries actor ids for project-role writes.
     updates = rows(
         app_db,
-        "SELECT actor_id FROM audit_log WHERE tenant_id = :t AND action = 'episode.update' "
+        "SELECT actor_id FROM erik_audit_log WHERE tenant_id = :t AND action = 'episode.update' "
         "ORDER BY id",
         t=team_id,
     )
