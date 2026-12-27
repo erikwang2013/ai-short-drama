@@ -19,8 +19,14 @@ x-backend-env: &backend-env
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,::1/128,172.16.0.0/12}
   CREDENTIAL_ENC_KEY: ${CREDENTIAL_ENC_KEY:-}
   PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
-  PLATFORM_ADMIN_BOOTSTRAP_TOKEN: ${PLATFORM_ADMIN_BOOTSTRAP_TOKEN:-}
   APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-no-reply@ai-short-drama.local}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_TIMEOUT_S: ${SMTP_TIMEOUT_S:-10}
   S3_PRESIGN_MODE: ${S3_PRESIGN_MODE:-post}
   S3_UPSTREAM: ${S3_UPSTREAM:-minio:9000}
   MODERATION_POLICY_VERSION: ${MODERATION_POLICY_VERSION:-v1}
@@ -157,7 +163,10 @@ services:
         PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://pypi.org/simple}
     user: "1000:1000"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Only the API exposes admin bootstrap registration / recovery.
+      PLATFORM_ADMIN_BOOTSTRAP_TOKEN: ${PLATFORM_ADMIN_BOOTSTRAP_TOKEN:-}
     networks:
       - edge
       - app

@@ -248,3 +248,8 @@ def test_clamav_pgbouncer_nginx_wiring() -> None:
     assert "/readyz" in nginx_health
     test_pg = _services(TEST_COMPOSE)["pgbouncer"]
     assert test_pg["ports"] == ["127.0.0.1:6432:6432"]
+    api_env = _env(_services(MAIN_COMPOSE)["api"])
+    assert api_env.get("PLATFORM_ADMIN_BOOTSTRAP_TOKEN") is not None
+    assert "PLATFORM_ADMIN_BOOTSTRAP_TOKEN" not in _env(services["worker-orch"])
+    dockerfile = (REPO_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    assert "http://127.0.0.1:8000/healthz" in dockerfile

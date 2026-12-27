@@ -24,8 +24,8 @@ RUN PIP_INDEX_URL="$PYPI_INDEX_URL" pip install --no-cache-dir uv==0.11.14
 WORKDIR /app
 
 # Dependencies first for layer caching; the project is virtual (no build backend).
-COPY pyproject.toml ./
-RUN UV_DEFAULT_INDEX="$PYPI_INDEX_URL" uv sync --no-dev --no-install-project
+COPY pyproject.toml uv.lock ./
+RUN UV_DEFAULT_INDEX="$PYPI_INDEX_URL" uv sync --frozen --no-dev --no-install-project
 
 # App code, alembic.ini and alembic/ when present. .dockerignore drops .venv, caches, tests.
 COPY . .

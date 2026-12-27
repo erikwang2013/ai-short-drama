@@ -133,6 +133,20 @@ def resend_verification(
     return schemas.MessageOut(message="Verification email sent")
 
 
+@router.post("/auth/verify-email/bootstrap", response_model=schemas.MessageOut)
+def bootstrap_verify_admin(
+    request: Request, claims: UserClaims = Depends(get_current_user)
+) -> schemas.MessageOut:
+    from app.modules.v1.auth import service
+
+    service.verify_admin_bootstrap(
+        claims.user_id,
+        claims.tenant_id,
+        request.headers.get("x-admin-bootstrap-token"),
+    )
+    return schemas.MessageOut(message="Email verified")
+
+
 @router.post("/auth/forgot-password", response_model=schemas.MessageOut)
 def forgot_password(
     payload: schemas.ForgotPasswordRequest, request: Request

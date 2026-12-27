@@ -25,7 +25,8 @@ def _database_url() -> str:
 engine: Engine = create_engine(
     _database_url(),
     # PgBouncer transaction pooling breaks server-side prepared statements.
-    connect_args={"prepare_threshold": None},
+    # Keep connectivity failures short so readiness probes and API threads do not hang.
+    connect_args={"prepare_threshold": None, "connect_timeout": 3},
     pool_pre_ping=True,
 )
 

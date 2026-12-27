@@ -766,3 +766,41 @@ def test_unverified_admin_cannot_access_admin_endpoints(
             {"e": other_admin},
         )
     assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 200
+
+
+def test_existing_unverified_admin_can_verify_with_bootstrap_token(
+    model_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other_admin = "other-admin@example.test"
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
+    get_settings.cache_clear()
+    created = model_client.post(
+        "/api/v1/auth/register",
+        json={"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"},
+    )
+    assert created.status_code == 201, created.text
+    tokens = _login(model_client, other_admin)
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 403
+
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "test-admin-bootstrap-token")
+    get_settings.cache_clear()
+    missing = model_client.post("/api/v1/auth/verify-email/bootstrap", headers=headers)
+    assert missing.status_code == 403
+    assert missing.json()["code"] == "INVALID_ADMIN_BOOTSTRAP_TOKEN"
+    wrong = model_client.post(
+        "/api/v1/auth/verify-email/bootstrap",
+        headers={**headers, "X-Admin-Bootstrap-Token": "wrong"},
+    )
+    assert wrong.status_code == 403
+    verified = model_client.post(
+        "/api/v1/auth/verify-email/bootstrap",
+        headers={**headers, "X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
+    )
+    assert verified.status_code == 200, verified.text
+    assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 200
+    again = model_client.post(
+        "/api/v1/auth/verify-email/bootstrap",
+        headers={**headers, "X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
+    )
+    assert again.status_code == 200

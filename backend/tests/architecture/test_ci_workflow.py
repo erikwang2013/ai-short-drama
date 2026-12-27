@@ -117,6 +117,15 @@ def test_architecture_job_runs_import_linter_rls_openapi_diff_and_alembic_head()
     assert "uv run pytest tests/architecture" in text
 
 
+def test_backend_lockfile_is_committed_and_used_frozen() -> None:
+    assert (BACKEND_DIR / "uv.lock").exists()
+    for name, job in _jobs().items():
+        assert "uv sync --frozen --dev" in _step_text(job), name
+    dockerfile = (BACKEND_DIR / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY pyproject.toml uv.lock ./" in dockerfile
+    assert "uv sync --frozen --no-dev --no-install-project" in dockerfile
+
+
 def test_alembic_has_single_head() -> None:
     result = subprocess.run(
         [sys.executable, "-m", "alembic", "heads"],

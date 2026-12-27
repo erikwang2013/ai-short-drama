@@ -153,17 +153,20 @@ def _issue_tokens(
     return created, access_token, refresh_token
 
 
+def _admin_allowlist() -> set[str]:
+    return {
+        item.strip().lower()
+        for item in get_settings().PLATFORM_ADMIN_EMAILS.split(",")
+        if item.strip()
+    }
+
+
 def register(
     email: str, password: str, display_name: str, *, admin_bootstrap_token: str | None = None
 ) -> AppUser:
     email = _normalize_email(email)
-    settings = get_settings()
-    admin_emails = {
-        item.strip().lower()
-        for item in settings.PLATFORM_ADMIN_EMAILS.split(",")
-        if item.strip()
-    }
-    bootstrap = settings.PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
+    admin_emails = _admin_allowlist()
+    bootstrap = get_settings().PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
     bootstrap_admin = email in admin_emails and bool(bootstrap)
     if bootstrap_admin:
         supplied = (admin_bootstrap_token or "").strip()
@@ -212,6 +215,44 @@ def register(
     subject, html = render_verify_email(user.display_name, verify_token)
     get_mailer().send(user.email, subject, html)
     return user
+
+
+def verify_admin_bootstrap(
+    user_id: uuid.UUID, tenant_id: uuid.UUID, admin_bootstrap_token: str | None
+) -> None:
+    """Recover an existing allowlisted admin whose email was never verified."""
+    admin_emails = _admin_allowlist()
+    bootstrap = get_settings().PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
+    with SessionLocal() as session:
+        row = session.execute(
+            select(AppUser.email, AppUser.email_verified_at).where(AppUser.id == user_id)
+        ).one_or_none()
+    if row is None or _normalize_email(row.email) not in admin_emails:
+        raise AppError("FORBIDDEN", "Forbidden", 403)
+    supplied = (admin_bootstrap_token or "").strip()
+    if not bootstrap or not supplied or not hmac.compare_digest(supplied, bootstrap):
+        raise AppError(
+            "INVALID_ADMIN_BOOTSTRAP_TOKEN",
+            "A valid X-Admin-Bootstrap-Token header is required for this admin email",
+            403,
+        )
+    if row.email_verified_at is not None:
+        return
+    with with_tenant(tenant_id) as session:
+        user = session.get(AppUser, user_id)
+        if user is None or user.status != "active":
+            raise AppError("FORBIDDEN", "Forbidden", 403)
+        now = _now()
+        user.email_verified_at = now
+        user.updated_at = now
+        audit(
+            session,
+            tenant_id=tenant_id,
+            actor_id=user_id,
+            action="auth.admin_bootstrap_verified",
+            target_type="user",
+            target_id=user_id,
+        )
 
 
 def login(

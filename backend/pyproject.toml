@@ -1,7 +1,7 @@
 # Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 [project]
 name = "ai-short-drama-backend"
-version = "0.1.0"
+version = "1.3.5"
 description = "AI short drama production system backend"
 requires-python = ">=3.12"
 dependencies = [

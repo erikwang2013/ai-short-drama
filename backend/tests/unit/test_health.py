@@ -53,6 +53,8 @@ def ready_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_readyz_ok(ready_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    statements: list[str] = []
+
     class _Session:
         def __enter__(self) -> "_Session":
             return self
@@ -61,20 +63,27 @@ def test_readyz_ok(ready_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
             return False
 
         def execute(self, statement: object) -> None:
-            return None
+            statements.append(str(statement))
 
     monkeypatch.setattr("app.core.db.SessionLocal", lambda: _Session())
     resp = TestClient(app).get("/readyz")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok"}
+    assert statements == ["SELECT 1"]
     assert "x-api-version" not in resp.headers
 
 
-def test_readyz_unavailable(ready_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_readyz_unavailable(
+    ready_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     def _fail() -> object:
         raise RuntimeError("database down")
 
     monkeypatch.setattr("app.core.db.SessionLocal", _fail)
-    resp = TestClient(app).get("/readyz")
+    with caplog.at_level("WARNING"):
+        resp = TestClient(app).get("/readyz")
     assert resp.status_code == 503
     assert resp.json() == {"status": "unavailable"}
+    assert any("readiness check failed" in record.getMessage() for record in caplog.records)
