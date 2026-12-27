@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.main import app
 
 REQUIRED_ENV = {
@@ -42,3 +42,39 @@ def test_settings_missing_required_raises(monkeypatch: pytest.MonkeyPatch) -> No
         monkeypatch.delenv(key, raising=False)
     with pytest.raises(ValidationError):
         Settings()
+
+@pytest.fixture()
+def ready_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for key, value in REQUIRED_ENV.items():
+        monkeypatch.setenv(key, value)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
+
+
+def test_readyz_ok(ready_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Session:
+        def __enter__(self) -> "_Session":
+            return self
+
+        def __exit__(self, *args: object) -> bool:
+            return False
+
+        def execute(self, statement: object) -> None:
+            return None
+
+    monkeypatch.setattr("app.core.db.SessionLocal", lambda: _Session())
+    resp = TestClient(app).get("/readyz")
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok"}
+    assert "x-api-version" not in resp.headers
+
+
+def test_readyz_unavailable(ready_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _fail() -> object:
+        raise RuntimeError("database down")
+
+    monkeypatch.setattr("app.core.db.SessionLocal", _fail)
+    resp = TestClient(app).get("/readyz")
+    assert resp.status_code == 503
+    assert resp.json() == {"status": "unavailable"}

@@ -50,6 +50,7 @@ ENV = {
     "JWT_SECRET": "test-jwt-secret-0123456789abcdef0123456789abcdef",
     "APP_BASE_URL": "https://drama.example.test",
     "PLATFORM_ADMIN_EMAILS": ADMIN_EMAIL,
+    "PLATFORM_ADMIN_BOOTSTRAP_TOKEN": "test-admin-bootstrap-token",
     "CREDENTIAL_ENC_KEY": ENC_KEY,
 }
 
@@ -123,6 +124,7 @@ def _register(client: TestClient, email: str) -> dict[str, Any]:
     resp = client.post(
         "/api/v1/auth/register",
         json={"email": email, "password": PASSWORD, "display_name": "Test User"},
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
     )
     assert resp.status_code == 201, resp.text
     body: dict[str, Any] = resp.json()

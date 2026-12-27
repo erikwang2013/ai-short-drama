@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     APP_BASE_URL: str = "http://localhost:5173"
     # Comma-separated emails granted platform admin (/admin/*); empty = nobody.
     PLATFORM_ADMIN_EMAILS: str = ""
+    # One-time token required to register an allowlisted platform-admin email.
+    # Provisioned automatically by deploy/scripts/install.sh; set it for manual deploys.
+    PLATFORM_ADMIN_BOOTSTRAP_TOKEN: str = ""
     # Comma-separated exact hosts or .suffix entries allowed for provider base_url; empty disables.
     PROVIDER_BASE_URL_ALLOWLIST: str = ""
     # Base64-encoded 32-byte AES-256 key for credential secret_cipher; empty = KMS unavailable.

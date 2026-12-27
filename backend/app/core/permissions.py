@@ -152,8 +152,16 @@ def require_platform_admin(claims: UserClaims = Depends(get_current_user)) -> Us
     if not allowed:
         raise AppError("FORBIDDEN", "Forbidden", 403)
     with SessionLocal() as session:
-        email = session.scalar(select(AppUser.email).where(AppUser.id == claims.user_id))
-    if email is None or email.strip().lower() not in allowed:
+        row = session.execute(
+            select(AppUser.email, AppUser.email_verified_at).where(
+                AppUser.id == claims.user_id
+            )
+        ).one_or_none()
+    if (
+        row is None
+        or row.email.strip().lower() not in allowed
+        or row.email_verified_at is None
+    ):
         raise AppError("FORBIDDEN", "Forbidden", 403)
     return claims
 

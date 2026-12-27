@@ -13,11 +13,16 @@ router = APIRouter(tags=["auth"])
 
 
 @router.post("/auth/register", response_model=schemas.UserOut, status_code=201)
-def register(payload: schemas.RegisterRequest) -> schemas.UserOut:
+def register(payload: schemas.RegisterRequest, request: Request) -> schemas.UserOut:
     from app.modules.v1.auth import service
 
     return schemas.UserOut.model_validate(
-        service.register(payload.email, payload.password, payload.display_name)
+        service.register(
+            payload.email,
+            payload.password,
+            payload.display_name,
+            admin_bootstrap_token=request.headers.get("x-admin-bootstrap-token"),
+        )
     )
 
 

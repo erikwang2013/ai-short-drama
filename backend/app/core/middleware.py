@@ -358,11 +358,16 @@ def client_ip(request: Request) -> str:
     trusted = _trusted_networks()
     if not trusted or not _is_trusted(peer, trusted):
         return str(peer)
+    candidates: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
     for entry in reversed(request.headers.get("x-forwarded-for", "").split(",")):
         candidate = _parse_ip(entry)
         if candidate is None:
             return str(peer)
+        candidates.append(candidate)
         if _is_trusted(candidate, trusted):
             continue
         return str(candidate)
+    if candidates:
+        # Every hop was in a trusted network (e.g. a LAN client): the leftmost is the origin.
+        return str(candidates[-1])
     return str(peer)

@@ -36,6 +36,7 @@ ENV = {
     "JWT_SECRET": "test-jwt-secret-0123456789abcdef0123456789abcdef",
     "APP_BASE_URL": "https://drama.example.test",
     "PLATFORM_ADMIN_EMAILS": f" {ADMIN_EMAIL.upper()} , other-admin@example.test ",
+    "PLATFORM_ADMIN_BOOTSTRAP_TOKEN": "test-admin-bootstrap-token",
 }
 
 
@@ -107,6 +108,7 @@ def _register(
     resp = client.post(
         "/api/v1/auth/register",
         json={"email": email, "password": PASSWORD, "display_name": display_name},
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
     )
     assert resp.status_code == 201, resp.text
     body: dict[str, Any] = resp.json()
@@ -716,3 +718,51 @@ def test_model_prices_versioning_effective_price_and_audit(
     assert str(update_audits[0].target_id) == p1["id"]
     assert update_audits[0].meta["fields"] == ["effective_from", "unit_price"]
     _assert_meta_clean(create_audits + update_audits)
+
+def test_admin_bootstrap_token_is_required_for_allowlisted_email(model_client: TestClient) -> None:
+    other_admin = "other-admin@example.test"
+    payload = {"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"}
+    missing = model_client.post("/api/v1/auth/register", json=payload)
+    assert missing.status_code == 403
+    assert missing.json()["code"] == "INVALID_ADMIN_BOOTSTRAP_TOKEN"
+    wrong = model_client.post(
+        "/api/v1/auth/register", json=payload, headers={"X-Admin-Bootstrap-Token": "wrong"}
+    )
+    assert wrong.status_code == 403
+    created = model_client.post(
+        "/api/v1/auth/register",
+        json=payload,
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
+    )
+    assert created.status_code == 201, created.text
+    login_resp = model_client.post(
+        "/api/v1/auth/login", json={"email": other_admin, "password": PASSWORD}
+    )
+    assert login_resp.status_code == 200
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 200
+
+
+def test_unverified_admin_cannot_access_admin_endpoints(
+    model_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
+    get_settings.cache_clear()
+    other_admin = "other-admin@example.test"
+    created = model_client.post(
+        "/api/v1/auth/register",
+        json={"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"},
+    )
+    assert created.status_code == 201, created.text
+    login_resp = model_client.post(
+        "/api/v1/auth/login", json={"email": other_admin, "password": PASSWORD}
+    )
+    assert login_resp.status_code == 200
+    headers = {"Authorization": f"Bearer {login_resp.json()['access_token']}"}
+    assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 403
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE erik_app_user SET email_verified_at = now() WHERE email = :e"),
+            {"e": other_admin},
+        )
+    assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 200

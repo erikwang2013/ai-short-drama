@@ -19,6 +19,7 @@ def register(client: TestClient, addr: str, display_name: str = "Test User") -> 
     resp = client.post(
         "/api/v1/auth/register",
         json={"email": addr, "password": PASSWORD, "display_name": display_name},
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
     )
     assert resp.status_code == 201, resp.text
     body: dict[str, Any] = resp.json()

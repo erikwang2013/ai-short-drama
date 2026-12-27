@@ -153,8 +153,26 @@ def _issue_tokens(
     return created, access_token, refresh_token
 
 
-def register(email: str, password: str, display_name: str) -> AppUser:
+def register(
+    email: str, password: str, display_name: str, *, admin_bootstrap_token: str | None = None
+) -> AppUser:
     email = _normalize_email(email)
+    settings = get_settings()
+    admin_emails = {
+        item.strip().lower()
+        for item in settings.PLATFORM_ADMIN_EMAILS.split(",")
+        if item.strip()
+    }
+    bootstrap = settings.PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
+    bootstrap_admin = email in admin_emails and bool(bootstrap)
+    if bootstrap_admin:
+        supplied = (admin_bootstrap_token or "").strip()
+        if not supplied or not hmac.compare_digest(supplied, bootstrap):
+            raise AppError(
+                "INVALID_ADMIN_BOOTSTRAP_TOKEN",
+                "A valid X-Admin-Bootstrap-Token header is required for this admin email",
+                403,
+            )
     with SessionLocal() as session:
         switches.assert_enabled(session, "registration")
         if session.scalar(select(AppUser.id).where(AppUser.email == email)) is not None:
@@ -166,6 +184,7 @@ def register(email: str, password: str, display_name: str) -> AppUser:
                 email=email,
                 password_hash=hash_password(password),
                 display_name=display_name,
+                email_verified_at=_now() if bootstrap_admin else None,
             )
             session.add(user)
             session.add(

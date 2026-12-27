@@ -238,5 +238,13 @@ def test_clamav_pgbouncer_nginx_wiring() -> None:
     nginx_conf = (COMPOSE_DIR.parent / "nginx" / "nginx.conf").read_text(encoding="utf-8")
     assert "location /api/" in nginx_conf
     assert "proxy_pass http://api:8000;" in nginx_conf
+    assert "location = /readyz" in nginx_conf
+    assert "X-Forwarded-For $remote_addr;" in nginx_conf
+    assert "TRUSTED_PROXIES" in _env(_services(MAIN_COMPOSE)["api"])
+    assert "172.16.0.0/12" in _env(_services(MAIN_COMPOSE)["api"])["TRUSTED_PROXIES"]
+    api_health = " ".join(str(part) for part in services["api"]["healthcheck"]["test"])
+    assert "/readyz" in api_health
+    nginx_health = " ".join(str(part) for part in services["nginx"]["healthcheck"]["test"])
+    assert "/readyz" in nginx_health
     test_pg = _services(TEST_COMPOSE)["pgbouncer"]
     assert test_pg["ports"] == ["127.0.0.1:6432:6432"]

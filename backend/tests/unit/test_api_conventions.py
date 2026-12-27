@@ -193,6 +193,21 @@ def test_client_ip_unwraps_ipv4_mapped_ipv6_for_trusted_proxy(
     assert client_ip(StarletteRequest(mapped_xff)) == "203.0.113.5"
 
 
+def test_client_ip_returns_leftmost_when_all_xff_hops_are_trusted(
+    api_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.0/8")
+    get_settings.cache_clear()
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "headers": [(b"x-forwarded-for", b"10.9.8.7")],
+        "client": ("10.1.2.3", 1234),
+    }
+    assert client_ip(StarletteRequest(scope)) == "10.9.8.7"
+
+
 def test_forged_xff_ignored_and_rate_limit_counts_by_socket_ip(
     api_env: None, redis_db15: Redis
 ) -> None:

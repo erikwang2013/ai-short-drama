@@ -16,9 +16,10 @@ x-backend-env: &backend-env
   JWT_SECRET: ${JWT_SECRET:-change-me}
   JWT_ISSUER: ${JWT_ISSUER:-ai-short-drama}
   JWT_AUDIENCE: ${JWT_AUDIENCE:-api}
-  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,::1/128,172.16.0.0/12}
   CREDENTIAL_ENC_KEY: ${CREDENTIAL_ENC_KEY:-}
   PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
+  PLATFORM_ADMIN_BOOTSTRAP_TOKEN: ${PLATFORM_ADMIN_BOOTSTRAP_TOKEN:-}
   APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
   S3_PRESIGN_MODE: ${S3_PRESIGN_MODE:-post}
   S3_UPSTREAM: ${S3_UPSTREAM:-minio:9000}
@@ -177,7 +178,7 @@ services:
         - -c
         - |
           import urllib.request
-          urllib.request.urlopen("http://127.0.0.1:8000/healthz", timeout=2)
+          urllib.request.urlopen("http://127.0.0.1:8000/readyz", timeout=2)
       interval: 10s
       timeout: 5s
       retries: 5
@@ -355,7 +356,7 @@ services:
       minio:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/readyz >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5

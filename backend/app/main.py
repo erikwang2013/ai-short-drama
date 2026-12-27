@@ -1,6 +1,8 @@
 # Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core._signature import marker as _integrity_marker
@@ -37,7 +39,7 @@ from app.modules.v1.tenant.router import router as tenant_router
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Short Drama API", version="1.3.3")
+    app = FastAPI(title="AI Short Drama API", version="1.3.4")
     app.state.integrity = _integrity_marker()
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
@@ -71,6 +73,18 @@ def create_app() -> FastAPI:
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/readyz", include_in_schema=False)
+    def readyz() -> JSONResponse:
+        # Imported lazily so unit-test collection does not require full Settings env.
+        from app.core.db import SessionLocal
+
+        try:
+            with SessionLocal() as session:
+                session.execute(text("SELECT 1"))
+        except Exception:
+            return JSONResponse(status_code=503, content={"status": "unavailable"})
+        return JSONResponse(status_code=200, content={"status": "ok"})
 
     return app
 

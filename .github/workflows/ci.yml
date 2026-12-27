@@ -77,8 +77,8 @@ jobs:
         run: uv sync --dev
       - name: Start integration test services
         run: |
-          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer rabbitmq redis minio
-          # nginx only proxies MinIO; skip deps so api is not started with the passwordless test Redis.
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --build --wait postgres pgbouncer rabbitmq redis minio api
+          # nginx resolves the `api` upstream at startup and its /readyz healthcheck proxies to it.
           docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --no-deps --wait nginx
       - name: Run integration tests
         working-directory: backend
