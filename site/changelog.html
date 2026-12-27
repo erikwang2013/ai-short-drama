@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.2（2026-12-27）新增一键安装脚本（deploy/scripts/install.sh）并同步文档、OpenAPI 与静态站点；v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
-<meta name="keywords" content="版本日志,changelog,v1.3.2,一键安装,install.sh,文档更新,静态站点,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费,预扣,三级预算,v1.2.0,限流,MinIO,oss,v1.1.0,OpenAPI,v1.0.0">
+<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="keywords" content="版本日志,changelog,v1.3.3,安装链路修复,ClamAV,PgBouncer 6432,nginx 反向代理,CI 手动触发,一键安装,install.sh,v1.3.2,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.2（2026-12-27）新增一键安装脚本（deploy/scripts/install.sh）并同步文档、OpenAPI 与静态站点；v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.2（2026-12-27）新增一键安装脚本（deploy/scripts/install.sh）并同步文档、OpenAPI 与静态站点；v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,23 +65,45 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.2</strong>（2026-12-27）：新增一键安装脚本 <code>./deploy/scripts/install.sh</code>（自动生成随机密钥 <code>.env</code>、构建并启动 14 个 Compose 服务、等待健康检查、执行数据库迁移、初始化对象存储桶与模型种子），并同步更新文档、OpenAPI 与静态站点；v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心 / 限流 / 双对象存储、v1.1.0 的后端生产内核与 v1.0.0 的首个发布继续可用。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.2 · 2026-12-27</span><span class="pill">一键安装</span><span class="pill">14 服务 Compose</span><span class="pill">90 条 API</span></div>
+      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.3</strong>（2026-12-27）：修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432 端口、nginx <code>/api/</code> 反向代理），GitHub Actions CI 改为仅手动触发；真实一键安装验证通过。v1.3.2 的一键安装脚本与教程、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加继续可用。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.3 · 2026-12-27</span><span class="pill">安装链路修复</span><span class="pill">CI 手动触发</span><span class="pill">真实安装验证</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+<section class="section section--flush-top" id="v133" aria-labelledby="v133-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v133-title">v1.3.3 — 2026-12-27</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.3</div>
+        <div class="release__date">2026-12-27</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.3</span></div>
+      </div>
+      <div class="release__body">
+        <h3>安装链路修复、CI 手动化与真实安装验证</h3>
+        <div class="stats-row"><div class="stat"><b>14 个</b><span>Compose 服务健康</span></div><div class="stat"><b>442 项</b><span>单元 / 架构测试通过</span></div><div class="stat"><b>90 条</b><span>OpenAPI 路径</span></div><div class="stat"><b>38 张</b><span>逻辑表（erik_）</span></div></div>
+        <div><h4><span class="pill pill--amber">一键安装链路修复</span></h4><ul class="ticks ticks--amber"><li><strong>ClamAV</strong>：加入 <code>app</code> 网络以便首次启动通过 freshclam 更新病毒库；健康检查路径修正为 <code>/usr/local/bin/clamdcheck.sh</code>。</li><li><strong>PgBouncer</strong>：设置 <code>LISTEN_PORT=6432</code>，与 API 的 <code>pgbouncer:6432</code> 连接串、健康检查及测试 override 映射（<code>6432:6432</code>）对齐。</li><li><strong>nginx</strong>：新增 <code>location /api/</code> 反向代理至 <code>api:8000</code>，业务接口可经 <code>:8080</code> 访问；<code>/media/</code>、<code>/upload/</code> 与 <code>/healthz</code> 保持可用。</li></ul></div>
+        <div><h4><span class="pill pill--rose">CI 与验证</span></h4><ul class="ticks ticks--rose"><li>GitHub Actions 工作流改为仅 <code>workflow_dispatch</code> 手动触发，push / pull_request 不再自动运行。</li><li>新增 compose / nginx 结构回归测试；隔离环境真实执行一键安装通过：14 个服务 healthy、迁移至 <code>0006_feature_switches</code>、存储桶 <code>media</code> 创建、模型种子 5 / 5 / 8 / 5 写入。</li><li>经 nginx 实测 <code>/healthz</code> 返回 <code>ok</code>，<code>/api/v1/auth/register</code> 201、登录 200，管理端开关接口与 ASR 模型目录接口 200。</li></ul></div>
+        <div><h4><span class="pill pill--mint">文档与兼容性</span></h4><ul class="ticks ticks--mint"><li>README（中英文）、部署文档与静态站点同步至 v1.3.3，更新健康检查与 nginx 反代说明。</li><li>无 API、数据库迁移、worker 或必填环境变量变更；向后兼容 v1.3.2 一键安装、v1.3.1 业务开关与 v1.3.0 视频导出 / 字幕能力。</li></ul></div>
+      </div>
+    </article>
   </div>
 </section>
 <section class="section section--flush-top" id="v132" aria-labelledby="v132-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v132-title">v1.3.2 — 2026-12-27</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.2</div>
         <div class="release__date">2026-12-27</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.2</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.3.2</span></div>
       </div>
       <div class="release__body">
         <h3>一键安装脚本、文档与静态站点更新</h3>
@@ -255,7 +277,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.2 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

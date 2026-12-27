@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.2",
+      "softwareVersion": "1.3.3",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.2 (2026-12-27) adds the one-click installer and syncs docs, OpenAPI and the static site; the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.3 (2026-12-27) fixes the one-click install runtime path (ClamAV, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.2 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.3 · 2026-12-27</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.2 (2026-12-27) adds the one-click install script (<code>./deploy/scripts/install.sh</code>: writes a random-secret <code>.env</code>, builds and starts 14 Compose services, waits for health checks, runs database migrations, initializes the object storage bucket and seeds the default model catalog) and syncs docs, OpenAPI and the static site. v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available. The repository contains the backend API, Docker Compose deployment and static site; launch it with the install guide.</p>
+    <p>v1.3.3 (2026-12-27) fixes the one-click install runtime path: ClamAV joins the <code>app</code> network for virus-database updates with the corrected healthcheck path, PgBouncer sets <code>LISTEN_PORT=6432</code>, and nginx adds an <code>/api/</code> reverse proxy to <code>api:8000</code>; GitHub Actions CI now runs only on manual <code>workflow_dispatch</code>. The v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.2 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

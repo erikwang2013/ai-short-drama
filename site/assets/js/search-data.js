@@ -4,8 +4,8 @@ window.SITE_SEARCH = {
       "title": "AI 短剧生产系统",
       "url": "index.html#top",
       "section": "首页",
-      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.2（2026-12-27）。",
-      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.2 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
+      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.3（2026-12-27）。",
+      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.3 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
     },
     {
       "title": "六段生产流水线",
@@ -25,8 +25,8 @@ window.SITE_SEARCH = {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.3.2 新增一键安装脚本 ./deploy/scripts/install.sh：生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子；也可按安装文档手动启动。",
-      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动"
+      "text": "v1.3.3 修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子。",
+      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.3 ClamAV PgBouncer nginx CI 手动触发"
     },
     {
       "title": "发布影片 Launch Film",
@@ -97,6 +97,13 @@ window.SITE_SEARCH = {
       "section": "项目介绍",
       "text": "Python 3.12+、FastAPI、SQLAlchemy 2、psycopg3、Celery、RabbitMQ、PostgreSQL 18、Redis、MinIO / oss、nginx、Docker Compose；Apache License 2.0，商业授权联系 erik@erik.xyz。",
       "keywords": "技术栈 开源协议 Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.3 版本发布",
+      "url": "changelog.html#v133",
+      "section": "版本日志",
+      "text": "v1.3.3（2026-12-27）：修复一键安装运行链路（ClamAV 加入 app 网络更新病毒库并修正健康检查路径、PgBouncer LISTEN_PORT=6432、nginx /api/ 反代至 api:8000），CI 改为仅手动触发；真实一键安装验证通过（14 服务健康、迁移 0006、存储桶与模型种子、注册/登录/管理端接口）。",
+      "keywords": "版本 v1.3.3 2026-12-27 安装链路修复 ClamAV PgBouncer 6432 nginx API 反代 CI 手动触发 真实安装验证"
     },
     {
       "title": "v1.3.2 版本发布",
@@ -265,8 +272,8 @@ window.SITE_SEARCH = {
       "title": "AI Short Drama Production System",
       "url": "en/index.html#top",
       "section": "Home",
-      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.2 (2026-12-27).",
-      "keywords": "AI short drama production system home v1.3.2 one-click install structured shots assets model gateway billing multi-tenant RLS"
+      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.3 (2026-12-27).",
+      "keywords": "AI short drama production system home v1.3.3 one-click install structured shots assets model gateway billing multi-tenant RLS"
     },
     {
       "title": "Six-stage production pipeline",
@@ -286,8 +293,8 @@ window.SITE_SEARCH = {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.3.2 adds the one-click installer ./deploy/scripts/install.sh: it generates a random-secret .env, builds and starts 14 Compose services, waits for health checks, then runs migrations, storage initialization and model seeding; manual steps are also available in the install guide.",
-      "keywords": "get started one-click install.sh Docker Compose install launch"
+      "text": "v1.3.3 fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; ./deploy/scripts/install.sh writes a random-secret .env, builds and starts 14 Compose services, waits for health checks, then runs migrations, storage initialization and model seeding.",
+      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.3 ClamAV PgBouncer nginx CI manual dispatch"
     },
     {
       "title": "Launch Film",
@@ -358,6 +365,13 @@ window.SITE_SEARCH = {
       "section": "About",
       "text": "Python 3.12+, FastAPI, SQLAlchemy 2, psycopg3, Celery, RabbitMQ, PostgreSQL 18, Redis, MinIO / oss, nginx and Docker Compose; Apache License 2.0, commercial licensing: erik@erik.xyz.",
       "keywords": "tech stack license Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.3 release",
+      "url": "en/changelog.html#v133",
+      "section": "Changelog",
+      "text": "v1.3.3 (2026-12-27): fixes the one-click install runtime path (ClamAV joins the app network for virus-database updates with the corrected healthcheck path, PgBouncer LISTEN_PORT=6432, nginx /api/ proxy to api:8000), makes CI manual-only, and was verified by a real one-click install (14 healthy services, migration 0006, storage bucket and model seed, register/login/admin APIs).",
+      "keywords": "release v1.3.3 2026-12-27 install-path fixes ClamAV PgBouncer 6432 nginx API proxy manual-only CI verified install"
     },
     {
       "title": "v1.3.2 release",

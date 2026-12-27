@@ -66,7 +66,7 @@
       <p class="kicker">项目介绍 · ABOUT</p>
       <h1>一个生产内核，三种工作台皮肤</h1>
       <p class="lede">短剧生产状态管理系统 —— 结构化镜头数据驱动生成，资产库保障一致性，状态机 + 任务队列保障可重跑，审片 / 版本保障可交付，多租户与计费支撑三类客户。</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.3.2 · 2026-12-27</span><span class="pill">38 张核心表（erik_）</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
+      <div class="page-meta"><span class="pill pill--amber">v1.3.3 · 2026-12-27</span><span class="pill">38 张核心表（erik_）</span><span class="pill">模块化单体</span><span class="pill">多租户 RLS</span><span class="pill">三种模式</span><span class="pill">Apache-2.0</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-idle.svg" alt="小剧灵" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -169,7 +169,7 @@
   <figcaption><span><b>系统架构总览</b> nginx 唯一入口、FastAPI /api/v1 模块化单体、Celery + RabbitMQ 两段式任务、模型网关与 PG18 / Redis / MinIO（可选 oss）数据层。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
 </figure>
     <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> 模块化单体</h3><p>14 个模块：auth、tenant、project、script、storyboard、asset、generation、continuity、review、render、billing、moderation、notification、audit。模块只经 service 调用；统一错误体 <code>{code, message, request_id}</code>、X-Request-Id、幂等中间件。</p></article><article class="card card--rose" data-reveal><h3>9 条 Celery 队列</h3><p><code>orchestration</code>、<code>llm</code>、<code>image</code>、<code>video</code>、<code>audio</code>、<code>moderation</code>、<code>check</code>、<code>render</code>、<code>media</code>。JSON-only、acks_late；视频走 submit → poll_jobs（beat 10s）→ finalize。</p></article><article class="card card--violet" data-reveal><h3>nginx 唯一入口 + 媒体网关</h3><p>只信任 nginx 转发的 X-Forwarded-For；<code>/media/{key}</code> 走 secure_link HMAC，TTL ≤ 10 分钟；app 端口不对公网，大对象不进 PG，派生媒体异步生成。</p></article><article class="card card--mint" data-reveal><h3>数据层</h3><p>PostgreSQL 18（uuidv7() · RLS · 审计月分区 · GIN）+ PgBouncer transaction pool；Redis（缓存 · 限流 · SSE pub/sub · 锁）；MinIO 或 erikwang2013/oss 对象存储（S3 兼容，经 nginx :8090 预签名上传代理）。</p></article></div>
-    <div class="callout callout--mint mt-2"><div class="callout-title">v1.3.2 发布（2026-12-27）</div><p>新增一键安装脚本 <code>./deploy/scripts/install.sh</code>：自动生成随机密钥 <code>deploy/compose/.env</code>，构建并启动 14 个 Compose 服务，等待健康检查后执行数据库迁移、对象存储初始化与默认模型种子。v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储均可用；安装说明见安装文档，接口清单见使用说明。</p></div>
+    <div class="callout callout--mint mt-2"><div class="callout-title">v1.3.3 发布（2026-12-27）</div><p>修复一键安装运行链路：ClamAV 加入 <code>app</code> 网络以更新病毒库并修正健康检查路径，PgBouncer 设置 <code>LISTEN_PORT=6432</code>，nginx 新增 <code>/api/</code> 反向代理至 <code>api:8000</code>；GitHub Actions CI 改为仅手动触发。v1.3.2 的一键安装脚本、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储均可用；真实一键安装已在隔离环境验证通过。</p></div>
   </div>
 </section><section class="section section-alt" id="consistency">
   <div class="wrap">
@@ -253,7 +253,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.2 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
