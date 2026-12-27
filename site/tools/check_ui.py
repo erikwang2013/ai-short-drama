@@ -8,9 +8,11 @@ not needed for the static site itself). Run from the repository root:
 
     python3 site/tools/check_ui.py
     PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 site/tools/check_ui.py
+    python3 site/tools/check_ui.py --require-browser   # fail if browser is missing
 """
 from __future__ import annotations
 
+import argparse
 import functools
 import http.server
 import os
@@ -73,8 +75,6 @@ def _check_accessible_names(page: object) -> list[str]:
               if (text) return text;
             }
             if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
-              const ph = el.getAttribute('placeholder');
-              if (ph && ph.trim()) return ph.trim();
               return (el.labels && el.labels.length) ? el.labels[0].textContent.trim() : '';
             }
             return (el.innerText || el.textContent || el.getAttribute('title') || '').trim();
@@ -108,11 +108,13 @@ def _reveal_all(page: object) -> None:
     )
 
 
-def _axe_violations(page: object) -> list[dict[str, object]] | None:
+def _axe_violations(page: object, *, reveal: bool = True) -> list[dict[str, object]] | None:
     if not AXE_CORE.exists():
         return None
-    _reveal_all(page)
-    page.add_script_tag(path=str(AXE_CORE))  # type: ignore[attr-defined]
+    if reveal:
+        _reveal_all(page)
+    if page.evaluate("() => typeof window.axe === 'undefined'"):  # type: ignore[attr-defined]
+        page.add_script_tag(path=str(AXE_CORE))  # type: ignore[attr-defined]
     return page.evaluate(  # type: ignore[attr-defined]
         """async () => {
           const result = await window.axe.run(document, {
@@ -126,6 +128,17 @@ def _axe_violations(page: object) -> list[dict[str, object]] | None:
     )
 
 
+def _check_axe_state(page: object, checks: Checks, label: str) -> None:
+    violations = _axe_violations(page, reveal=False)
+    if violations:
+        summary = "; ".join(
+            f"{v['id']} ({v['impact']}): {v['nodes']}" for v in violations[:3]
+        )
+        checks.err(f"{label}: axe WCAG violations: {summary}")
+    elif violations is not None:
+        checks.ok(f"{label}: axe WCAG A/AA clean")
+
+
 def _open_and_check_search(page: object, checks: Checks, lang: str) -> None:
     trigger = page.locator("[data-open-search]").first  # type: ignore[attr-defined]
     assert trigger.is_visible(), "search trigger not visible"  # type: ignore[attr-defined]
@@ -135,6 +148,11 @@ def _open_and_check_search(page: object, checks: Checks, lang: str) -> None:
         checks.err(f"{lang}: search modal did not open")
         return
     checks.ok(f"{lang}: search modal opens from trigger")
+    if page.evaluate("() => document.querySelector('main')?.inert === true"):  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: search modal marks background inert")
+    else:
+        checks.err(f"{lang}: search modal does not mark background inert")
+    _check_axe_state(page, checks, f"{lang}: search modal open")
     query = "一键安装" if lang == "zh" else "one-click"
     page.locator("#search-input").fill(query)  # type: ignore[attr-defined]
     page.wait_for_timeout(120)  # type: ignore[attr-defined]
@@ -143,12 +161,29 @@ def _open_and_check_search(page: object, checks: Checks, lang: str) -> None:
         checks.err(f"{lang}: search query {query!r} returned no results")
     else:
         checks.ok(f"{lang}: search query {query!r} returns {count} results")
+    _check_axe_state(page, checks, f"{lang}: search results state")
+    page.locator("#search-input").fill("zzzz-no-result-zzzz")  # type: ignore[attr-defined]
+    page.wait_for_timeout(120)  # type: ignore[attr-defined]
+    empty_count = page.locator("#search-results .search-result").count()  # type: ignore[attr-defined]
+    if empty_count == 0:
+        checks.ok(f"{lang}: search no-results state renders empty message")
+    else:
+        checks.err(f"{lang}: search no-results state still returned {empty_count} results")
+    if page.locator("#search-input").get_attribute("aria-activedescendant") is None:  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: search no-results clears aria-activedescendant")
+    else:
+        checks.err(f"{lang}: search no-results leaves stale aria-activedescendant")
+    _check_axe_state(page, checks, f"{lang}: search no-results state")
     page.keyboard.press("Escape")  # type: ignore[attr-defined]
     page.wait_for_timeout(80)  # type: ignore[attr-defined]
     if modal.is_visible():  # type: ignore[attr-defined]
         checks.err(f"{lang}: Escape did not close search modal")
     else:
         checks.ok(f"{lang}: Escape closes search modal")
+    if trigger.evaluate("(el) => el === document.activeElement"):  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: search modal returns focus to trigger")
+    else:
+        checks.err(f"{lang}: search modal does not return focus to trigger")
     # Keyboard shortcut opens the modal as well (Ctrl+K).
     page.keyboard.press("Control+k")  # type: ignore[attr-defined]
     page.wait_for_timeout(80)  # type: ignore[attr-defined]
@@ -171,6 +206,7 @@ def _check_modal_focus(page: object, checks: Checks, lang: str) -> None:
         checks.ok(f"{lang}: donate modal shows contact instead of placeholder QR")
     else:
         checks.err(f"{lang}: donate modal still shows placeholder QR or misses contact")
+    _check_axe_state(page, checks, f"{lang}: donate modal open")
     for _ in range(4):
         page.keyboard.press("Tab")  # type: ignore[attr-defined]
     inside = page.evaluate(  # type: ignore[attr-defined]
@@ -180,16 +216,25 @@ def _check_modal_focus(page: object, checks: Checks, lang: str) -> None:
         checks.ok(f"{lang}: donate modal traps keyboard focus")
     else:
         checks.err(f"{lang}: donate modal does not trap focus")
+    page.keyboard.press("Shift+Tab")  # type: ignore[attr-defined]
+    if page.evaluate("() => !!document.querySelector('#donate-modal:not([hidden])')?.contains(document.activeElement)"):  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: donate modal traps Shift+Tab focus")
+    else:
+        checks.err(f"{lang}: donate modal does not trap Shift+Tab focus")
     page.keyboard.press("Escape")  # type: ignore[attr-defined]
     page.wait_for_timeout(80)  # type: ignore[attr-defined]
     if not modal.is_visible():  # type: ignore[attr-defined]
         checks.ok(f"{lang}: Escape closes donate modal")
     else:
         checks.err(f"{lang}: Escape did not close donate modal")
+    if donate_btn.evaluate("(el) => el === document.activeElement"):  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: donate modal returns focus to trigger")
+    else:
+        checks.err(f"{lang}: donate modal does not return focus to trigger")
 
 
 def _check_lightbox(page: object, checks: Checks, lang: str) -> None:
-    page.goto(page.url.rsplit("/", 1)[0] + ("/about.html" if lang == "zh" else "/en/about.html"))  # type: ignore[attr-defined]
+    page.goto(page.url.rsplit("/", 1)[0] + "/about.html")  # type: ignore[attr-defined]
     img = page.locator("img.zoomable").first  # type: ignore[attr-defined]
     img.scroll_into_view_if_needed()  # type: ignore[attr-defined]
     img.click(force=True)  # type: ignore[attr-defined]
@@ -200,21 +245,40 @@ def _check_lightbox(page: object, checks: Checks, lang: str) -> None:
     else:
         checks.err(f"{lang}: lightbox did not open")
         return
+    _check_axe_state(page, checks, f"{lang}: lightbox open")
     page.keyboard.press("Escape")  # type: ignore[attr-defined]
     page.wait_for_timeout(100)  # type: ignore[attr-defined]
     if page.locator("#lightbox.is-open").count() == 0:  # type: ignore[attr-defined]
         checks.ok(f"{lang}: Escape closes lightbox")
     else:
         checks.err(f"{lang}: Escape did not close lightbox")
+    if page.evaluate("() => (document.activeElement?.className || '').includes('diagram__frame')"):  # type: ignore[attr-defined]
+        checks.ok(f"{lang}: lightbox returns focus to diagram frame")
+    else:
+        checks.err(f"{lang}: lightbox does not return focus to diagram frame")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Browser UI and accessibility checks for site/")
+    parser.add_argument(
+        "--require-browser",
+        action="store_true",
+        help="fail instead of skipping when Playwright or Chromium is unavailable",
+    )
+    args = parser.parse_args(argv)
+    require_browser = args.require_browser or os.environ.get("REQUIRE_BROWSER") == "1"
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("SKIP: Python Playwright is not installed; install playwright and a Chromium browser.")
+        message = "Python Playwright is not installed; install playwright and a Chromium browser."
+        if require_browser:
+            print(f"FAIL: {message}")
+            return 1
+        print(f"SKIP: {message}")
         return 0
     checks = Checks()
+    if not AXE_CORE.exists():
+        checks.err("axe.min.js not found; cannot run WCAG audit")
     srv, base = _serve()
     browser = None
     try:
@@ -235,8 +299,12 @@ def main() -> int:
                     launch_kwargs["executable_path"] = str(candidates[-1])
                     browser = p.chromium.launch(**launch_kwargs)  # type: ignore[arg-type]
                 else:
-                    print(f"SKIP: Chromium is not available ({exc}); run `playwright install chromium`.")
-                    return 0
+                    message = f"Chromium is not available ({exc}); run `playwright install chromium`."
+                    if require_browser:
+                        checks.err(message)
+                    else:
+                        print(f"SKIP: {message}")
+                    return 1 if require_browser else 0
             context = browser.new_context(viewport={"width": 1280, "height": 900})
             context.route("**/*", lambda route: _route_local(route, base))
             page = context.new_page()
@@ -266,8 +334,6 @@ def main() -> int:
             checks.ok(f"{len(PAGES)} pages: no desktop overflow, one h1, accessible names, no JS errors")
             if AXE_CORE.exists():
                 checks.ok(f"axe-core WCAG A/AA audit completed on {len(PAGES)} pages")
-            else:
-                print("  note axe.min.js not found; skipped WCAG audit")
 
             page.goto(base + "index.html", wait_until="domcontentloaded")
             page.wait_for_timeout(120)
@@ -278,6 +344,7 @@ def main() -> int:
             page.wait_for_timeout(120)
             _open_and_check_search(page, checks, "en")
             _check_modal_focus(page, checks, "en")
+            _check_lightbox(page, checks, "en")
 
             # Language switch
             page.goto(base + "index.html", wait_until="domcontentloaded")
@@ -308,6 +375,15 @@ def main() -> int:
                     checks.err(f"mobile {rel}: horizontal overflow {ov}px")
             checks.ok("mobile pages: no horizontal overflow")
             mp.goto(base + "index.html", wait_until="domcontentloaded")
+            mp.wait_for_timeout(120)
+            mobile_violations = _axe_violations(mp)
+            if mobile_violations:
+                summary = "; ".join(
+                    f"{v['id']} ({v['impact']}): {v['nodes']}" for v in mobile_violations[:3]
+                )
+                checks.err(f"mobile index.html: axe WCAG violations: {summary}")
+            elif mobile_violations is not None:
+                checks.ok("mobile index.html: axe WCAG A/AA clean")
             toggle = mp.locator(".nav-toggle").first  # type: ignore[attr-defined]
             toggle.click()
             mp.wait_for_timeout(80)
@@ -315,6 +391,25 @@ def main() -> int:
                 checks.ok("mobile navigation toggle opens the menu")
             else:
                 checks.err("mobile navigation toggle did not open the menu")
+            if toggle.get_attribute("aria-label") in ("关闭菜单", "Close menu"):
+                checks.ok("mobile navigation label updates to close")
+            else:
+                checks.err("mobile navigation label does not update when open")
+            _check_axe_state(mp, checks, "mobile navigation open")
+            mp.keyboard.press("Escape")  # type: ignore[attr-defined]
+            mp.wait_for_timeout(80)
+            if (
+                toggle.get_attribute("aria-expanded") == "false"
+                and not mp.locator(".nav-links").first.is_visible()  # type: ignore[attr-defined]
+                and toggle.get_attribute("aria-label") in ("打开菜单", "Open menu")
+            ):
+                checks.ok("Escape closes mobile navigation and restores label")
+            else:
+                checks.err("Escape does not close mobile navigation or restore label")
+            if toggle.evaluate("(el) => el === document.activeElement"):  # type: ignore[attr-defined]
+                checks.ok("mobile navigation returns focus to toggle")
+            else:
+                checks.err("mobile navigation does not return focus to toggle")
             mobile.close()
             context.close()
             browser.close()

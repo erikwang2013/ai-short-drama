@@ -33,7 +33,9 @@
       zoomReset: '重置缩放',
       zoomHint: '滚轮缩放 · 拖动平移 · 单击切换 1× / 2× · Esc 关闭',
       lbLabel: '图片预览',
-      donatePlaceholder: '示意二维码：正式发布前请替换为真实收款码。'
+      donatePlaceholder: '示意二维码：正式发布前请替换为真实收款码。',
+      menuOpen: '打开菜单',
+      menuClose: '关闭菜单'
     },
     en: {
       readA: 'Read',
@@ -57,7 +59,9 @@
       zoomReset: 'Reset zoom',
       zoomHint: 'Wheel to zoom · drag to pan · click toggles 1× / 2× · Esc closes',
       lbLabel: 'Image preview',
-      donatePlaceholder: 'Placeholder QR: replace with the real payment code before launch.'
+      donatePlaceholder: 'Placeholder QR: replace with the real payment code before launch.',
+      menuOpen: 'Open menu',
+      menuClose: 'Close menu'
     }
   };
   var T = I18N[lang];
@@ -90,6 +94,7 @@
     if (!navToggle || !navLinks) return;
     html.classList.toggle('nav-open', open);
     navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    navToggle.setAttribute('aria-label', t(open ? 'menuClose' : 'menuOpen'));
   }
   if (navToggle && navLinks) {
     navToggle.addEventListener('click', function () {
@@ -110,6 +115,22 @@
 
   /* ---------- Layer stack (modals + lightbox) ---------- */
   var layers = []; // { el, opener, onClose, trap }
+  function syncBackground() {
+    var openEls = [];
+    for (var i = 0; i < layers.length; i++) openEls.push(layers[i].el);
+    var kids = doc.body.children;
+    for (var j = 0; j < kids.length; j++) {
+      var el = kids[j];
+      if (!el.tagName || /^(SCRIPT|STYLE|TEMPLATE)$/.test(el.tagName)) continue;
+      if (layers.length && openEls.indexOf(el) === -1) {
+        el.setAttribute('inert', '');
+        el.setAttribute('aria-hidden', 'true');
+      } else {
+        el.removeAttribute('inert');
+        el.removeAttribute('aria-hidden');
+      }
+    }
+  }
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
   function focusables(root) {
@@ -133,6 +154,7 @@
     opts = opts || {};
     layers.push({ el: el, opener: opener || doc.activeElement, onClose: opts.onClose || null, trap: opts.trap || el });
     lockBody();
+    syncBackground();
   }
 
   function closeLayer(el) {
@@ -148,6 +170,7 @@
     }
     if (layer.onClose) layer.onClose();
     unlockBody();
+    syncBackground();
     if (layer.opener && layer.opener.focus) {
       try { layer.opener.focus({ preventScroll: true }); } catch (err) { layer.opener.focus(); }
     }
@@ -283,12 +306,15 @@
     results = list.map(function (x) { return x.e; });
     searchList.innerHTML = '';
     activeIdx = -1;
+    if (searchInput) searchInput.removeAttribute('aria-activedescendant');
 
     if (searchCount) searchCount.textContent = raw ? t('searchCount', { n: results.length }) : t('searchCountAll', { n: results.length });
 
     if (!results.length) {
       var empty = doc.createElement('li');
       empty.className = 'search-empty';
+      empty.setAttribute('role', 'option');
+      empty.setAttribute('aria-disabled', 'true');
       var img = doc.createElement('img');
       img.src = (doc.body.getAttribute('data-asset-prefix') || '') + 'assets/img/pet/pet-think.svg';
       img.alt = '';
@@ -305,6 +331,7 @@
     for (var k = 0; k < results.length; k++) {
       var entry = results[k];
       var li = doc.createElement('li');
+      li.setAttribute('role', 'presentation');
       var a = doc.createElement('a');
       a.className = 'search-result';
       a.id = 'search-result-' + k;
@@ -543,6 +570,12 @@
     if (e.key === 'Escape' && top) {
       e.preventDefault();
       closeLayer(top.el);
+      return;
+    }
+    if (e.key === 'Escape' && !top && html.classList.contains('nav-open')) {
+      e.preventDefault();
+      setNav(false);
+      if (navToggle) { try { navToggle.focus({ preventScroll: true }); } catch (err) { navToggle.focus(); } }
       return;
     }
     if (e.key === 'Tab' && top) {

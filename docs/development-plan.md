@@ -1,12 +1,13 @@
 # v1.4–v1.6 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.4`（2026-12-27；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固）
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.5`（2026-12-27；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固 + v1.3.5 账号恢复 / SMTP / 可复现构建加固）
 > 编制日期：2026-12-27（第六轮：125 项/295.0 人日；主线 102 项/≈238.5 人日 + 23 项 P2 backlog/≈56.5 人日）
 > **规划冻结声明（第六轮）**：v1.4–v1.6 规划候选池到此冻结（125 项）；23 项 P2 backlog 标记**未立项/未预算**，不纳入 v1.6 承诺；X2 在 Iter 0 必须把主线削减至 ≤210 人日（保留 20–30% buffer）才允许启动 Iter 1；此后任何新增需求必须等量替换已排期任务，否则仅进入 Phase 3 路线图。 ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
 > 相对上一版的变化：
 > - v1.2.1 已交付 G1 计费核心、全部 P1 修复、`erik_` 前缀与迁移 `0003`/`0004`；S5 会话/令牌项已随 v1.2.1 基本完成（仅 `/me` 返回 `is_platform_admin` 归入 FE10b）；D2 多数 minor 已随 v1.2.1 修复。
 > - v1.3.0 已交付视频导出（单源视频、20 平台预设、1080p–8k、7 比例、fps/帧区间、文字烧录、AI 标识、`render.export`/`worker-render`）与语音字幕/文字叠加（`captions.transcribe`/`worker-audio`、`erik_video_text_overlay`、ASR）。原 R5 拆为 **R5a（已交付）** 与 **R5b（SRT 文件/字幕轨，剩余）**；R6 保留为多镜头合成渲染（单源导出流水线已可复用）；T1 部分交付（`worker-audio`、`worker-render` 已加入，Compose 14 服务）。
 > - v1.3.1 已交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`）。
+> - v1.3.5 已交付账号恢复、邮件投递与可复现构建：`POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复、可选 `SMTP_*` 适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径与引导令牌作用域修正、静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`；任务清单不变。
 > - v1.3.4 已交付安全、就绪与站点无障碍加固：管理员注册令牌（`X-Admin-Bootstrap-Token`）与邮箱验证要求、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查、CI 集成任务启动顺序修复、文档修正及静态站点 axe-core WCAG A/AA 审计；任务清单不变。
 > - v1.3.3 已交付一键安装运行链路修复（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）、手动触发 CI 与架构回归测试；真实一键安装验证通过；任务清单不变。
 > - v1.3.2 已交付一键安装脚本 `deploy/scripts/install.sh`（随机密钥 `.env`、14 服务 Compose、健康检查、迁移、存储初始化与模型种子）、README/docs 教程与静态站点更新（12 页，聚焦已发布能力与版本记录）；无新增迁移或后端能力，任务清单不变。
@@ -100,15 +101,16 @@
 
 ## 2. 当前基线评估
 
-### 2.1 已交付能力（核验于 v1.3.4 工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固）
+### 2.1 已交付能力（核验于 v1.3.5 工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）
 
 - **后端生产内核第一阶段（27/67）**：F1–F12、M1–M6、P1–P7、A1–A2 已交付。
 - **v1.2.0 增量**：安全/限流/缓存防护、MinIO/`erikwang2013/oss` 双存储与 `S3_PRESIGN_MODE=post|put`、Anthropic/Gemini/OpenAI 兼容适配器与 10 家国内外预设、管理端配置/探测、SVG 图与 README。
 - **v1.2.1 增量**：全部 P1 缺陷修复；迁移 `0003_fix_hardening`、`0004_prefix_erik`（全部表 `erik_` 前缀）；**G1 计费核心**（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费、`/billing/*`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage`）。
 - **v1.3.0 增量**：视频导出（单源视频转码/裁剪；20 个国内外平台预设；1080p/2k/4k/5k/8k；7 种比例；fps 1–120 与源帧区间；cover/contain；码率；文字叠加烧录；AI 显式标识 + 隐式元数据；`render.export`/`worker-render`）；语音字幕与文字叠加（`purpose="video"` 上传、`captions.transcribe`/`worker-audio`、`asr_mock`/`asr_openai`、`erik_video_text_overlay` CRUD/PATCH 拖拽）；迁移 `0005_video_export_captions`。
 - **v1.3.1 增量**：8 项平台级业务关停开关（`erik_feature_switch`、迁移 `0006_feature_switches`、`GET/PATCH /admin/switches`、`GET /system/switches`、503 `FEATURE_DISABLED`、worker `feature_disabled`）。
-- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **90 paths / 119 operations**（`info.version=1.3.4`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
-- **测试**：`pytest --collect-only` 796 tests；v1.3.4 发布时 unit+architecture 445 passed、integration 352 passed（v1.3.1 发布时 440 + 350）；ruff / mypy（138 files）/ lint-imports 全绿。
+- **v1.3.5 增量**：已有未验证管理员验证恢复（`POST /api/v1/auth/verify-email/bootstrap`、`X-Admin-Bootstrap-Token`、`auth.admin_bootstrap_verified` 审计）；可选 `SMTP_*` 邮件适配器（`SMTP_HOST` 留空回落 `ConsoleMailer`，失败只记录错误类型）；`/readyz` 失败日志 + 数据库 `connect_timeout=3`；`backend/uv.lock` 入库 + `uv sync --frozen`（CI/Dockerfile）；Dockerfile `/healthz` 与 Compose `api` `/readyz` 健康检查口径对齐、引导令牌仅注入 `api`；静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`。
+- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **91 paths / 120 operations**（`info.version=1.3.5`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
+- **测试**：`pytest --collect-only` 801 tests；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350）；ruff / mypy（138 files）/ lint-imports 全绿。
 
 ### 2.2 未完成项与基线缺口（开工前必须先处理）
 
@@ -146,14 +148,14 @@
 | 5 | 生产运行时 DB 角色仍为超级用户 `app`（`with_tenant` 靠 `SET LOCAL ROLE app_rls`，但 `SessionLocal` 旁路存在） | T4 |
 | 6 | 真实图像/视频/TTS 供应商 adapter 仅有 mock；ASR 仅 OpenAI 兼容；LLM 适配器无契约 fixture | L1–L5 |
 | 7 | oss 未实机验证；`/media/` 网关能力未做统一签发；`MEDIA_SIGN_SECRET` 生产约束已加 | T2、D3、A3 |
-| 8 | 邮件仅 `ConsoleMailer`（v1.2.1 已脱敏 body），无 SMTP 适配器/outbox；邮件提交后同步发送失败无重试 | S4 |
+| 8 | 已提供可选 `SMTP_*` 适配器（无配置时 `ConsoleMailer`，body 已脱敏），但仍无 outbox/失败重试与真实通道验证 | S4 剩余 |
 | 9 | 备份/恢复/校验脚本与演练、runbook 缺失；依赖/镜像/CVE 扫描缺失 | O4、T5、S7 |
 | 10 | 测试文件超 500 行：`test_tenant_rbac.py`(973)、`test_credentials.py`(814)、`test_models_catalog_seed.py`(761)、`test_auth_email_flows.py`(738)、`test_model_admin.py`(718)、`test_auth.py`(506) | D1 |
 | 11 | 导出/ASR 未接入 G1 预扣；`create_hold` 无生产调用；月度 credits 发放、订阅/套餐无写路径 | G2/G11、B1 |
 | 12 | 导出为单源视频加工，无分镜合成；无 BGM/混音/封面派生；无平台 OAuth 直传 | R6a/R6b、R8、R9 |
 | 13 | 前端 0 代码（含 v1.3.0 编辑器、v1.3.1 开关 UI）；FE2 需后端 refresh Cookie + CSRF、`/me` 返回 `is_platform_admin` | FE1–FE11 |
 | 14 | 无 E2E 验收、无安全回归套件、无 SLO/容量基准、无数据导出/审计导出 | O7、O5a/O5b、Px5、O8 |
-| 15 | `docs/openapi.json` 已同步 90 paths；`.env.example` 与文档/配置靠人工同步 | Px1、Px2、D5 |
+| 15 | `docs/openapi.json` 已同步 91 paths；`.env.example` 与文档/配置靠人工同步 | Px1、Px2、D5 |
 | 16 | `render` worker 无外网隔离/资源限额；compose 缺 worker-image/video/check/media | T1 |
 | 17 | 业务关停开关仅平台级，无租户级开关与前端管理界面 | FE10c（租户级可另行评估） |
 | 18 | 导出下载走 S3 预签名（绕过 nginx `/media/`）；媒体访问审计与统一签名待 A3 收口 | A3 |
@@ -1012,7 +1014,7 @@ graph LR
 
 ### 5.3 分支、worktree 与合并策略
 
-- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4 安装链路、安全 / 就绪加固与文档更新；规划文档基线 `main` / tag `v1.3.4`（125 项计划）；同步 `dev` 与 `site/`。
+- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新；规划文档基线 `main` / tag `v1.3.5`（125 项计划）；同步 `dev` 与 `site/`。
 - **每任务一 worktree + 一分支**：`feat/v1.4-<taskid>`（如 `feat/v1.4-G4`），基于集成分支；一任务一写者；共享文件（`main.py`、`celery_app.py`、`docker-compose.yml`、`docs/openapi.json`、`pyproject.toml`）由 TL/集成 owner 合并，其他任务通过 PR 提交变更意图。
 - **合并**：PR 到 `feat/v1.4`，需 1 名评审（安全相关需 Security 评审）+ CI 全绿；迭代末 `feat/v1.4` 合入 `main`、打 tag、同步 `dev`（docs/`site/`）。禁止直接推 `main`；tag 只用 `vX.Y.Z`。
 - **SDD 流程**：每任务先写 `task-<ID>-brief.md`（或复用现有 brief）→ 实现→测试→自检→review→修复轮（≤5）→ `task-<ID>-report.md` 更新 `progress.md`；任务报告必须列出偏离、风险、测试命令结果。
@@ -1157,8 +1159,8 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4 安装链路、安全 / 就绪加固与文档更新；规划文档基线 `main` / tag `v1.3.4`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
-- 代码：`docs/openapi.json` 90 paths / 119 operations（`info.version=1.3.4`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 796 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
+- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新；规划文档基线 `main` / tag `v1.3.5`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
+- 代码：`docs/openapi.json` 91 paths / 120 operations（`info.version=1.3.5`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 801 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
 - v1.3.0 增量：`render/export_service.py`、`render/ffmpeg_pipeline.py`、`render/overlay_service.py`、`render/presets.py`、`workers/tasks/render.py`、`workers/tasks/captions.py`、`providers/adapters/asr.py`、迁移 `0005_video_export_captions`；v1.3.1：`core/switches.py`、`modules/v1/system/*`、11 处守卫、迁移 `0006_feature_switches`、`tests/unit/test_switches.py` + `tests/integration/test_feature_switches_*.py`。
 - 未直接核验/受限项：`.env.example` 因权限设置无法读取/修改，其缺键结论沿用历史报告与部署文档；真实供应商外呼、oss 实机、ClamAV 镜像实机未验证。
 

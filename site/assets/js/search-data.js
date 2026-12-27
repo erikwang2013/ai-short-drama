@@ -4,8 +4,8 @@ window.SITE_SEARCH = {
       "title": "AI 短剧生产系统",
       "url": "index.html#top",
       "section": "首页",
-      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.4（2026-12-27）。",
-      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.4 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
+      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.5（2026-12-27）。",
+      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.5 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
     },
     {
       "title": "六段生产流水线",
@@ -25,8 +25,8 @@ window.SITE_SEARCH = {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.3.4 完成安全、就绪与文档 / 站点无障碍加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子。",
-      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.4 v1.3.3 安全加固 就绪检查 axe-core ClamAV PgBouncer nginx CI 手动触发"
+      "text": "v1.3.5 完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 恢复已有未验证管理员、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、backend/uv.lock 入库与 uv sync --frozen）；静态站点补充 CSP / 搜索弹窗 ARIA / 移动导航 Esc / 背景 inert 与 53 项 check_ui.py。v1.3.4 安全与就绪加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 一键安装运行链路修复（ClamAV、PgBouncer 6432、nginx /api/ 反代与手动触发 CI）、./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子；v1.3.2 一键安装脚本、v1.3.1 业务开关、v1.3.0 视频导出与字幕均可用。",
+      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.5 账号恢复 SMTP uv.lock frozen CSP 无障碍 v1.3.4 安全加固 就绪检查 axe-core ClamAV PgBouncer nginx CI 手动触发"
     },
     {
       "title": "发布影片 Launch Film",
@@ -97,6 +97,13 @@ window.SITE_SEARCH = {
       "section": "项目介绍",
       "text": "Python 3.12+、FastAPI、SQLAlchemy 2、psycopg3、Celery、RabbitMQ、PostgreSQL 18、Redis、MinIO / oss、nginx、Docker Compose；Apache License 2.0，商业授权联系 erik@erik.xyz。",
       "keywords": "技术栈 开源协议 Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.5 版本发布",
+      "url": "changelog.html#v135",
+      "section": "版本日志",
+      "text": "v1.3.5（2026-12-27）：账号恢复、SMTP 邮件投递与可复现构建加固——新增 POST /api/v1/auth/verify-email/bootstrap 管理员恢复（X-Admin-Bootstrap-Token，写入 auth.admin_bootstrap_verified 审计）、可选 SMTP_* 适配器（未配置时 ConsoleMailer 仅记录主题）、/readyz 失败日志与数据库 3 秒连接超时、backend/uv.lock 入库与 uv sync --frozen、静态站点 CSP 与 53 项 check_ui.py 无障碍检查；无新增迁移、worker 或破坏性 API 变更。",
+      "keywords": "版本 v1.3.5 2026-12-27 账号恢复 verify-email/bootstrap X-Admin-Bootstrap-Token SMTP SMTPMailer uv.lock uv sync --frozen /readyz check_ui.py CSP 无障碍"
     },
     {
       "title": "v1.3.4 版本发布",
@@ -249,8 +256,8 @@ window.SITE_SEARCH = {
       "title": "后端接口一览",
       "url": "usage.html#endpoints",
       "section": "使用说明",
-      "text": "90 条 OpenAPI 路径：认证 / 租户、项目 / 剧本 / 分镜、上传扫描、模型网关、计费 / 用量、视频导出、语音字幕与文字叠加、运行时业务开关；迁移 0006_feature_switches，38 张逻辑表 + 2 个审计分区、29 张 RLS 表。",
-      "keywords": "接口 endpoints API OpenAPI 认证 租户 项目 剧本 分镜 上传 模型网关 计费 视频导出 字幕 业务开关 90 条路径"
+      "text": "91 条 OpenAPI 路径：认证 / 租户、项目 / 剧本 / 分镜、上传扫描、模型网关、计费 / 用量、视频导出、语音字幕与文字叠加、运行时业务开关；迁移 0006_feature_switches，38 张逻辑表 + 2 个审计分区、29 张 RLS 表。",
+      "keywords": "接口 endpoints API OpenAPI 认证 租户 项目 剧本 分镜 上传 模型网关 计费 视频导出 字幕 业务开关 91 条路径"
     },
     {
       "title": "API 版本化说明",
@@ -279,8 +286,8 @@ window.SITE_SEARCH = {
       "title": "AI Short Drama Production System",
       "url": "en/index.html#top",
       "section": "Home",
-      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.4 (2026-12-27).",
-      "keywords": "AI short drama production system home v1.3.4 one-click install structured shots assets model gateway billing multi-tenant RLS"
+      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.5 (2026-12-27).",
+      "keywords": "AI short drama production system home v1.3.5 one-click install structured shots assets model gateway billing multi-tenant RLS"
     },
     {
       "title": "Six-stage production pipeline",
@@ -300,8 +307,8 @@ window.SITE_SEARCH = {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.3.4 adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness, axe-core WCAG A/AA audit); v1.3.3 fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; ./deploy/scripts/install.sh writes a random-secret .env, builds and starts 14 Compose services, waits for health checks, then runs migrations, storage initialization and model seeding.",
-      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.4 v1.3.3 security readiness axe-core ClamAV PgBouncer nginx CI manual dispatch"
+      "text": "v1.3.5 adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap recovers existing unverified admins, optional SMTP_* adapter, /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen); the static site adds CSP, search modal ARIA, mobile navigation Esc, background inert and 53 check_ui.py checks. The v1.3.4 security and readiness hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults, nginx X-Forwarded-For overwrite, /readyz database readiness, axe-core WCAG A/AA audit), v1.3.3 install-path fixes (ClamAV, PgBouncer 6432, nginx /api/ proxy, manual-only CI), ./deploy/scripts/install.sh, v1.3.2 installer, v1.3.1 business switches, and v1.3.0 video export / captions remain available.",
+      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.5 account recovery SMTP uv.lock frozen CSP accessibility v1.3.4 security readiness axe-core ClamAV PgBouncer nginx CI manual dispatch"
     },
     {
       "title": "Launch Film",
@@ -372,6 +379,13 @@ window.SITE_SEARCH = {
       "section": "About",
       "text": "Python 3.12+, FastAPI, SQLAlchemy 2, psycopg3, Celery, RabbitMQ, PostgreSQL 18, Redis, MinIO / oss, nginx and Docker Compose; Apache License 2.0, commercial licensing: erik@erik.xyz.",
       "keywords": "tech stack license Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.5 release",
+      "url": "en/changelog.html#v135",
+      "section": "Changelog",
+      "text": "v1.3.5 (2026-12-27): account recovery, SMTP mail delivery and reproducible builds — POST /api/v1/auth/verify-email/bootstrap recovers existing unverified admins with X-Admin-Bootstrap-Token (audited as auth.admin_bootstrap_verified), optional SMTP_* adapter (ConsoleMailer logs subjects only when unset), /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen, static-site CSP and 53 check_ui.py accessibility checks; no new migrations, workers or breaking API changes.",
+      "keywords": "release v1.3.5 2026-12-27 account recovery verify-email/bootstrap X-Admin-Bootstrap-Token SMTP SMTPMailer uv.lock uv sync --frozen /readyz check_ui.py CSP accessibility"
     },
     {
       "title": "v1.3.4 release",
@@ -524,8 +538,8 @@ window.SITE_SEARCH = {
       "title": "Backend API overview",
       "url": "en/usage.html#endpoints",
       "section": "Usage",
-      "text": "90 OpenAPI paths: auth / tenants, projects / scripts / storyboards, upload scanning, model gateway, billing / usage, video export, speech captions and text overlays, and runtime business switches; migrations through 0006_feature_switches, 38 logical tables + 2 audit partitions, 29 RLS tables.",
-      "keywords": "endpoints API OpenAPI auth tenants projects scripts storyboards upload model gateway billing video export captions switches 90 paths"
+      "text": "91 OpenAPI paths: auth / tenants, projects / scripts / storyboards, upload scanning, model gateway, billing / usage, video export, speech captions and text overlays, and runtime business switches; migrations through 0006_feature_switches, 38 logical tables + 2 audit partitions, 29 RLS tables.",
+      "keywords": "endpoints API OpenAPI auth tenants projects scripts storyboards upload model gateway billing video export captions switches 91 paths"
     },
     {
       "title": "API versioning",

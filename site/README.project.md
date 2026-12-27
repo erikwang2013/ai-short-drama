@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.3.4**：安全、就绪检查与文档 / 静态站点加固——平台管理员白名单邮箱注册必须携带一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，一键安装自动生成）且管理端仅接受已验证邮箱账号；`TRUSTED_PROXIES` 默认 `127.0.0.1/32,::1/128,172.16.0.0/12`，nginx 覆写 `X-Forwarded-For`，`client_ip` 对可信代理链与畸形值安全解析；新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务修正为先启动 api 再启动 nginx；静态站点新增 axe-core WCAG A/AA 审计与浏览器交互 / 无障碍冒烟检查（`site/tools/check_ui.py`），修复文字对比度、正文链接下划线与代码块键盘焦点，移除 `/metrics` 不实说明并补齐 8080 / 8090 端口文档；包含 v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本 `deploy/scripts/install.sh` 与安装教程、v1.3.1 的 8 项平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`，38 张逻辑表）、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流 / 缓存防护、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储、主流大模型适配与管理端配置，以及后端生产内核。静态官网源码与开发文档位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.3.5**：账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（已有未验证平台管理员登录后携带 `X-Admin-Bootstrap-Token` 恢复邮箱验证并写审计）、可选 `SMTP_*` 邮件投递适配器（`SMTP_HOST` 留空时仍用 `ConsoleMailer`，只记录主题不输出正文/token）、`/readyz` 失败告警日志与数据库连接 3 秒超时；`backend/uv.lock` 纳入仓库，CI 与 Dockerfile 使用 `uv sync --frozen`（`uv lock --check` 校验）；Dockerfile 存活检查 `/healthz` 与 Compose `api` 就绪检查 `/readyz` 口径对齐，`PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 仅注入 `api`；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 combobox/listbox ARIA 与背景 `inert`、移动导航 Esc / 焦点归还、灯箱焦点归还与影片文字稿，`site/tools/check_ui.py` 扩展至 53 项并支持 `--require-browser`，生产镜像排除测试工具；包含 v1.3.4 的安全与就绪检查加固（平台管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认、nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本 `deploy/scripts/install.sh` 与安装教程、v1.3.1 的 8 项平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`，38 张逻辑表）、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流 / 缓存防护、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储、主流大模型适配与管理端配置，以及后端生产内核。静态官网源码与开发文档位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -114,7 +114,7 @@ ai-short-drama/
 ├── assets/pet/                  # 项目宠物「小剧灵」独立资源（7 种形态 SVG）
 ├── backend/                     # Python 3.12 + FastAPI 后端（模块化单体）
 │   ├── app/
-│   │   ├── main.py              # FastAPI 入口（/healthz + /api/v1 业务路由）
+│   │   ├── main.py              # FastAPI 入口（/healthz、/readyz + /api/v1 业务路由）
 │   │   ├── core/                # 配置、DB/RLS、安全/JWT、限流、缓存、中间件、存储(MinIO/oss)、事件、审计、软删、核心工具
 │   │   ├── modules/v1/          # API v1 业务模块：auth/tenant/project/script/storyboard/asset/moderation/generation/...
 │   │   ├── providers/           # ProviderAdapter 协议/注册表/SSRF 安全 HTTP/Mock/OpenAI 兼容/Anthropic/Gemini/Provider 预设
@@ -122,10 +122,10 @@ ai-short-drama/
 │   ├── tests/                   # unit / integration / architecture
 │   ├── alembic/                 # 数据库迁移（基线 0001 + 0002 invite lookup function）
 │   ├── scripts/                 # init_storage.py / seed_models.py / export_openapi.py / importlinter_contracts.py
-│   ├── pyproject.toml           # 依赖声明（uv.lock 本地生成、不提交）
+│   ├── pyproject.toml           # 依赖声明（uv.lock 锁定并随仓库提交）
 │   └── Dockerfile               # 后端镜像（非 root，含 ffmpeg + 中文字体 + libmagic）
 ├── deploy/
-│   ├── compose/                 # docker-compose.yml（12 服务）+ test override + .env.example
+│   ├── compose/                 # docker-compose.yml（14 服务）+ test override + .env.example
 │   ├── nginx/                   # 媒体网关 secure_link + 8090 S3 上传代理（MinIO/oss 可切）
 │   └── scripts/                 # install.sh（一键安装）/ deploy.sh 等运维脚本
 ├── docs/
@@ -166,6 +166,7 @@ git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-dram
   ```
 - 可选环境变量：`HTTP_PORT`（默认 `8080`）、`S3_PORT`（默认 `8090`）、`APP_ENV`（默认 `development`；生产环境设为 `production`）、`PYPI_INDEX_URL`（国内 PyPI 镜像）、`SKIP_BUILD=1`（跳过镜像构建）、`WAIT_TIMEOUT`（默认 `600` 秒）；`./deploy/scripts/install.sh --help` 查看全部说明。
 - 脚本幂等，可重复执行：复用已有 `.env`（缺少 `CREDENTIAL_ENC_KEY`、`TRUSTED_PROXIES` 或 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 时自动补写），重新构建/启动并执行幂等迁移与种子脚本；也可用 `deploy/scripts/deploy.sh install` 调用。
+- 升级恢复：从 v1.3.3 及更早版本升级时，已有的平台管理员账号若邮箱尚未验证，可登录后携带同一 `X-Admin-Bootstrap-Token` 调用 `POST /api/v1/auth/verify-email/bootstrap` 完成验证，无需重新注册。
 - 需要自定义全部环境变量时，使用下方「Docker 安装步骤」手动安装。
 
 ### Docker 安装步骤
@@ -185,6 +186,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 # 4. 查看状态与健康检查
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
 curl http://localhost:8080/healthz     # 期望返回 ok
+curl http://localhost:8080/readyz      # 数据库就绪检查，期望 {"status":"ok"}
 
 # 5. 常用操作
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env logs -f api   # 查看日志
@@ -193,6 +195,8 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 ```
 
 也可使用封装脚本：`deploy/scripts/deploy.sh install|up|ps|logs|down|build|site`。
+
+手动部署时必须在 `.env` 中设置随机的 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 与 `PLATFORM_ADMIN_EMAILS`（可参考 `deploy/scripts/install.sh` 的生成方式），否则管理员邮箱无法在无真实邮件通道时完成验证；管理员注册与验证恢复接口见 [docs/deploy/docker.md](docs/deploy/docker.md)。真实邮件投递可配置 `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_STARTTLS`（未配置时仅由 `ConsoleMailer` 记录邮件主题，不输出正文）。
 
 首次部署初始化数据库与默认模型目录：
 
@@ -204,7 +208,7 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 ### 本地开发
 
 ```bash
-cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
+cd backend && uv sync --frozen && uv run alembic upgrade head && uv run pytest -q && uv run uvicorn app.main:app --reload
 ```
 
 ### 对象存储与构建加速
@@ -212,7 +216,7 @@ cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv r
 - 对象存储默认使用 MinIO；也可使用自研分布式对象存储 [erikwang2013/oss](https://github.com/erikwang2013/oss)（S3 兼容，path-style SigV4）。通过 `S3_ENDPOINT`、`S3_ACCESS_KEY`、`S3_SECRET_KEY`、`S3_BUCKET` 切换，业务代码无需改动。
 - 浏览器上传使用 nginx `:8090` S3 上传代理（`S3_PUBLIC_ORIGIN=http://localhost:8090`，`S3_UPSTREAM=minio:9000` 或 `oss:9000`）：`S3_PRESIGN_MODE=post`（MinIO 默认，预签名 POST policy）或 `put`（预签名 PUT，oss 等未验证 POST policy 的后端推荐）；完成确认时校验实际对象大小 ≤ 声明大小。
 - 首次部署执行 `uv run python scripts/init_storage.py` 幂等创建桶（并对 `media` 桶设置匿名 `GetObject` 策略，供 nginx `secure_link` 媒体网关内部代理；桶仅内网可达）。用 oss 时按其文档启动服务并创建 access key（`POST /api/v1/login` → `POST /api/v1/access-keys`），设置 `S3_ENDPOINT=http://oss:9000`、`S3_UPSTREAM=oss:9000`、`S3_PRESIGN_MODE=put` 后执行 `init_storage.py`。
-- 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 不入库（本地保留），镜像构建时按 `pyproject.toml` 解析依赖。
+- 国内网络构建慢：在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`，并为 Docker 配置镜像加速；`uv.lock` 已随仓库提交，镜像构建与 CI 使用 `uv sync --frozen` 锁定依赖版本。
 
 完整部署说明、环境变量表、备份恢复与故障排查见 [docs/deploy/docker.md](docs/deploy/docker.md)。
 
@@ -254,6 +258,7 @@ cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv r
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.3.5（2026-12-27）**：新增 `POST /api/v1/auth/verify-email/bootstrap`（已完成登录的已有未验证平台管理员携带 `X-Admin-Bootstrap-Token` 完成邮箱验证，写入 `auth.admin_bootstrap_verified` 审计；OpenAPI 91 条路径 / 120 个操作）；新增可选 `SMTP_*` 邮件投递适配器（`SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_STARTTLS` / `SMTP_TIMEOUT_S`，未配置时回落 `ConsoleMailer` 只记录主题，发送失败只记录错误类型且不回显正文/token）；`/readyz` 增加失败告警日志，数据库引擎增加 `connect_timeout=3`；Dockerfile 默认 `HEALTHCHECK` 为 `/healthz`（worker/beat 共用存活检查），Compose `api` 覆盖为 `/readyz`，`PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 仅注入 `api`；`backend/uv.lock` 纳入仓库，CI 与 Dockerfile 使用 `uv sync --frozen` 锁定依赖；单元 / 架构测试 448 passed、集成测试 353 passed；文档与静态站点同步至 v1.3.5，静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 `inert`、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`check_ui.py` 扩展至 53 项并支持 `--require-browser`；无新增数据库迁移、worker 或 API 破坏性变更。
 - **v1.3.4（2026-12-27）**：安全、就绪检查与文档 / 静态站点加固：平台管理员白名单邮箱注册必须携带一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，`install.sh` 自动生成并补写），管理端接口要求管理员邮箱已验证；`TRUSTED_PROXIES` 默认覆盖 Docker 宿主机网段，nginx 覆写 `X-Forwarded-For`，`client_ip` 从右向左解析可信代理链并对畸形值安全回退；新增 `/readyz`（数据库 `SELECT 1`，200/503）并接入 api / nginx 健康检查、nginx 代理与一键安装脚本；CI 集成任务先启动 api 再启动 nginx；单元 / 架构测试 445 passed、集成测试 352 passed；文档修正 `/metrics`、端口（8080/8090）与环境变量说明；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 浏览器交互检查（22 passed），修复文字对比度、正文链接下划线与代码块键盘焦点，赞赏弹窗改为联系邮箱；无新增数据库迁移、worker 或 API 破坏性变更。
 - **v1.3.3（2026-12-27）**：修复一键安装运行链路：ClamAV 加入 `app` 网络以访问 freshclam 更新病毒库并将健康检查路径修正为 `/usr/local/bin/clamdcheck.sh`；PgBouncer 设置 `LISTEN_PORT=6432`，健康检查与测试 override 映射（`6432:6432`）同步对齐；nginx 新增 `location /api/` 反向代理至 `api:8000`，业务 API 经 `:8080` 可达；GitHub Actions CI 调整为仅 `workflow_dispatch` 手动触发；补充 compose / nginx 架构回归测试并同步文档与静态站点；修复已在隔离环境真实执行一键安装（14 服务健康、迁移 0006、存储桶与模型种子、注册 / 登录 / 管理端接口）验证。
 - **v1.3.2（2026-12-27）**：新增一键安装脚本 `deploy/scripts/install.sh`（首次运行生成随机密钥 `deploy/compose/.env`、构建并启动 14 服务 Compose 栈、等待 `api` / `nginx` 健康检查、执行 `alembic upgrade head`、`scripts/init_storage.py` 与 `scripts/seed_models.py`；支持 `HTTP_PORT`、`S3_PORT`、`ADMIN_EMAIL`、`APP_ENV`、`PYPI_INDEX_URL`、`SKIP_BUILD=1`、`WAIT_TIMEOUT`，幂等可重复执行）；README / 文档新增一键安装教程与说明；静态站点中英文安装页与版本日志同步更新；API 版本与服务版本同步为 1.3.2，无新增迁移、worker 或必填环境变量。

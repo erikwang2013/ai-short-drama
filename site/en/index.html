@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.4",
+      "softwareVersion": "1.3.5",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, axe-core WCAG A/AA audit); the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap admin recovery, optional SMTP_* adapter, /readyz failure logging with 3s DB timeout, frozen uv.lock); the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.4 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.5 · 2026-12-27</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -145,7 +145,7 @@
       <span class="slate-float slate-float--br">X-API-Version: v1</span>
     </div>
   </div>
-</section><section class="section section--tight" aria-label="Key numbers"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>90</b><span>OpenAPI paths</span></div><div class="strip__item"><b>14</b><span>Compose services</span></div><div class="strip__item"><b>9</b><span>Celery queues</span></div><div class="strip__item"><b>20</b><span>platform export presets</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
+</section><section class="section section--tight" aria-label="Key numbers"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>91</b><span>OpenAPI paths</span></div><div class="strip__item"><b>14</b><span>Compose services</span></div><div class="strip__item"><b>9</b><span>Celery queues</span></div><div class="strip__item"><b>20</b><span>platform export presets</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">LAUNCH FILM</p>
@@ -154,7 +154,7 @@
   </div>
     <figure class="film" data-reveal>
       <div class="film__frame">
-        <video controls preload="none" playsinline poster="../assets/media/cinetic-poster.png" width="1280" height="720" aria-label="Launch film: AI Short Drama Production System (21.5 s, with original score)">
+        <video controls preload="none" playsinline poster="../assets/media/cinetic-poster.png" width="1280" height="720" aria-label="Launch film: AI Short Drama Production System (21.5 s, no dialogue, with original synthesized score)">
           <source src="../assets/media/cinetic-launch.mp4" type="video/mp4">
           Your browser cannot play embedded video — <a href="../assets/media/cinetic-launch.mp4">download the MP4</a>.
         </video>
@@ -164,6 +164,10 @@
         <a href="https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic" target="_blank" rel="noopener">Film source, storyboard and score ↗</a>
       </figcaption>
     </figure>
+    <details class="film-transcript">
+      <summary>Film transcript (no dialogue · original synthesized score)</summary>
+      <p>0–3 s script import; 3–6 s structured storyboard; 6–10 s asset binding and keyframe / video / voice generation with transient fallback; 10–13 s review and version snapshots; 13–16 s staged FFmpeg composition, export and AI labels; 16–21.5 s closing title “One production kernel · three workbench skins”.</p>
+    </details>
   </div>
 </section><section class="section section--flush-top" id="highlights">
   <div class="wrap">
@@ -240,7 +244,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening: registering an allowlisted platform-admin email requires the one-time <code>X-Admin-Bootstrap-Token</code> (<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>) and admin endpoints require a verified email; <code>TRUSTED_PROXIES</code> defaults to Docker host networks, nginx overwrites <code>X-Forwarded-For</code>, and new <code>/readyz</code> checks the database and is wired into api / nginx healthchecks and the installer; the static site adds an axe-core WCAG A/AA audit and <code>check_ui.py</code> browser checks, fixing contrast, link underlines and code-block keyboard focus. v1.3.3 fixes the one-click install runtime path: ClamAV joins the <code>app</code> network for virus-database updates with the corrected healthcheck path, PgBouncer sets <code>LISTEN_PORT=6432</code>, and nginx adds an <code>/api/</code> reverse proxy to <code>api:8000</code>; GitHub Actions CI now runs only on manual <code>workflow_dispatch</code>. The v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
+    <p>v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds: new <code>POST /api/v1/auth/verify-email/bootstrap</code> lets an existing unverified platform admin verify with <code>X-Admin-Bootstrap-Token</code> (audited), plus an optional <code>SMTP_*</code> mail adapter (when unset, <code>ConsoleMailer</code> logs subjects only), <code>/readyz</code> failure logging and a 3-second database connect timeout; <code>backend/uv.lock</code> is committed and CI / images use <code>uv sync --frozen</code>; Dockerfile <code>/healthz</code> liveness and Compose <code>api</code> <code>/readyz</code> readiness healthchecks are aligned; the static site adds CSP / HSTS headers, search modal ARIA and background <code>inert</code>, mobile navigation Esc / focus return and a film transcript, with <code>check_ui.py</code> expanded to 53 checks and <code>--require-browser</code>. The v1.3.4 security and readiness hardening (admin bootstrap token and verified email, <code>TRUSTED_PROXIES</code> defaults, nginx <code>X-Forwarded-For</code> overwrite, <code>/readyz</code> database readiness, axe-core WCAG A/AA audit), v1.3.3 install-path fixes (ClamAV, PgBouncer 6432, nginx <code>/api/</code> proxy, manual-only CI), v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches, v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -270,8 +274,8 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
-      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>
 </footer>
@@ -284,11 +288,11 @@
     </div>
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search-input" type="search" placeholder="Search features, docs, API…" aria-label="Search the site" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-haspopup="listbox" placeholder="Search features, docs, API…" aria-label="Search the site" aria-controls="search-results" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </div>
     <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> select</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></span></div>
-    <ul class="search-results" id="search-results" aria-label="Search results"></ul>
+    <ul class="search-results" id="search-results" role="listbox" aria-label="Search results"></ul>
     <div class="search-foot"><span>On-site search · runs locally in your browser</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
   </div>
 </div>

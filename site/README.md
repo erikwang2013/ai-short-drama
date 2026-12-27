@@ -4,7 +4,7 @@
 目标地址：`https://package.erik.xyz/ai-short-drama/`（子路径托管），中文在站点根，英文在 `en/`。
 
 - 所有内部链接与资源引用均为**相对路径**（`assets/...`、`about.html`、`../index.html`、`en/index.html`），因此可整体挂载在任意子路径下。
-- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）、GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`）、仓库 LICENSE 文件（`https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE`）与发布影片源码目录（`https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页、首页发布影片、项目介绍、使用说明 FAQ 与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`//busuanzi.ibruce.info/...`）。
+- 无外部字体、无外链图片；外部链接仅限作者主页（`https://erik.xyz`）、GitHub 仓库（`https://github.com/erikwang2013/ai-short-drama`）、仓库 LICENSE 文件（`https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE`）与发布影片源码目录（`https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic`，均带 `target="_blank" rel="noopener"`，见导航栏、页脚、安装文档、404 页、首页发布影片、项目介绍、使用说明 FAQ 与搜索索引）；唯一的第三方脚本是页脚的 busuanzi 统计（`https://busuanzi.ibruce.info/...`，已加入 CSP `script-src` / `img-src` / `connect-src` 白名单）。
 - Three.js 已本地化到 `assets/vendor/three.min.js`（r128，MIT），首页首屏背景动画在无 WebGL / 未加载 THREE / 用户偏好减少动效时自动降级为静态背景。
 
 ## 目录结构
@@ -57,9 +57,10 @@ python3 -m http.server 8765
 python3 site/tools/check_site.py
 # 带本地 HTTP 验证（可选）：
 python3 site/tools/check_site.py --http
-# 浏览器交互 / 无障碍冒烟（可选，需要 Python Playwright 与 Chromium；本机无浏览器时可跳过）：
-# 使用 vendored axe-core 4.10.2（MPL-2.0，见 site/tools/axe.min.js 文件头）做 WCAG A/AA 审计
+# 浏览器交互 / 无障碍冒烟（可选，需要 Python Playwright 与 Chromium；使用 vendored axe-core 4.10.2（MPL-2.0，见 site/tools/axe.min.js 文件头）做 WCAG A/AA 审计）
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 site/tools/check_ui.py
+# CI / 发布前使用严格模式：缺少 Playwright 或 Chromium 时返回非零，不再静默跳过
+python3 site/tools/check_ui.py --require-browser
 ```
 
 ## 部署到子路径 `/ai-short-drama/`
@@ -81,18 +82,26 @@ server {
     gzip_min_length 1024;
     gzip_types text/css application/javascript image/svg+xml application/xml application/json text/plain;
 
+    server_tokens off;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    # 内联 404 <base> 脚本的 sha256 见 deploy/site/nginx.conf；脚本改动时需同步更新该值
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-c8r04ZXFkzh454vPT69xBFBwit5m60ti4YErcE/d/Hs=' 'sha256-L2VEVy+3r3IT9lThRNz5oN4J6q8moqpjchkwW3kJfrM=' https://busuanzi.ibruce.info; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://busuanzi.ibruce.info; media-src 'self'; font-src 'self'; connect-src 'self' https://busuanzi.ibruce.info; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
     # 可选：brotli on; brotli_types text/css application/javascript image/svg+xml application/xml;
 
     location = /ai-short-drama {
         return 301 /ai-short-drama/;
     }
 
-    # 带指纹/内容稳定的静态资源可长缓存
+    # 带指纹/内容稳定的静态资源可长缓存（expires 自带 Cache-Control；不要在 location 内再 add_header，避免屏蔽上面的安全头）
     location ^~ /ai-short-drama/assets/ {
         alias /var/www/ai-short-drama/site/assets/;
         access_log off;
         expires 7d;
-        add_header Cache-Control "public, max-age=604800";
         try_files $uri =404;
     }
 
@@ -101,7 +110,7 @@ server {
         index index.html;
         try_files $uri $uri/ =404;
         error_page 404 /ai-short-drama/404.html;
-        add_header Cache-Control "public, max-age=300";
+        expires 5m;
     }
 
     # 404 页本身可禁止直接访问与索引（已带 meta robots=noindex）
@@ -123,10 +132,10 @@ server {
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
-  - 版本日志：`#v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
+  - 版本日志：`#v135 #v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
   - 安装文档：`#prerequisites #oneclick #quickstart #env #storage #providers #structure #troubleshooting`
   - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
-- **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
+- **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在；当前每个语言 40 条，`check_site.py` 上限已调整为 60 条，后续发版请定期裁剪过旧 changelog 条目。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
 - **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
 
@@ -141,14 +150,14 @@ server {
 
 - **赞赏二维码尚未配置真实收款码**：中文 `assets/img/zh/donate-{wechat,alipay}.svg` 与英文 `assets/img/en/donate-{wechat,alipay}.svg` 仍为示意占位文件（校验脚本要求这些文件存在），但各页面赞赏弹窗已移除占位二维码展示，改为联系 `erik@erik.xyz`。获得真实收款码后：用真实图片覆盖同名文件（保持约 420×500 比例），再把各页 `#donate-modal` 的 `.donate-body` 恢复为二维码网格（`class="zoomable"`、`alt` 使用真实描述，移除“示意占位”文案）。中英文图片集相互独立，可分别放置不同收款码。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security）均为产品与架构信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.4（2026-12-27）**：完成安全、就绪检查与文档 / 静态站点加固——平台管理员白名单邮箱注册需一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`）且管理端仅接受已验证邮箱账号；`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For`；新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；静态站点通过 axe-core WCAG A/AA 审计与 `site/tools/check_ui.py` 浏览器交互检查（22 项通过），修复文字对比度、正文链接下划线与代码块键盘焦点；v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.3.5（2026-12-27）**：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 适配器（未配置时 `ConsoleMailer` 仅记录主题）、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径对齐；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 inert、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`site/tools/check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；v1.3.4 的安全与就绪加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 
-- **搜索**：导航栏搜索按钮、`/` 键、`Ctrl/⌘ + K` 打开；本地过滤 `window.SITE_SEARCH`，支持标题/章节/关键词/正文匹配与高亮，结果跳转 `url#section`；`Esc` 或点击遮罩关闭，`↑/↓/Enter` 键盘操作，焦点陷阱与焦点归还。
+- **搜索**：导航栏搜索按钮、`/` 键、`Ctrl/⌘ + K` 打开；本地过滤 `window.SITE_SEARCH`，支持标题/章节/关键词/正文匹配与高亮，结果跳转 `url#section`；`Esc` 或点击遮罩关闭，`↑/↓/Enter` 键盘操作，combobox/listbox ARIA 语义、空结果清理 `aria-activedescendant`、焦点陷阱与焦点归还；打开弹窗时背景区域设置 `inert`。
 - **灯箱**：所有 `.zoomable` 图片（含赞赏二维码，位于 `<button class="qr-wrap">` 内）点击打开；支持 `+ / − / 重置` 按钮、滚轮缩放、点击图片在 1× / 2× 间切换、拖拽平移；`Esc` 或点击背景关闭，背景滚动锁定，焦点归还触发元素。
 - **返回顶部**：仅显示小剧灵奔跑图（`pet-run.svg`）的固定圆形按钮，无可见文字，`aria-label` 为“返回顶部 / Back to top”；滚动超过约 300px 出现，平滑滚动。
-- **移动端**：≤960px 导航折叠为汉堡菜单（`aria-expanded` 同步）；首屏高度使用 `100svh`，标题、CTA、数据条与视觉板在手机视口内完整可见；触控目标 ≥ 44px。
+- **移动端**：≤960px 导航折叠为汉堡菜单（`aria-expanded`、`aria-label` 同步，`Esc` 关闭并归还焦点）；首屏高度使用 `100svh`，标题、CTA、数据条与视觉板在手机视口内完整可见；触控目标 ≥ 44px。
 - **减少动效**：`prefers-reduced-motion: reduce` 时关闭 Three.js 背景、滚动显现动画与平滑滚动。
 - **无 JS 降级**：页面为服务端渲染好的静态 HTML，禁用 JS 仍可完整阅读与导航；搜索弹窗、灯箱等增强功能不可用。
 

@@ -5994,7 +5994,7 @@
   },
   "info": {
     "title": "AI Short Drama API",
-    "version": "1.3.4"
+    "version": "1.3.5"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -7241,6 +7241,27 @@
           }
         },
         "summary": "Verify Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/verify-email/bootstrap": {
+      "post": {
+        "operationId": "bootstrap_verify_admin_api_v1_auth_verify_email_bootstrap_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bootstrap Verify Admin",
         "tags": [
           "auth"
         ]

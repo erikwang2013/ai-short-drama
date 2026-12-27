@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.4",
+      "softwareVersion": "1.3.5",
       "datePublished": "2026-12-26",
-      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 站点无障碍加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
+      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 管理员恢复、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、uv.lock 冻结安装）；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="assets/img/pet/pet-wave.svg" alt="小剧灵挥手打招呼" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.4 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.5 · 2026-12-27</p>
       <h1 id="hero-title">AI 短剧<span class="grad">生产系统</span></h1>
       <p class="hero-tagline"><strong>一套生产内核 + 三种工作台皮肤</strong>：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。</p>
       <div class="hero-cta">
@@ -145,7 +145,7 @@
       <span class="slate-float slate-float--br">X-API-Version: v1</span>
     </div>
   </div>
-</section><section class="section section--tight" aria-label="关键数字"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>90 条</b><span>OpenAPI 路径</span></div><div class="strip__item"><b>14 个</b><span>Compose 服务</span></div><div class="strip__item"><b>9 条</b><span>Celery 队列</span></div><div class="strip__item"><b>20 个</b><span>平台导出预设</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
+</section><section class="section section--tight" aria-label="关键数字"><div class="wrap"><div class="strip" data-reveal><div class="strip__item"><b>91 条</b><span>OpenAPI 路径</span></div><div class="strip__item"><b>14 个</b><span>Compose 服务</span></div><div class="strip__item"><b>9 条</b><span>Celery 队列</span></div><div class="strip__item"><b>20 个</b><span>平台导出预设</span></div></div></div></section><section class="section section--flush-top" id="film" aria-labelledby="film-title">
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">发布影片 · LAUNCH FILM</p>
@@ -154,7 +154,7 @@
   </div>
     <figure class="film" data-reveal>
       <div class="film__frame">
-        <video controls preload="none" playsinline poster="assets/media/cinetic-poster.png" width="1280" height="720" aria-label="发布影片：AI 短剧生产系统（21.5 秒，含原创配乐）">
+        <video controls preload="none" playsinline poster="assets/media/cinetic-poster.png" width="1280" height="720" aria-label="发布影片：AI 短剧生产系统（21.5 秒，无对白，含原创合成配乐）">
           <source src="assets/media/cinetic-launch.mp4" type="video/mp4">
           你的浏览器不支持内嵌视频，<a href="assets/media/cinetic-launch.mp4">下载 MP4</a> 观看。
         </video>
@@ -164,6 +164,10 @@
         <a href="https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/media/cinetic" target="_blank" rel="noopener">影片源码、分镜与配乐 ↗</a>
       </figcaption>
     </figure>
+    <details class="film-transcript">
+      <summary>影片文字稿（无对白 · 原创合成配乐）</summary>
+      <p>0–3 秒 剧本导入；3–6 秒 结构化分镜；6–10 秒 资产绑定与关键帧 / 视频 / 配音生成及临时故障 fallback；10–13 秒 审片与版本快照；13–16 秒 FFmpeg 分阶段合成导出与 AI 标识；16–21.5 秒「一套生产内核 · 三种工作台皮肤」定版。</p>
+    </details>
   </div>
 </section><section class="section section--flush-top" id="highlights">
   <div class="wrap">
@@ -240,7 +244,7 @@
 </section><section class="section section--tight" id="start" aria-label="开始使用"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>把短剧生产，变成可复用的流水线</h2>
-    <p>v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固：平台管理员白名单邮箱注册需一次性 <code>X-Admin-Bootstrap-Token</code>（<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>）且管理端仅接受已验证邮箱账号；<code>TRUSTED_PROXIES</code> 默认 Docker 宿主机网段、nginx 覆写 <code>X-Forwarded-For</code>；新增 <code>/readyz</code> 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；静态站点新增 axe-core WCAG A/AA 审计与 <code>check_ui.py</code> 浏览器交互检查，修复对比度、链接下划线与代码块键盘焦点。v1.3.3 修复一键安装运行链路：ClamAV 加入 <code>app</code> 网络以更新病毒库并修正健康检查路径，PgBouncer 设置 <code>LISTEN_PORT=6432</code>，nginx 新增 <code>/api/</code> 反向代理至 <code>api:8000</code>；GitHub Actions CI 改为仅手动 <code>workflow_dispatch</code> 触发。v1.3.2 的一键安装脚本（<code>./deploy/scripts/install.sh</code>）、v1.3.1 的 8 个运行时业务开关（<code>registration</code>、<code>tenant_creation</code>、<code>member_invite</code>、<code>file_upload</code>、<code>llm_generation</code>、<code>asr_captions</code>、<code>video_export</code>、<code>billing_hold</code>）、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
+    <p>v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固：新增 <code>POST /api/v1/auth/verify-email/bootstrap</code>（已有未验证平台管理员携带 <code>X-Admin-Bootstrap-Token</code> 恢复邮箱验证并写审计）、可选 <code>SMTP_*</code> 邮件投递适配器（未配置时 <code>ConsoleMailer</code> 仅记录主题）、<code>/readyz</code> 失败日志与数据库 3 秒连接超时；<code>backend/uv.lock</code> 纳入仓库，CI 与镜像使用 <code>uv sync --frozen</code>；Dockerfile <code>/healthz</code> 存活检查与 Compose <code>api</code> <code>/readyz</code> 就绪检查口径对齐；静态站点补充 CSP / HSTS 等安全头、搜索弹窗 ARIA 与背景 <code>inert</code>、移动导航 Esc / 焦点归还与影片文字稿，<code>check_ui.py</code> 扩展至 53 项并支持 <code>--require-browser</code>。v1.3.4 的安全与就绪检查加固（管理员注册令牌与邮箱验证、<code>TRUSTED_PROXIES</code> 默认、nginx <code>X-Forwarded-For</code> 覆写、<code>/readyz</code> 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 一键安装运行链路修复（ClamAV、PgBouncer 6432、nginx <code>/api/</code> 反代与手动触发 CI）、v1.3.2 一键安装脚本 <code>./deploy/scripts/install.sh</code>、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">开始安装 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
   <img class="cta-pet" src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="108" height="108" loading="lazy" decoding="async">
@@ -270,8 +274,8 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
-      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
 </footer>
@@ -284,11 +288,11 @@
     </div>
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search-input" type="search" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-haspopup="listbox" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </div>
     <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></span></div>
-    <ul class="search-results" id="search-results" aria-label="搜索结果"></ul>
+    <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果"></ul>
     <div class="search-foot"><span>站内搜索 · 在浏览器本地运行</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
   </div>
 </div>

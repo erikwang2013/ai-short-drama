@@ -1,6 +1,6 @@
 # 功能文档
 
-> 状态：v1.3.4（2026-12-27）。v1.3.4 补充管理员引导令牌与邮箱验证、可信代理解析、`/readyz` 数据库就绪检查与静态站点无障碍审计。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
+> 状态：v1.3.5（2026-12-27）。v1.3.5 补充已有未验证管理员验证恢复接口（`POST /api/v1/auth/verify-email/bootstrap`）、可选 `SMTP_*` 邮件投递适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`uv.lock` 冻结安装与静态站点安全 / 无障碍增强；v1.3.4 已交付管理员引导令牌与邮箱验证、可信代理解析、`/readyz` 数据库就绪检查与静态站点无障碍审计。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
 
 ## 1. 一句话定位
 
@@ -46,12 +46,12 @@
 | 字幕与文字叠加 | 根据视频语音自动生成字幕（ASR）、手动新增/修改文字、拖拽文字位置、时间轴与样式、导出烧录 | ✅ 已交付（2026-12-26：`erik_video_text_overlay` + CRUD/PATCH 拖动接口；ASR `captions.transcribe` 任务与 `asr_mock`/`asr_openai` 适配器；导出快照烧录） |
 | 模型网关 | 多供应商/多模型接入配置、按 kind × purpose 路由、能力校验、参数白名单、transient fallback（≤2）、熔断、版本化计价、租户 BYOK | ✅ 已交付（M1–M6 + v1.2.0：OpenAI 兼容 / Anthropic Claude / Google Gemini 适配器与国内外主流供应商预设；管理端可配置接口地址与加密密钥并探测连通性；v1.2.1：`NO_PRICE` 跳过候选、合并参数校验、`unit` 估费、`structured_output` 能力校验、`base_url` 白名单、目录 N+1、消费幂等、attempt CAS；熔断 O1 规划） |
 | 计费与成本 | credits 账本、`erik_credit_hold` 预扣/结算/释放、三级预算、每日上限、80%/100% 告警、估费接口、成本-收入毛利看板 | 🟡 部分交付（M5 + v1.2.1 G1：直接扣费与可用额度、`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费、成本与用量端点；与关键帧/视频/配音流水线集成及成本看板 UI 随 G4–G10/FE 落地） |
-| 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；基础邮件发送 F8 已交付） |
+| 通知与协作 | 站内通知 + 邮件、通知偏好、审片/驳回/失败/预算告警、回收站 | 规划（R7；F8 基础邮件发送已交付，支持可选 `SMTP_*` 适配器；通知中心/outbox 重试仍规划） |
 | 审核与合规 | 输入/输出双向内容审核门禁、人工复核队列、AI 显式+隐式标识、独立产物隐式元数据、授权校验 | 🟡 部分交付（P5/A2：文本与媒体审核门禁、人工复核队列、审核留痕；完整 AI 标识/授权校验随 R6/A5 落地） |
 | 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0/v1.2.1：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录/找回时序对齐、refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、邮件日志脱敏、生产密钥强度/媒体签名密钥/ClamAV 校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加且 `app_rls` 仅 SELECT/INSERT、管理员引导令牌与已验证邮箱校验、可信代理解析与 `/readyz` 就绪检查；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
 | 业务关停开关 | 平台级运行时业务关停开关（注册、租户创建、成员邀请、文件上传、LLM 生成、ASR 字幕、视频导出、计费预扣）、管理端开关、审计、租户侧状态查询 | ✅ 已交付（v1.3.1：`erik_feature_switch`、`/admin/switches`、`/system/switches`、503 `FEATURE_DISABLED`；审核/审计/登录/只读不可关） |
 | 运营后台 | 租户/用量、任务失败重投、审核队列、模型路由与单价、熔断开关、break-glass、审计日志、毛利、关停开关/套餐 UI | 规划（O1a/O1b、FE10a–c；v1.3.1 已有开关 API） |
-| 静态官网 | 中英文 12 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.4，聚焦已发布能力与版本记录） |
+| 静态官网 | 中英文 12 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.5，聚焦已发布能力与版本记录） |
 | 一键安装 | `deploy/scripts/install.sh` 自动生成随机密钥 `.env`、构建启动 14 服务 Compose 栈、健康检查、迁移、存储初始化与模型种子 | ✅ 已交付（v1.3.2） |
 | 发布影片 | Cinetic Studio 代码渲染 21.5s 发布片（原创配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 

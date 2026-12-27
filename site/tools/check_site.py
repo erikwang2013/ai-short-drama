@@ -39,7 +39,7 @@ SVG_DIAGRAMS = ["pipeline", "architecture", "modes", "consistency", "model-gatew
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 SKIP_HREF = ("#", "mailto:", "tel:", "javascript:", "data:")
 
-BUSUANZI = ('<div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> '
+BUSUANZI = ('<div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> '
             '<span id="busuanzi_container_page_pv"><span data-i18n="post.readA">{a}</span> '
             '<b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">{b}</span></span></div>')
 
@@ -213,6 +213,8 @@ def check_refs(rel, pg, res):
             res.err(rel, f"protocol-relative {tag}[{attr}] not allowed: {v}")
             continue
         if is_external(v):
+            if tag == "script" and v.startswith("https://busuanzi.ibruce.info/"):
+                continue
             if tag == "a":
                 if v.rstrip("/") not in (ERIK_URL, GITHUB_URL, LICENSE_URL, FILM_SOURCE_URL):
                     res.err(rel, f"unexpected external link: {v}")
@@ -466,7 +468,7 @@ def check_home_extra(rel, pg, res):
             res.err(rel, f"JSON-LD @graph must include WebSite and SoftwareApplication, got {types}")
         graph = {x.get("@type"): x for x in data.get("@graph", [])}
         soft = graph.get("SoftwareApplication", {})
-        if soft.get("softwareVersion") != "1.3.4" or soft.get("author", {}).get("url") != ERIK_URL:
+        if soft.get("softwareVersion") != "1.3.5" or soft.get("author", {}).get("url") != ERIK_URL:
             res.err(rel, "JSON-LD SoftwareApplication metadata mismatch")
     res.ok(f"{rel}: hero markup + JSON-LD (WebSite, SoftwareApplication)")
 
@@ -505,8 +507,8 @@ def check_search_data(res):
         if not isinstance(entries, list):
             res.err("search-data.js", f"missing list for {lang!r}")
             continue
-        if not (20 <= len(entries) <= 40):
-            res.err("search-data.js", f"{lang}: {len(entries)} entries, expected 20-40")
+        if not (20 <= len(entries) <= 60):
+            res.err("search-data.js", f"{lang}: {len(entries)} entries, expected 20-60")
         for i, e in enumerate(entries):
             tag = f"search-data.js[{lang}][{i}]"
             for k in ("title", "url", "section", "text", "keywords"):

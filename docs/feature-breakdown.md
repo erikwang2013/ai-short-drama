@@ -1,8 +1,9 @@
 # AI 短剧生产系统 · 功能深拆（Feature Breakdown）
 
-> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.4`，2026-12-27；后端业务代码在 v1.3.1 功能基线 `5b62f08` 上叠加 v1.3.4 安全与就绪加固，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复，v1.3.4 为安全 / 就绪 / 站点无障碍修复）
+> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.5`，2026-12-27；后端业务代码在 v1.3.1 功能基线 `5b62f08` 上叠加 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复）
 > 编制日期：2026-12-27 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
-> 说明：本文件随 v1.3.4 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 说明：本文件随 v1.3.5 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 更新（2026-12-27，v1.3.5）：已有未验证管理员验证恢复接口（`POST /api/v1/auth/verify-email/bootstrap`、`X-Admin-Bootstrap-Token`、`auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 邮件适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径与引导令牌作用域修正、静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`；OpenAPI 91 paths / 120 operations；单元 + 架构测试 448 passed、集成 353 passed。
 > 更新（2026-12-27，v1.3.4）：安全与就绪加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认、nginx `X-Forwarded-For` 覆写、`/readyz` DB 就绪检查与健康检查联动）、CI 集成任务启动顺序、文档修正与静态站点 axe-core WCAG A/AA 审计 / `check_ui.py` 检查；单元 + 架构测试 445 passed、集成 352 passed。
 > 更新（2026-12-27，v1.3.3）：修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）、CI 改为仅手动触发并新增架构回归测试；真实一键安装验证通过（14 服务健康、迁移 0006、存储桶与模型种子、注册 / 登录 / 管理端接口）。
 > 更新（2026-12-27，v1.3.2）：新增一键安装脚本 `deploy/scripts/install.sh`（随机密钥 `.env`、14 服务 Compose、健康检查、迁移、存储初始化与模型种子）、安装教程与文档 / 静态站点同步；静态站点移除开发规划内容，中英文 12 页聚焦已发布能力与版本记录。
@@ -23,27 +24,27 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 / HEAD | `main` / tag `v1.3.4`（v1.3.1 功能基线 `5b62f08` + v1.3.4 安全与就绪加固）；`dev` 同步文档与静态站点 |
-| 版本口径 | README/docs/OpenAPI 标称 **v1.3.4**；tag `v1.3.4` 已推送，GitHub Release 已发布 |
-| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复）→ v1.3.4（安全、就绪检查与站点无障碍） |
+| 分支 / HEAD | `main` / tag `v1.3.5`（v1.3.1 功能基线 `5b62f08` + v1.3.4 安全与就绪加固 + v1.3.5 账号恢复 / SMTP / 可复现构建）；`dev` 同步文档与静态站点 |
+| 版本口径 | README/docs/OpenAPI 标称 **v1.3.5**；tag `v1.3.5` 已推送，GitHub Release 已发布 |
+| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复）→ v1.3.4（安全、就绪检查与站点无障碍）→ v1.3.5（账号恢复、SMTP 与可复现构建） |
 | 工作区 | 仅 `.gitignore` 修改及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `backend/.claude-flow/` `ruvector.db`）；业务改动均已提交 |
 | 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **125 项**（第一轮 10 + 第二轮 11 + 第三轮 14 + 第四轮 8 + 第五轮 10 + 第六轮 X3，另有 R14 前移；其中 23 项 P2 为 Phase 2/3 backlog，见 development-plan.md §3；候选池冻结） |
-| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复、v1.3.4 安全 / 就绪 / 站点无障碍加固 |
+| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复、v1.3.4 安全 / 就绪 / 站点无障碍加固、v1.3.5 账号恢复 / SMTP / 可复现构建加固 |
 
 ### 1.3 已核实数量指标
 
 | 指标 | 数值 | 核实方式 |
 |---|---|---|
 | 后端源码 | 138 个 `.py`，20,543 行（含空行） | `find backend/app -name '*.py'` + `cat \| wc -l` |
-| API 路径 / 操作 | 90 paths / **119 operations** | `docs/openapi.json`（info.version `1.3.4`） |
+| API 路径 / 操作 | 91 paths / **120 operations** | `docs/openapi.json`（info.version `1.3.5`） |
 | 数据表 | **38 逻辑表** + 2 个 audit 分区（共 40 条 `create table`） | 迁移 0001–0006 与 `docs/schema.sql` |
 | RLS | **29** 张表 × 29 条 `tenant_isolation` 策略（ENABLE + FORCE） | 架构测试 `test_rls_coverage.py` |
 | 迁移 | 6 个版本：`0001_baseline` → `0002_invite_lookup_fn` → `0003_fix_hardening` → `0004_prefix_erik` → `0005_video_export_captions` → `0006_feature_switches` | `backend/alembic/versions/` |
 | Celery | 9 个队列；6 个任务模块（`poc`/`script`/`storyboard`/`upload_scan`/`captions`/`render`）；`beat_schedule={}` | `app/workers/celery_app.py` |
 | Compose | 14 服务（含 `worker-audio`、`worker-render -c 1`）；3 网络（edge/app/data） | `deploy/compose/docker-compose.yml` |
 | CI | 4 个 job：lint / unit / integration / architecture | `.github/workflows/ci.yml` |
-| 测试 | 收集 **796** 条；v1.3.4 发布时 unit+architecture 445 passed、integration 352 passed（v1.3.1 发布时 440 + 350） | `pytest --collect-only`；发布记录 |
-| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.4） | 仓库根目录 + `git ls-tree dev:` |
+| 测试 | 收集 **801** 条；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350） | `pytest --collect-only`；发布记录 |
+| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.5） | 仓库根目录 + `git ls-tree dev:` |
 | 软删表 | 5 张：`erik_project`、`erik_asset`、`erik_episode`、`erik_scene`、`erik_shot` | 迁移与 ORM |
 
 ---
@@ -54,9 +55,9 @@
 
 ### 2.1 认证、账号与会话（F7/F8，已交付；v1.2.1 修复）
 
-- **能力**：邮箱+密码注册/登录/刷新/登出/会话列表与撤销；邮箱验证、重发验证、找回/重置密码、改密、改邮箱双验证；Argon2id、未知邮箱 dummy 校验对齐时序、登录失败限流与渐进延迟；JWT access 15min + refresh 30d 轮换与重用检测；改密/重置/成员变更后 `auth_version` 即时失效；refresh 并发 CAS、跨租户登出、重置作废 change-email token、ConsoleMailer body 脱敏已在 v1.2.1 修复。
+- **能力**：邮箱+密码注册/登录/刷新/登出/会话列表与撤销；邮箱验证、重发验证、找回/重置密码、改密、改邮箱双验证；Argon2id、未知邮箱 dummy 校验对齐时序、登录失败限流与渐进延迟；JWT access 15min + refresh 30d 轮换与重用检测；改密/重置/成员变更后 `auth_version` 即时失效；refresh 并发 CAS、跨租户登出、重置作废 change-email token、ConsoleMailer body 脱敏已在 v1.2.1 修复；管理员白名单邮箱注册/恢复支持 `X-Admin-Bootstrap-Token` 且管理端要求邮箱已验证。
 - **数据/API**：`erik_app_user`、`erik_user_session`、`erik_auth_token`（无 RLS，按 user 维度）；11 个 auth 操作 + `/me`。
-- **缺口**：**仅有 `ConsoleMailer`，无真实 SMTP/outbox**（S4）；无 2FA（S3）、无验证码/IP 风控（S2）、无字段级加密/KMS 轮换（S1）；`/me` 未返回 `is_platform_admin`（FE10b）；无设备指纹/风控（Phase 2）。refresh Cookie+CSRF 改造随 FE2。
+- **缺口**：**已提供可选 `SMTP_*` 适配器与 `ConsoleMailer` 兜底，但无 outbox/失败重试与真实邮件通道验证**（S4 剩余）；无 2FA（S3）、无验证码/IP 风控（S2）、无字段级加密/KMS 轮换（S1）；`/me` 未返回 `is_platform_admin`（FE10b）；无设备指纹/风控（Phase 2）。refresh Cookie+CSRF 改造随 FE2。
 
 ### 2.2 租户、成员、邀请、RBAC、Entitlements（F9，已交付；v1.2.1 修复）
 
@@ -237,7 +238,7 @@
 | 类别 | 已记录问题（摘要） | 任务 |
 |---|---|---|
 | 数据库/RLS | 运行库 superuser `app`；`SessionLocal` 旁路；新迁移需显式 GRANT；`erik_audit_log` 分区维护无定时任务 | T4、O2、D4 |
-| 认证/邮件 | 无 SMTP/outbox（仅 ConsoleMailer，body 已脱敏）；无 2FA/验证码/字段加密/轮换 | S1–S4 |
+| 认证/邮件 | 基础 SMTP 适配器已提供，但无 outbox/失败重试；无 2FA/验证码/字段加密/轮换 | S1–S4 |
 | 项目/分镜/生成 | 无资产绑定/状态机/版本/stale/生成流水线；preflight 空转；SSE 占位；beat 为空；`create_hold` 未接线；`erik_shot_version`/`shot_comment`/`review` 无写入；无 Provider 回调/Webhook | A4–A6、A9、G2–G12、R1–R4、R7 |
 | 模型/计费 | 图像/视频/TTS/审核仅 mock（审核仅 moderation_mock）；ASR 仅 OpenAI 兼容；无熔断；导出/ASR 无计费；订阅/月度发放/支付/计费运营缺失；无模型质量评估基准 | L1–L7、O1b、G11、B1–B4 |
 | 导出/媒体 | 导出仅单源视频，无分镜合成/SRT 文件/BGM；下载未走 `/media/` 网关；无 HLS/CDN 播放；无存储生命周期；8K/长源视频上传受 200MB/nginx 512m 上限；无 Provider 回调 | R5b、R6a/b、R8、R9、A3、G9、A9、G12、T7 |
@@ -251,9 +252,9 @@
 
 1. **底座可信、产品闭环仍缺**：v1.3.1 已具备认证/租户/RLS、项目/分镜、上传扫描、模型网关（文本+ASR）、计费原语（G1）、视频导出（单源）与字幕/文字叠加、8 项关停开关、安全加固与 CI 架构护栏；但按生产闭环衡量，资产库、生成流水线、状态机/版本/stale、审片、多镜头合成渲染、通知、前端工作台与真实多模态适配器仍是空白，当前剩余 **125 项任务**（约 295.0 人日；v1.6 主线 102 项/约 238.5 人日 + 23 项 P2 Phase 2/3 backlog/约 56.5 人日；第六轮新增 X3 客户验证与成本/定价模型（P0，Iter 0），并冻结候选池；**X2 需将主线削减至 ≤210 人日**）。
 2. **v1.3.x 增量能力带来配套缺口**：导出/ASR 计费接入、SRT 字幕文件、多镜头合成、前端拖拽编辑器、开关/套餐运营 UI、BGM/多轨、平台直传、ASR 多供应商与订阅/支付已全部纳入开发任务（G11、R5b、R6a/b、R8、R9、FE10c、FE11、L5、B1、B2）。
-3. **生产化与合规仍需补齐**：SMTP/outbox、可观测性/告警值班、备份/恢复与 HA/DR 演练、非特权 DB 角色、2FA/验证码/字段加密/KMS、真实内容审核、安全回归/E2E、数据与审计导出、数据生命周期/租户退出、节流韧性、Redis HA、oss/ClamAV 实机、前端 staging/CI/CD 是试点前硬门槛，归入 O/S/T/D/Px/L 轨。
+3. **生产化与合规仍需补齐**：邮件 outbox/失败重试与真实 SMTP 通道验证（基础 `SMTP_*` 适配器已提供）、可观测性/告警值班、备份/恢复与 HA/DR 演练、非特权 DB 角色、2FA/验证码/字段加密/KMS、真实内容审核、安全回归/E2E、数据与审计导出、数据生命周期/租户退出、节流韧性、Redis HA、oss/ClamAV 实机、前端 staging/CI/CD 是试点前硬门槛，归入 O/S/T/D/Px/L 轨。
 4. **建议执行顺序**：Iter 1 先做资产库 A3–A8 + 任务编排/状态机 G2–G3 + 前端地基 FE1–FE3 + Px7 前端交付基座；Iter 2 完成生成流水线 G4–G8/G10/G11 + 真实适配器契约 L2–L3/L6 + A9 大文件 + FE4–FE6 → **v1.4.0**；随后审片/多镜头渲染/通知/G12（Iter 3–4）→ **v1.5.0**；生产加固、告警/数据生命周期/计费运营/真实适配器与 HA-DR 演练（Iter 5–6）→ **v1.6.0**。
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.4 发布基线；v1.3.1 功能基线 `5b62f08` 叠加 v1.3.4 安全与就绪加固）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
+*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.5 发布基线；v1.3.1 功能基线 `5b62f08` 叠加 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*

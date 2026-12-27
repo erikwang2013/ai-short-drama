@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.3.4（2026-12-27）。v1.3.4 安全与就绪加固：平台管理员注册需 `X-Admin-Bootstrap-Token` 且管理端仅接受已验证邮箱账号，`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For` 并安全解析代理链，新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务先启动 api；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 交互检查并修复可访问性问题。v1.3.3 修复一键安装链路（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）并将 CI 调整为手动触发。v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、健康检查、数据库迁移、对象存储初始化与默认模型种子），并同步文档、OpenAPI 与静态站点。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 125 项任务（v1.4–v1.6；23 项 P2 为 Phase 2/3 backlog）继续实施。
+> 状态：v1.3.5（2026-12-27）。v1.3.5 账号恢复、SMTP 与可复现构建加固：新增 `POST /api/v1/auth/verify-email/bootstrap`（已有未验证管理员恢复路径，`X-Admin-Bootstrap-Token` + `auth.admin_bootstrap_verified` 审计）与可选 `SMTP_*` 邮件投递适配器（未配置时 `ConsoleMailer` 仅记录主题），`/readyz` 增加失败日志且数据库连接增加 3 秒超时，`backend/uv.lock` 纳入仓库并使用 `uv sync --frozen`，Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且管理员引导令牌仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项无障碍交互检查。v1.3.4 安全与就绪加固：平台管理员注册需 `X-Admin-Bootstrap-Token` 且管理端仅接受已验证邮箱账号，`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For` 并安全解析代理链，新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务先启动 api；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 交互检查并修复可访问性问题。v1.3.3 修复一键安装链路（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）并将 CI 调整为手动触发。v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、健康检查、数据库迁移、对象存储初始化与默认模型种子），并同步文档、OpenAPI 与静态站点。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 125 项任务（v1.4–v1.6；23 项 P2 为 Phase 2/3 backlog）继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -27,7 +27,7 @@
 ```
 backend/
 ├── app/
-│   ├── main.py                 # FastAPI 入口（/healthz；业务路由挂 /api/v1）
+│   ├── main.py                 # FastAPI 入口（/healthz、/readyz；业务路由挂 /api/v1）
 │   ├── core/                   # 配置、DB/RLS 上下文、安全、限流、中间件、存储、事件、审计、软删
 │   ├── modules/v1/<module>/    # API v1 业务模块：router.py / service.py / models.py / schemas.py
 │   ├── providers/              # ProviderAdapter 协议、注册表、SSRF 安全 HTTP、Mock 与占位适配器
@@ -135,9 +135,10 @@ backend/
 ## 8. 部署与运维
 
 - **部署拓扑**（[deploy/compose/docker-compose.yml](../deploy/compose/docker-compose.yml)，共 14 个服务）：`postgres`(18)、`pgbouncer`、`rabbitmq`(4-management)、`redis`、`minio`、`clamav`、`api`、`worker-orch`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render`（`-c 1`）、`beat`、`nginx`；网络三分 `edge` / `app` / `data`（主 compose `data` 为 internal）；仅 nginx 发布端口（`HTTP_PORT=8080` API/媒体网关 + `S3_PORT=8090` S3 上传代理）；测试 override 把端口映射到 `127.0.0.1`。`worker-image`/`worker-video`/`worker-check`/`worker-media` 与 render 无外网/资源限额由 T1 补齐。
-- **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` healthcheck）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
+- **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` 存活 healthcheck；Compose 为 `api` 覆盖为 `/readyz` 数据库就绪检查）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
+- **邮件**：默认 `ConsoleMailer` 仅记录主题（不输出含 token 正文）；配置 `SMTP_HOST` 等 `SMTP_*` 变量后使用 `SMTPMailer`（可选 STARTTLS / 认证 / 超时，发送失败仅记录错误类型）。
 - **运维**：`deploy/scripts/install.sh` 一键安装（等价 `deploy/scripts/deploy.sh install`：生成随机密钥 `.env`、构建启动、健康检查、迁移、存储初始化与模型种子）；`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
-- **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 12 页（聚焦已发布能力与版本记录，已同步 v1.3.4）+ 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
+- **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 12 页（聚焦已发布能力与版本记录，已同步 v1.3.5）+ 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
 - **发布影片**：见 §11。
 
 ## 9. 前端工程（规划，ADR-0004）
@@ -154,7 +155,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 媒体 | nginx 媒体网关（secure_link） / FFmpeg（固定版本、沙箱） / ClamAV / Pillow | 上传扫描、派生媒体、分阶段渲染 |
 | 前端 | Vue 3 / TS / Vite / Pinia / TanStack Query / Naive UI | 组件库 Naive UI；OpenAPI → TS client |
 | 可观测 | structlog / OpenTelemetry / Prometheus / Sentry | 结构化日志 + trace 透传 + PII 脱敏 |
-| 工具 | uv / pnpm / pre-commit / Testcontainers | `uv.lock` 等 lock 文件不入库（本地保留） |
+| 工具 | uv / pnpm / pre-commit / Testcontainers | `backend/uv.lock` 随仓库提交，CI 与镜像使用 `uv sync --frozen`；其它 lock 文件本地保留 |
 | 影片 | Cinetic Studio（MIT） / Python Skia + numpy/scipy / FFmpeg | 外部技能方案 A，见 §11 与 ADR-0006 |
 
 **API 版本化**：所有业务接口挂 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz` 例外（`/readyz` 检查数据库依赖）。业务目录与 API 版本对齐：`backend/app/modules/v1/<module>/`；破坏性变更新增 `backend/app/modules/v2/<module>/` 与 `/api/v2`（可复用 v1 的模型/服务），`app/core/`、`app/providers/`、`app/workers/` 为跨版本共享层。接口契约快照见 [openapi.json](openapi.json)。

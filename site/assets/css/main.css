@@ -655,6 +655,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
 .film figcaption b { color: var(--cream); font-weight: 650; }
 .film figcaption a { color: var(--amber); white-space: nowrap; }
 .film figcaption a:hover { text-decoration: underline; }
+.film-transcript {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+.film-transcript summary { cursor: pointer; color: var(--cream); font-weight: 600; }
+.film-transcript p { margin: 8px 0 0; }
 
 /* ---------- Hero supporting bits ---------- */
 .strip {

@@ -5,7 +5,7 @@
 - **所有业务接口挂在 `/api/v1` 前缀下**（主版本在 URL 路径中）；破坏性变更必须新开 `/api/v2`，`v1` 至少保留一个发布周期并在响应头返回 `Deprecation` / `Sunset`。
 - `v1` 内只做向后兼容的增量（新增可选字段/端点），不删除字段、不改字段类型；所有响应头带 `X-API-Version: v1`。
 - 内部运维端点 `/healthz`、`/readyz`、`/metrics` 不带版本前缀，不对公网暴露。
-- OpenAPI 文档按版本导出（`docs/openapi.json`，v1.3.4 共 90 条路径），前端 TS client 由 OpenAPI 生成并锁定版本。
+- OpenAPI 文档按版本导出（`docs/openapi.json`，v1.3.5 共 91 条路径），前端 TS client 由 OpenAPI 生成并锁定版本。
 - 媒体网关 `/media/{key}` 与上传代理为资源路径，不属于版本化 API。
 
 约定：

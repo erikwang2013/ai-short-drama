@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
-<meta name="keywords" content="版本日志,changelog,v1.3.4,安全加固,管理员引导令牌,X-Admin-Bootstrap-Token,TRUSTED_PROXIES,X-Forwarded-For,/readyz,就绪检查,axe-core,WCAG,无障碍审计,check_ui.py,v1.3.3,安装链路修复,ClamAV,PgBouncer 6432,nginx 反向代理,CI 手动触发,一键安装,install.sh,v1.3.2,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费">
+<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 管理员恢复、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、backend/uv.lock 入库与 uv sync --frozen、静态站点 CSP 与 53 项无障碍检查）；v1.3.4 安全与就绪加固、v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="keywords" content="版本日志,changelog,v1.3.5,账号恢复,verify-email/bootstrap,X-Admin-Bootstrap-Token,SMTP,SMTPMailer,uv.lock,uv sync --frozen,/readyz,数据库连接超时,check_ui.py,require-browser,CSP,inert,移动导航,v1.3.4,安全加固,管理员引导令牌,TRUSTED_PROXIES,X-Forwarded-For,就绪检查,axe-core,WCAG,无障碍审计,v1.3.3,安装链路修复,ClamAV,PgBouncer 6432,nginx 反向代理,CI 手动触发,一键安装,install.sh,v1.3.2,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 管理员恢复、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、backend/uv.lock 入库与 uv sync --frozen、静态站点 CSP 与 53 项无障碍检查）；v1.3.4 安全与就绪加固、v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 管理员恢复、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、backend/uv.lock 入库与 uv sync --frozen、静态站点 CSP 与 53 项无障碍检查）；v1.3.4 安全与就绪加固、v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,23 +65,45 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.4</strong>（2026-12-27）：完成安全、就绪检查与文档 / 静态站点加固——平台管理员注册令牌与邮箱验证、<code>TRUSTED_PROXIES</code> 默认与 nginx <code>X-Forwarded-For</code> 覆写、<code>/readyz</code> 数据库就绪检查、静态站点 axe-core WCAG A/AA 审计；v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本与教程、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加继续可用。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.4 · 2026-12-27</span><span class="pill">安全与就绪加固</span><span class="pill">站点无障碍</span><span class="pill">文档修正</span></div>
+      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.5</strong>（2026-12-27）：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 <code>POST /api/v1/auth/verify-email/bootstrap</code> 管理员恢复、可选 <code>SMTP_*</code> 适配器、<code>/readyz</code> 失败日志与数据库 3 秒连接超时、<code>backend/uv.lock</code> 入库与 <code>uv sync --frozen</code>、静态站点 CSP 安全头与 53 项无障碍交互检查；v1.3.4 的安全与就绪检查加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本与教程、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加继续可用。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.5 · 2026-12-27</span><span class="pill">账号恢复与 SMTP</span><span class="pill">可复现构建</span><span class="pill">站点安全与无障碍</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+<section class="section section--flush-top" id="v135" aria-labelledby="v135-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v135-title">v1.3.5 — 2026-12-27</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.5</div>
+        <div class="release__date">2026-12-27</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.5</span></div>
+      </div>
+      <div class="release__body">
+        <h3>账号恢复、SMTP 邮件投递与可复现构建加固</h3>
+        <div class="stats-row"><div class="stat"><b>448 + 353</b><span>单元 / 架构 + 集成测试通过</span></div><div class="stat"><b>53 项</b><span>浏览器交互 / 无障碍检查</span></div><div class="stat"><b>91 条</b><span>OpenAPI 路径</span></div><div class="stat"><b>38 张</b><span>逻辑表（erik_）</span></div></div>
+        <div><h4><span class="pill pill--amber">账号恢复与邮件投递</span></h4><ul class="ticks ticks--amber"><li><strong>管理员恢复</strong>：新增 <code>POST /api/v1/auth/verify-email/bootstrap</code>，已有未验证平台管理员登录后携带 <code>X-Admin-Bootstrap-Token</code> 完成邮箱验证并写入 <code>auth.admin_bootstrap_verified</code> 审计。</li><li><strong>SMTP 适配器</strong>：新增可选 <code>SMTP_*</code> 邮件投递（<code>SMTP_HOST</code> / <code>SMTP_PORT</code> / <code>SMTP_USER</code> / <code>SMTP_PASSWORD</code> / <code>SMTP_FROM</code> / <code>SMTP_STARTTLS</code> / <code>SMTP_TIMEOUT_S</code>）；未配置时 <code>ConsoleMailer</code> 仅记录主题，发送失败仅记录错误类型且不回显正文 / token。</li><li><strong>就绪与连接</strong>：<code>/readyz</code> 失败时记录告警日志，数据库引擎增加 <code>connect_timeout=3</code>；Dockerfile 默认 <code>HEALTHCHECK</code> 为 <code>/healthz</code>（worker / beat 共用），Compose <code>api</code> 覆盖为 <code>/readyz</code>，<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code> 仅注入 <code>api</code>。</li></ul></div>
+        <div><h4><span class="pill pill--rose">可复现构建与静态站点</span></h4><ul class="ticks ticks--rose"><li><strong>锁定依赖</strong>：<code>backend/uv.lock</code> 纳入仓库，CI 与 Dockerfile 使用 <code>uv sync --frozen</code>（lint job 增加 <code>uv lock --check</code>）。</li><li><strong>文档与站点</strong>：README、docs 与中英文 12 页同步至 v1.3.5；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 combobox / listbox ARIA 与背景 <code>inert</code>、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，生产镜像排除测试工具。</li><li><strong>无障碍检查</strong>：<code>check_ui.py</code> 扩展至 53 项通过并新增 <code>--require-browser</code> 严格模式；axe-core WCAG A/AA 在弹窗、空结果与移动导航状态下复核。</li></ul></div>
+        <div><h4><span class="pill pill--mint">兼容性</span></h4><ul class="ticks ticks--mint"><li>API 版本同步为 1.3.5（OpenAPI 91 paths / 120 operations）；无新增数据库迁移、worker 或 API 破坏性变更，14 个 Compose 服务不变。</li><li>新增可选环境变量 <code>SMTP_*</code>；向后兼容 v1.3.4 安全与就绪加固、v1.3.3 一键安装、v1.3.1 业务开关与 v1.3.0 视频导出 / 字幕能力。</li></ul></div>
+      </div>
+    </article>
   </div>
 </section>
 <section class="section section--flush-top" id="v134" aria-labelledby="v134-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v134-title">v1.3.4 — 2026-12-27</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.4</div>
         <div class="release__date">2026-12-27</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.4</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.3.4</span></div>
       </div>
       <div class="release__body">
         <h3>安全与就绪加固、文档修正与站点无障碍审计</h3>
@@ -299,8 +321,8 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
-      <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
 </footer>
@@ -313,11 +335,11 @@
     </div>
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search-input" type="search" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
+      <input id="search-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-haspopup="listbox" placeholder="搜索功能、文档、API…" aria-label="搜索站点" aria-controls="search-results" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </div>
     <div class="search-meta"><span id="search-count" aria-live="polite"></span><span class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></span></div>
-    <ul class="search-results" id="search-results" aria-label="搜索结果"></ul>
+    <ul class="search-results" id="search-results" role="listbox" aria-label="搜索结果"></ul>
     <div class="search-foot"><span>站内搜索 · 在浏览器本地运行</span><span><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></span></div>
   </div>
 </div>
