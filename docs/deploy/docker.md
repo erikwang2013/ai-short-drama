@@ -2,14 +2,14 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-27，v1.3.3）**：v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
+> **当前状态（2026-12-27，v1.3.4）**：v1.3.4 完成安全、就绪检查与文档加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本、CI 集成任务启动顺序、静态站点无障碍检查）；v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 
 ## 1. 前置条件
 
 - **Docker Engine** 24+ 与 **Docker Compose v2**（`docker compose version` 能输出 v2.x；compose 使用了 `${VAR:-${OTHER:-default}}` 嵌套插值与 `condition: service_healthy`）。
-- **端口**：默认只对外发布 `HTTP_PORT=8080`（nginx 入口）。`postgres`、`pgbouncer`、`rabbitmq`、`redis`、`minio` 仅在内部网络 `data` 上可达，不发布宿主端口。若 8080 被占用，在 `.env` 中改 `HTTP_PORT`。
+- **端口**：默认对外发布 `HTTP_PORT=8080`（nginx 入口：`/api/` 反代、媒体网关与 `/healthz`、`/readyz`）与 `S3_PORT=8090`（nginx S3 上传代理）。`postgres`、`pgbouncer`、`rabbitmq`、`redis`、`minio` 仅在内部网络 `data` 上可达，不发布宿主端口。若端口被占用，在 `.env` 中改 `HTTP_PORT` / `S3_PORT`。
 - **磁盘**：建议预留 ≥ 10 GB。后端镜像含 `ffmpeg` 与 `fonts-noto-cjk`（约 1–2 GB），加上数据卷与媒体对象。构建期间需要访问 Debian apt 源与 PyPI（或内网镜像/代理）。
 - **网络（中国大陆环境）**：拉取 Docker Hub 镜像可能较慢或被限流，可在 `/etc/docker/daemon.json` 配置镜像加速并重启 Docker：
 
@@ -36,13 +36,22 @@ git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-dram
 脚本会依次完成：
 
 1. 检查 Docker / Docker Compose v2 / Docker daemon；
-2. 首次运行时生成 `deploy/compose/.env`（随机强密钥，权限 `600`，不提交），已有 `.env` 则复用并补齐缺失的 `CREDENTIAL_ENC_KEY`；
+2. 首次运行时生成 `deploy/compose/.env`（随机强密钥、`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，权限 `600`，不提交），已有 `.env` 则复用并补齐缺失的 `CREDENTIAL_ENC_KEY` / `TRUSTED_PROXIES` / `PLATFORM_ADMIN_BOOTSTRAP_TOKEN`；
 3. `docker compose up -d --build` 构建并启动整套服务；
 4. 等待 `api` 与 `nginx` 健康检查通过；
 5. 依次执行 `alembic upgrade head`、`scripts/init_storage.py` 与 `scripts/seed_models.py`（文件存在时；均为幂等操作）；
-6. 输出访问地址、平台管理员邮箱与常用运维命令。
+6. 输出访问地址、平台管理员邮箱、一次性 `X-Admin-Bootstrap-Token` 与常用运维命令。
 
 首次运行可选环境变量：`HTTP_PORT`（默认 `8080`）、`S3_PORT`（默认 `8090`）、`ADMIN_EMAIL`（平台管理员邮箱，默认 `admin@example.com`）、`APP_ENV`（默认 `development`；生产设为 `production`）、`PYPI_INDEX_URL`（PyPI 镜像）、`SKIP_BUILD=1`、`WAIT_TIMEOUT`（默认 `600` 秒）。脚本幂等，可重复执行；`./deploy/scripts/install.sh --help` 查看用法。需要逐项自定义环境变量时使用下方手动步骤。
+
+首次注册平台管理员邮箱时需携带安装脚本打印的 `X-Admin-Bootstrap-Token`（`deploy/compose/.env` 中的 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN`）；未验证邮箱的管理员账号无法访问 `/api/v1/admin/*`：
+
+```bash
+TOKEN=$(grep '^PLATFORM_ADMIN_BOOTSTRAP_TOKEN=' deploy/compose/.env | cut -d= -f2)
+curl -X POST http://localhost:8080/api/v1/auth/register \
+  -H 'content-type: application/json' -H "X-Admin-Bootstrap-Token: $TOKEN" \
+  -d '{"email":"admin@example.com","password":"<强密码>","display_name":"Admin"}'
+```
 
 ### 2.2 手动步骤
 
@@ -58,7 +67,8 @@ docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.e
 
 # 3) 查看状态与健康检查
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
-curl -fsS http://localhost:8080/healthz        # nginx 占位入口 -> ok
+curl -fsS http://localhost:8080/healthz        # nginx 入口 -> ok
+curl -fsS http://localhost:8080/readyz         # API + DB 就绪检查 -> {"status":"ok"}
 
 # 4) 查看日志
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env logs -f api
@@ -75,8 +85,8 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 
 **健康检查端点**：
 
-- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
-- API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/healthz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。容器内置 `HEALTHCHECK` 与 compose healthcheck 都会探测该地址。
+- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/readyz` 代理至 API 并检查数据库依赖（不可用返回 503）；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
+- API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/readyz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。容器内置 `HEALTHCHECK` 与 compose healthcheck 都会探测 `/readyz`（数据库检查）。
 - 本地测试需要从宿主机直连数据服务时，叠加 `deploy/compose/docker-compose.test.yml`（端口只绑定 `127.0.0.1:`）：
 
   ```bash
@@ -100,12 +110,12 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `redis` | `redis:7-alpine` | 缓存 / 事件总线 / 限流（AOF 持久化） | 仅 `data` | `redis-cli ping` |
 | `minio` | `minio/minio:RELEASE.2025-04-22T22-12-26Z` | 默认 S3 兼容对象存储（9000 API / 9001 控制台） | 仅 `data` | `mc ready` / `curl` / `wget` 依次回退探测 `/minio/health/live` |
 | `clamav` | `clamav/clamav:1.4_base` | 上传扫描病毒引擎（`upload.scan` 通过 clamd TCP 3310 调用；首次启动经 `app` 网络访问 freshclam 更新病毒库） | `app` + `data` | `clamdcheck` |
-| `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | `HEALTHCHECK` + compose 探测 `/healthz` |
+| `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | `HEALTHCHECK` + compose 探测 `/readyz` |
 | `worker-orch` | 同上 | Celery worker（`-Q orchestration`），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `beat` | 同上 | Celery beat 定时调度（单实例），非 root `1000:1000` | `app` + `data` | 检查 `/tmp/celerybeat.pid` 存活 |
-| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /healthz` |
+| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /readyz` |
 
 说明：
 
@@ -147,9 +157,10 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `MEDIA_SIGN_SECRET` | `change-me` | 媒体 URL 签名密钥（**生产必改**：≥32 字符且仅 `[A-Za-z0-9._~-]`，避免 `$`/空白破坏 envsubst 与 secure_link） |
 | `JWT_SECRET` | `change-me` | JWT 签名密钥（**生产必改**：≥32 字节且非占位值） |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `ai-short-drama` / `api` | JWT `iss` / `aud` 校验值 |
-| `TRUSTED_PROXIES` | 空 | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP） |
+| `TRUSTED_PROXIES` | `127.0.0.1/32,::1/128,172.16.0.0/12` | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP）；Compose 默认覆盖 Docker 常见宿主机网段，若自定义 Docker 网络使用其他网段请改为对应 CIDR |
 | `CREDENTIAL_ENC_KEY` | 空（**生产必设**） | base64 编码的 32 字节 AES-256-GCM 密钥，用于加密 provider 凭据（BYOK/平台凭据）；为空时凭据读写返回 503 `KMS_UNAVAILABLE` |
-| `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些账号可访问 `/api/v1/admin/*` |
+| `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些且已完成邮箱验证的账号可访问 `/api/v1/admin/*` |
+| `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` | 空（一键安装自动生成） | 注册管理员白名单邮箱时必须携带的 `X-Admin-Bootstrap-Token` 请求头；匹配时注册后自动标记邮箱已验证 |
 | `PROVIDER_BASE_URL_ALLOWLIST` | 空 | 管理端 Provider `base_url` 主机白名单（逗号分隔精确主机或 `.suffix`；空=不限制；非空时创建/更新不匹配返回 422） |
 | `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请） |
 | `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
@@ -279,7 +290,7 @@ $DC run --rm api python scripts/seed_models.py
 
 ### 6.8 大模型接入配置（管理端 API）
 
-平台管理员（`PLATFORM_ADMIN_EMAILS` 中的邮箱，先注册/登录获取 access token）可通过管理端 API 配置国内外主流大模型：
+平台管理员（`PLATFORM_ADMIN_EMAILS` 中且邮箱已验证的账号；一键安装时用 `X-Admin-Bootstrap-Token` 注册，随后登录获取 access token）可通过管理端 API 配置国内外主流大模型：
 
 ```bash
 # 1) 查看内置 Provider 预设（OpenAI/Anthropic/Gemini/DeepSeek/Qwen/GLM/Moonshot/Doubao/MiniMax/百度文心）
@@ -398,9 +409,9 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches + v1.3.2 one-click installer `deploy/scripts/install.sh` + v1.3.3 install-path fixes: ClamAV egress / healthcheck, PgBouncer port 6432, nginx `/api/` proxy, manual-only CI). The API serves `/healthz` plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches + v1.3.2 one-click installer `deploy/scripts/install.sh` + v1.3.3 install-path fixes: ClamAV egress / healthcheck, PgBouncer port 6432, nginx `/api/` proxy, manual-only CI + v1.3.4 security/readiness hardening: admin bootstrap token / verified-admin enforcement, trusted proxy defaults and nginx `X-Forwarded-For` overwrite, `/readyz` DB readiness checks wired into healthchecks, CI ordering, and static-site accessibility checks). The API serves `/healthz` and `/readyz` (DB dependency check) plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
 
-**Quick start.** One-click install (preferred): `./deploy/scripts/install.sh` (alias `deploy/scripts/deploy.sh install`). It writes `deploy/compose/.env` with random secrets on first run (mode 600; reuses an existing `.env` and adds `CREDENTIAL_ENC_KEY` if missing), builds and starts the stack, waits for `api`/`nginx` health, then runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`. Overrides: `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL` (default `admin@example.com`), `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT=600`. Manual steps:
+**Quick start.** One-click install (preferred): `./deploy/scripts/install.sh` (alias `deploy/scripts/deploy.sh install`). It writes `deploy/compose/.env` with random secrets and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` on first run (mode 600; reuses an existing `.env` and backfills `CREDENTIAL_ENC_KEY`, `TRUSTED_PROXIES` and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` if missing), builds and starts the stack, waits for `api`/`nginx` health, then runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`. Overrides: `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL` (default `admin@example.com`), `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT=600`. Manual steps:
 
 ```bash
 cp deploy/compose/.env.example deploy/compose/.env   # replace every change-me secret

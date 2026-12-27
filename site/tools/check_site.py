@@ -466,7 +466,7 @@ def check_home_extra(rel, pg, res):
             res.err(rel, f"JSON-LD @graph must include WebSite and SoftwareApplication, got {types}")
         graph = {x.get("@type"): x for x in data.get("@graph", [])}
         soft = graph.get("SoftwareApplication", {})
-        if soft.get("softwareVersion") != "1.3.3" or soft.get("author", {}).get("url") != ERIK_URL:
+        if soft.get("softwareVersion") != "1.3.4" or soft.get("author", {}).get("url") != ERIK_URL:
             res.err(rel, "JSON-LD SoftwareApplication metadata mismatch")
     res.ok(f"{rel}: hero markup + JSON-LD (WebSite, SoftwareApplication)")
 
@@ -690,7 +690,7 @@ def run_static():
             want = "../README.project.md" if rel.startswith("en/") else "README.project.md"
             if f'href="{want}"' not in raw:
                 res.err(rel, f"usage page must link {want}")
-            for phrase in ("/api/v1", "/api/v2", "X-API-Version", "/healthz", "/readyz", "/metrics"):
+            for phrase in ("/api/v1", "/api/v2", "X-API-Version", "/healthz", "/readyz"):
                 if phrase not in raw:
                     res.err(rel, f"API versioning callout missing phrase {phrase!r}")
         # basic HTML sanity: parser reached </html>

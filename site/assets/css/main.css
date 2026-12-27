@@ -12,7 +12,7 @@
   --line-strong: rgba(255, 255, 255, 0.17);
   --cream: #f7f1e7;
   --muted: #a79fb4;
-  --dim: #7d7590;
+  --dim: #958da8;
   --amber: #ffb454;
   --amber-soft: rgba(255, 180, 84, 0.14);
   --rose: #ff5f7e;
@@ -78,6 +78,7 @@ img { display: block; }
 
 a { color: var(--amber); text-decoration: none; text-underline-offset: 4px; }
 a:hover { color: #ffd49b; text-decoration: underline; }
+main p a, main li a, main td a, main figcaption a, main dd a { text-decoration: underline; }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);

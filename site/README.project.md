@@ -20,7 +20,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
-当前版本 **v1.3.3**：修复一键安装运行链路（ClamAV 加入 `app` 网络以更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432` 与 API 连接串 / 健康检查 / 测试映射对齐、nginx 增加 `/api/` 反向代理至 `api:8000`），并将 GitHub Actions CI 调整为仅手动 `workflow_dispatch` 触发；包含 v1.3.2 的一键安装脚本 `deploy/scripts/install.sh` 与安装教程、v1.3.1 的 8 项平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`，38 张逻辑表）、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流 / 缓存防护、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储、主流大模型适配与管理端配置，以及后端生产内核。静态官网源码与开发文档位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
+当前版本 **v1.3.4**：安全、就绪检查与文档 / 静态站点加固——平台管理员白名单邮箱注册必须携带一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，一键安装自动生成）且管理端仅接受已验证邮箱账号；`TRUSTED_PROXIES` 默认 `127.0.0.1/32,::1/128,172.16.0.0/12`，nginx 覆写 `X-Forwarded-For`，`client_ip` 对可信代理链与畸形值安全解析；新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务修正为先启动 api 再启动 nginx；静态站点新增 axe-core WCAG A/AA 审计与浏览器交互 / 无障碍冒烟检查（`site/tools/check_ui.py`），修复文字对比度、正文链接下划线与代码块键盘焦点，移除 `/metrics` 不实说明并补齐 8080 / 8090 端口文档；包含 v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本 `deploy/scripts/install.sh` 与安装教程、v1.3.1 的 8 项平台级业务关停开关（`erik_feature_switch`，迁移 `0006_feature_switches`，38 张逻辑表）、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与源帧区间调整、文字叠加烧录与 AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流 / 缓存防护、MinIO / [erikwang2013/oss](https://github.com/erikwang2013/oss) 双对象存储、主流大模型适配与管理端配置，以及后端生产内核。静态官网源码与开发文档位于 [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev)。
 
 ## 发布影片
 
@@ -100,7 +100,7 @@ API 请求依次经过 nginx → Request-Id/SecurityHeaders/BodySizeLimit/ApiRat
 - 任务快照（`input_snapshot` / `erik_render_job.shot_versions`）冻结输入，配置变更不影响已排队任务。
 - 模型网关：`erik_provider → erik_provider_model → erik_model_route（tenant? × kind × purpose × priority）→ erik_model_price（effective_from）`；新增供应商 = 新 adapter 类 + 后台配置。
 - 对象存储走 S3 兼容协议：默认 MinIO，可切自研 `erikwang2013/oss`（`S3_ENDPOINT` 切换，上传签名支持 `S3_PRESIGN_MODE=post|put`）。
-- API 版本化：所有业务接口挂在 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz`、`/metrics` 例外。
+- API 版本化：所有业务接口挂在 `/api/v1`；`v1` 内只做兼容增量，破坏性变更开 `/api/v2`，响应头 `X-API-Version: v1`；`/healthz`、`/readyz` 例外（`/readyz` 检查数据库依赖）。
 
 ![模型网关](docs/assets/zh/model-gateway.svg)
 
@@ -156,10 +156,16 @@ ai-short-drama/
 git clone https://github.com/erikwang2013/ai-short-drama.git && cd ai-short-drama && ./deploy/scripts/install.sh
 ```
 
-- 首次运行生成 `deploy/compose/.env`（随机强密钥，权限 `600`，请勿提交）；完成后访问 `http://localhost:8080/healthz` 应返回 `ok`，接口前缀为 `http://localhost:8080/api/v1`。
-- 默认平台管理员邮箱为 `admin@example.com`，可用 `ADMIN_EMAIL=you@example.com ./deploy/scripts/install.sh` 覆盖；使用该邮箱通过 `POST /api/v1/auth/register` 注册账号后即可访问 `/api/v1/admin/*` 管理端接口。
+- 首次运行生成 `deploy/compose/.env`（随机强密钥，权限 `600`，请勿提交；同时生成随机 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN`）；完成后访问 `http://localhost:8080/healthz` 应返回 `ok`（`/readyz` 检查数据库依赖），接口前缀为 `http://localhost:8080/api/v1`。
+- 默认平台管理员邮箱为 `admin@example.com`，可用 `ADMIN_EMAIL=you@example.com ./deploy/scripts/install.sh` 覆盖。注册该邮箱时必须携带安装脚本打印的一次性请求头 `X-Admin-Bootstrap-Token`（值存于 `.env` 的 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN`），注册后该邮箱自动标记为已验证并可访问 `/api/v1/admin/*` 管理端接口；未验证邮箱的管理员账号会被拒绝访问管理端：
+  ```bash
+  TOKEN=$(grep '^PLATFORM_ADMIN_BOOTSTRAP_TOKEN=' deploy/compose/.env | cut -d= -f2)
+  curl -X POST http://localhost:8080/api/v1/auth/register \
+    -H 'content-type: application/json' -H "X-Admin-Bootstrap-Token: $TOKEN" \
+    -d '{"email":"admin@example.com","password":"<强密码>","display_name":"Admin"}'
+  ```
 - 可选环境变量：`HTTP_PORT`（默认 `8080`）、`S3_PORT`（默认 `8090`）、`APP_ENV`（默认 `development`；生产环境设为 `production`）、`PYPI_INDEX_URL`（国内 PyPI 镜像）、`SKIP_BUILD=1`（跳过镜像构建）、`WAIT_TIMEOUT`（默认 `600` 秒）；`./deploy/scripts/install.sh --help` 查看全部说明。
-- 脚本幂等，可重复执行：复用已有 `.env`（缺少 `CREDENTIAL_ENC_KEY` 时自动补写），重新构建/启动并执行幂等迁移与种子脚本；也可用 `deploy/scripts/deploy.sh install` 调用。
+- 脚本幂等，可重复执行：复用已有 `.env`（缺少 `CREDENTIAL_ENC_KEY`、`TRUSTED_PROXIES` 或 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 时自动补写），重新构建/启动并执行幂等迁移与种子脚本；也可用 `deploy/scripts/deploy.sh install` 调用。
 - 需要自定义全部环境变量时，使用下方「Docker 安装步骤」手动安装。
 
 ### Docker 安装步骤
@@ -248,6 +254,7 @@ cd backend && uv sync && uv run alembic upgrade head && uv run pytest -q && uv r
 ## 版本与发布
 
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.3`），不加后缀或其它文字。
+- **v1.3.4（2026-12-27）**：安全、就绪检查与文档 / 静态站点加固：平台管理员白名单邮箱注册必须携带一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，`install.sh` 自动生成并补写），管理端接口要求管理员邮箱已验证；`TRUSTED_PROXIES` 默认覆盖 Docker 宿主机网段，nginx 覆写 `X-Forwarded-For`，`client_ip` 从右向左解析可信代理链并对畸形值安全回退；新增 `/readyz`（数据库 `SELECT 1`，200/503）并接入 api / nginx 健康检查、nginx 代理与一键安装脚本；CI 集成任务先启动 api 再启动 nginx；单元 / 架构测试 445 passed、集成测试 352 passed；文档修正 `/metrics`、端口（8080/8090）与环境变量说明；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 浏览器交互检查（22 passed），修复文字对比度、正文链接下划线与代码块键盘焦点，赞赏弹窗改为联系邮箱；无新增数据库迁移、worker 或 API 破坏性变更。
 - **v1.3.3（2026-12-27）**：修复一键安装运行链路：ClamAV 加入 `app` 网络以访问 freshclam 更新病毒库并将健康检查路径修正为 `/usr/local/bin/clamdcheck.sh`；PgBouncer 设置 `LISTEN_PORT=6432`，健康检查与测试 override 映射（`6432:6432`）同步对齐；nginx 新增 `location /api/` 反向代理至 `api:8000`，业务 API 经 `:8080` 可达；GitHub Actions CI 调整为仅 `workflow_dispatch` 手动触发；补充 compose / nginx 架构回归测试并同步文档与静态站点；修复已在隔离环境真实执行一键安装（14 服务健康、迁移 0006、存储桶与模型种子、注册 / 登录 / 管理端接口）验证。
 - **v1.3.2（2026-12-27）**：新增一键安装脚本 `deploy/scripts/install.sh`（首次运行生成随机密钥 `deploy/compose/.env`、构建并启动 14 服务 Compose 栈、等待 `api` / `nginx` 健康检查、执行 `alembic upgrade head`、`scripts/init_storage.py` 与 `scripts/seed_models.py`；支持 `HTTP_PORT`、`S3_PORT`、`ADMIN_EMAIL`、`APP_ENV`、`PYPI_INDEX_URL`、`SKIP_BUILD=1`、`WAIT_TIMEOUT`，幂等可重复执行）；README / 文档新增一键安装教程与说明；静态站点中英文安装页与版本日志同步更新；API 版本与服务版本同步为 1.3.2，无新增迁移、worker 或必填环境变量。
 - **v1.2.1（2026-12-26）**：修复全部遗留缺陷（refresh 并发 CAS、跨租户登出、重置密码作废改邮箱 token、ConsoleMailer 邮件正文脱敏、租户 settings 字段级合并、邀请清理与发送失败补偿、项目软删级联/+回收站分页、剧本结构化幂等重放/失败清理/审核记录独立持久化、分镜锁定不可重排/对白 bump rev/`order_no` 唯一/`replace` 并发/直连配额锁/`If-Match` 400、上传配额复核与拒绝回收/入队失败补偿/类型纠正扩展名、NO_PRICE 跳过/参数合并校验/unit 估费/structured_output 校验/base_url 白名单/探测元数据/消费幂等/attempt CAS/目录 N+1、审计 UPDATE·DELETE 权限收口、生产媒体签名密钥与 ClamAV 校验等）；新增迁移 `0003_fix_hardening` 与 `0004_prefix_erik`（全部数据库表统一 `erik_` 前缀，含 36 张逻辑表 + 2 个审计分区，ORM/原生 SQL/测试/文档同步）；落地计费核心（`create_hold/settle_hold/release_hold`、三级预算、每日上限、80%/100% 告警、单位估费，新增 `/billing/summary`、`/billing/ledger`、`/pricing/estimate`、`/projects/{id}/costs`、`/usage` 端点）；同步更新文档、静态站点与 `docs/openapi.json`。

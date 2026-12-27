@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="Changelog: release history and changes. The current release v1.3.3 (2026-12-27) fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; the v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
-<meta name="keywords" content="changelog,v1.3.3,install-path fixes,ClamAV,PgBouncer 6432,nginx reverse proxy,manual-only CI,one-click install,install.sh,v1.3.2,v1.3.1,business switches,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,video export,speech captions,text overlays,v1.2.1,billing">
+<meta name="description" content="Changelog: release history and changes. The current release v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, axe-core WCAG A/AA audit); the v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta name="keywords" content="changelog,v1.3.4,security hardening,admin bootstrap token,X-Admin-Bootstrap-Token,TRUSTED_PROXIES,X-Forwarded-For,/readyz,readiness check,axe-core,WCAG,accessibility audit,check_ui.py,v1.3.3,install-path fixes,ClamAV,PgBouncer 6432,nginx reverse proxy,manual-only CI,one-click install,install.sh,v1.3.2,v1.3.1,business switches,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,video export,speech captions,text overlays,v1.2.1,billing">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="Changelog: release history and changes. The current release v1.3.3 (2026-12-27) fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; the v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta property="og:description" content="Changelog: release history and changes. The current release v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, axe-core WCAG A/AA audit); the v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="Changelog: release history and changes. The current release v1.3.3 (2026-12-27) fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; the v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta name="twitter:description" content="Changelog: release history and changes. The current release v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, axe-core WCAG A/AA audit); the v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,23 +65,45 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and changes. The current release is <strong>v1.3.3</strong> (2026-12-27): fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer port 6432, nginx <code>/api/</code> reverse proxy) and makes GitHub Actions CI manual-only; a real one-click install was verified. The v1.3.2 installer and tutorials, v1.3.1 runtime business switches, and v1.3.0 video export and speech captions / text overlays remain available.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.3 · 2026-12-27</span><span class="pill">Install-path fixes</span><span class="pill">Manual-only CI</span><span class="pill">Verified install</span></div>
+      <p class="lede">Release history and changes. The current release is <strong>v1.3.4</strong> (2026-12-27): security, readiness and docs / static-site hardening — admin bootstrap token and verified email, <code>TRUSTED_PROXIES</code> defaults and nginx <code>X-Forwarded-For</code> overwrite, <code>/readyz</code> database readiness, and an axe-core WCAG A/AA audit of the static site. The v1.3.3 install-path fixes and manual-only CI, v1.3.2 installer and tutorials, v1.3.1 runtime business switches, and v1.3.0 video export and speech captions / text overlays remain available.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.4 · 2026-12-27</span><span class="pill">Security &amp; readiness</span><span class="pill">Accessibility audit</span><span class="pill">Docs fixes</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+<section class="section section--flush-top" id="v134" aria-labelledby="v134-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">LATEST</p>
+    <h2 id="v134-title">v1.3.4 — 2026-12-27</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.4</div>
+        <div class="release__date">2026-12-27</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.4</span></div>
+      </div>
+      <div class="release__body">
+        <h3>Security &amp; readiness hardening, docs fixes and static-site accessibility audit</h3>
+        <div class="stats-row"><div class="stat"><b>445 + 352</b><span>unit / architecture + integration tests passed</span></div><div class="stat"><b>22</b><span>browser interaction / a11y checks</span></div><div class="stat"><b>90</b><span>OpenAPI paths</span></div><div class="stat"><b>38</b><span>logical tables (erik_)</span></div></div>
+        <div><h4><span class="pill pill--amber">Security and readiness</span></h4><ul class="ticks ticks--amber"><li><strong>Admin bootstrap token</strong>: registering an allowlisted platform-admin email requires the one-time <code>X-Admin-Bootstrap-Token</code> (<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>, generated by <code>install.sh</code>); admin endpoints additionally require a verified email.</li><li><strong>Trusted proxies and real IP</strong>: <code>TRUSTED_PROXIES</code> defaults to <code>127.0.0.1/32,::1/128,172.16.0.0/12</code>, nginx overwrites <code>X-Forwarded-For</code> with <code>$remote_addr</code>, and <code>client_ip</code> parses the proxy chain right-to-left with safe fallback for malformed values.</li><li><strong>Readiness</strong>: new <code>/readyz</code> (database <code>SELECT 1</code>, 200/503) wired into api / nginx healthchecks, the nginx proxy and the one-click installer; the CI integration job starts api before nginx.</li></ul></div>
+        <div><h4><span class="pill pill--rose">Docs and static site</span></h4><ul class="ticks ticks--rose"><li>Chinese and English README, deployment docs and the static site are synced to v1.3.4, correcting the inaccurate <code>/metrics</code> claim and the 8080 / 8090 port notes, and documenting the admin token and <code>TRUSTED_PROXIES</code> variables.</li><li>The static site adds <code>site/tools/check_ui.py</code> browser interaction / accessibility smoke tests and an axe-core WCAG A/AA audit (22 passed), fixing text contrast, inline link underlines and code-block keyboard focus, and replacing the donation QR placeholder with contact email.</li></ul></div>
+        <div><h4><span class="pill pill--mint">Compatibility</span></h4><ul class="ticks ticks--mint"><li>API version synced to 1.3.4; no new database migrations, workers or breaking API changes, and still 14 Compose services.</li><li>Adds optional <code>TRUSTED_PROXIES</code> and <code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code> environment variables; backward compatible with the v1.3.3 one-click install, v1.3.1 business switches and v1.3.0 video export / captions.</li></ul></div>
+      </div>
+    </article>
   </div>
 </section>
 <section class="section section--flush-top" id="v133" aria-labelledby="v133-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">LATEST</p>
+    <p class="kicker">HISTORY</p>
     <h2 id="v133-title">v1.3.3 — 2026-12-27</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.3</div>
         <div class="release__date">2026-12-27</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.3</span></div>
+        <div class="pills"><span class="release-tag">History · v1.3.3</span></div>
       </div>
       <div class="release__body">
         <h3>Install-path fixes, manual-only CI and verified one-click install</h3>
@@ -277,7 +299,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>
@@ -306,24 +328,7 @@
       <div><h2 id="donate-title">Donate</h2><p>Thanks for supporting this open project</p></div>
       <button class="modal-close" type="button" data-close-modal aria-label="Close donation dialog" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="donate-body">
-      <p class="donate-note">Scan to buy the author a coffee · click a QR code to zoom</p>
-      <div class="donate-grid">
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the WeChat Pay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-wechat.svg" alt="WeChat Pay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>WeChat Pay</b>Scan with WeChat</figcaption>
-        </figure>
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the Alipay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-alipay.svg" alt="Alipay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>Alipay</b>Scan with Alipay</figcaption>
-        </figure>
-      </div>
-      <p class="donate-placeholder">Placeholder QR codes: replace with real payment codes before launch (see site/README.md).</p>
-    </div>
+    <div class="donate-body"><p class="donate-note">Donation QR codes are not available yet; contact <a href="mailto:erik@erik.xyz">erik@erik.xyz</a> to support the project.</p></div>
   </div>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">

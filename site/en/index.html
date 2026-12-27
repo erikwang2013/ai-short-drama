@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.3",
+      "softwareVersion": "1.3.4",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.3 (2026-12-27) fixes the one-click install runtime path (ClamAV, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, axe-core WCAG A/AA audit); the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.3 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.4 · 2026-12-27</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -192,7 +192,7 @@
     <div class="section-head">
     <p class="kicker">MODES</p>
     <h2>One kernel, three workbench skins</h2>
-    <p class="lede">One API and one data model; skin, checkpoints, quotas and billing come from <code>plan + tenant.settings</code>. Compliance and security items are not features and can never be disabled.</p>
+    <p class="lede">One API and one data model; skin, checkpoints, quotas and billing come from <code>plan + tenant.settings</code>. Compliance and security items are not features and can never be disabled.</p><p class="mt-2" style="color:var(--dim);font-size:.9rem">Scope note: this repository ships the backend API, Docker deployment and static site; the frontend workbench is not included yet, so the modes below describe the target product shape.</p>
   </div>
     <figure class="diagram" data-reveal>
   <div class="diagram__frame"><img class="zoomable" src="../assets/img/en/modes.svg" alt="Comparison of three workbench modes: Quick Creation, Studio Production and Enterprise Projects across skin, checkpoints, concurrency and billing, routing and moderation, with the non-disableable shared floor at the bottom" width="1200" height="675" loading="lazy" decoding="async"></div>
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.3 (2026-12-27) fixes the one-click install runtime path: ClamAV joins the <code>app</code> network for virus-database updates with the corrected healthcheck path, PgBouncer sets <code>LISTEN_PORT=6432</code>, and nginx adds an <code>/api/</code> reverse proxy to <code>api:8000</code>; GitHub Actions CI now runs only on manual <code>workflow_dispatch</code>. The v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
+    <p>v1.3.4 (2026-12-27) adds security, readiness and docs / static-site hardening: registering an allowlisted platform-admin email requires the one-time <code>X-Admin-Bootstrap-Token</code> (<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>) and admin endpoints require a verified email; <code>TRUSTED_PROXIES</code> defaults to Docker host networks, nginx overwrites <code>X-Forwarded-For</code>, and new <code>/readyz</code> checks the database and is wired into api / nginx healthchecks and the installer; the static site adds an axe-core WCAG A/AA audit and <code>check_ui.py</code> browser checks, fixing contrast, link underlines and code-block keyboard focus. v1.3.3 fixes the one-click install runtime path: ClamAV joins the <code>app</code> network for virus-database updates with the corrected healthcheck path, PgBouncer sets <code>LISTEN_PORT=6432</code>, and nginx adds an <code>/api/</code> reverse proxy to <code>api:8000</code>; GitHub Actions CI now runs only on manual <code>workflow_dispatch</code>. The v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches (<code>registration</code>, <code>tenant_creation</code>, <code>member_invite</code>, <code>file_upload</code>, <code>llm_generation</code>, <code>asr_captions</code>, <code>video_export</code>, <code>billing_hold</code>), v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>
@@ -299,24 +299,7 @@
       <div><h2 id="donate-title">Donate</h2><p>Thanks for supporting this open project</p></div>
       <button class="modal-close" type="button" data-close-modal aria-label="Close donation dialog" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="donate-body">
-      <p class="donate-note">Scan to buy the author a coffee · click a QR code to zoom</p>
-      <div class="donate-grid">
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the WeChat Pay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-wechat.svg" alt="WeChat Pay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>WeChat Pay</b>Scan with WeChat</figcaption>
-        </figure>
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the Alipay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-alipay.svg" alt="Alipay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>Alipay</b>Scan with Alipay</figcaption>
-        </figure>
-      </div>
-      <p class="donate-placeholder">Placeholder QR codes: replace with real payment codes before launch (see site/README.md).</p>
-    </div>
+    <div class="donate-body"><p class="donate-note">Donation QR codes are not available yet; contact <a href="mailto:erik@erik.xyz">erik@erik.xyz</a> to support the project.</p></div>
   </div>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">

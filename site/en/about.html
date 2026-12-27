@@ -66,7 +66,7 @@
       <p class="kicker">ABOUT</p>
       <h1>One Production Kernel,<br>Three Workbench Skins</h1>
       <p class="lede">A production state management system for short dramas — structured shot data drives generation, an asset library keeps consistency, state machines and task queues make runs retryable, reviews and versions make output deliverable, and multi-tenancy with billing serves three customer types.</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.3.3 · 2026-12-27</span><span class="pill">38 core tables (erik_)</span><span class="pill">Modular monolith</span><span class="pill">Multi-tenant RLS</span><span class="pill">Three modes</span><span class="pill">Apache-2.0</span></div>
+      <div class="page-meta"><span class="pill pill--amber">v1.3.4 · 2026-12-27</span><span class="pill">38 core tables (erik_)</span><span class="pill">Modular monolith</span><span class="pill">Multi-tenant RLS</span><span class="pill">Three modes</span><span class="pill">Apache-2.0</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-idle.svg" alt="Drama Sprite" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -136,7 +136,7 @@
     <div class="section-head">
     <p class="kicker">MODES</p>
     <h2>Three modes: three skins over one kernel</h2>
-    <p class="lede">A new mode = a new <code>plan / preset</code> configuration, not a new system. Compliance and security items are not in <code>features</code> and no mode can switch them off.</p>
+    <p class="lede">A new mode = a new <code>plan / preset</code> configuration, not a new system. Compliance and security items are not in <code>features</code> and no mode can switch them off.</p><p class="mt-2" style="color:var(--dim);font-size:.9rem">Scope note: this repository ships the backend API, Docker deployment and static site; the frontend workbench is not included yet, so the modes below describe the target product shape.</p>
   </div>
     <figure class="diagram" data-reveal>
   <div class="diagram__frame"><img class="zoomable" src="../assets/img/en/modes.svg" alt="Three workbench mode comparison: Quick Creation, Studio Production and Enterprise Projects across skin, checkpoints, concurrency and billing, routing and moderation, with a shared non-disableable floor at the bottom" width="1200" height="675" loading="lazy" decoding="async"></div>
@@ -168,8 +168,8 @@
   <div class="diagram__frame"><img class="zoomable" src="../assets/img/en/architecture.svg" alt="System architecture: the web workbench reaches a FastAPI /api/v1 modular monolith through nginx as the sole entry; Celery workers and RabbitMQ run nine queues; the ProviderAdapter model gateway fronts multiple providers; data layer is PostgreSQL 18, Redis and MinIO (v1.2.0 optionally erikwang2013/oss)" width="1200" height="780" loading="lazy" decoding="async"></div>
   <figcaption><span><b>Architecture overview</b> nginx as the only entry, FastAPI /api/v1 modular monolith, Celery + RabbitMQ two-phase tasks, the model gateway and a PostgreSQL 18 / Redis / MinIO (or oss) data layer.</span><span class="zoom-hint">Click image to zoom</span></figcaption>
 </figure>
-    <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> modular monolith</h3><p>14 modules: auth, tenant, project, script, storyboard, asset, generation, continuity, review, render, billing, moderation, notification, audit. Modules talk via services only; one error envelope <code>{code, message, request_id}</code>, X-Request-Id and idempotency middleware.</p></article><article class="card card--rose" data-reveal><h3>9 Celery queues</h3><p><code>orchestration</code>, <code>llm</code>, <code>image</code>, <code>video</code>, <code>audio</code>, <code>moderation</code>, <code>check</code>, <code>render</code>, <code>media</code>. JSON-only, acks_late; video runs submit → poll_jobs (beat 10s) → finalize.</p></article><article class="card card--violet" data-reveal><h3>nginx sole entry + media gateway</h3><p>Only nginx's X-Forwarded-For is trusted; <code>/media/{key}</code> uses secure_link HMAC with TTL ≤ 10 min; app ports are not public, large objects never enter PG and derived media is generated asynchronously.</p></article><article class="card card--mint" data-reveal><h3>Data layer</h3><p>PostgreSQL 18 (uuidv7() · RLS · monthly audit partitions · GIN) + PgBouncer transaction pool; Redis (cache · rate limits · SSE pub/sub · locks); MinIO or erikwang2013/oss object storage (S3-compatible, presigned uploads through the nginx :8090 proxy).</p></article></div>
-    <div class="callout callout--mint mt-2"><div class="callout-title">v1.3.3 release (2026-12-27)</div><p>The one-click install runtime path is fixed: ClamAV joins the <code>app</code> network for virus-database updates with the corrected healthcheck path, PgBouncer sets <code>LISTEN_PORT=6432</code>, and nginx adds an <code>/api/</code> reverse proxy to <code>api:8000</code>; GitHub Actions CI is manual-only. The v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core, rate limits and dual object storage remain available; a real one-click install was verified in isolation.</p></div>
+    <div class="mini-grid mini-grid--4"><article class="card card--amber" data-reveal><h3>FastAPI <code>/api/v1</code> modular monolith</h3><p>14 modules: auth, tenant, project, script, storyboard, asset, generation, continuity, review, render, billing, moderation, notification, audit. Modules talk via services only; one error envelope <code>{code, message, request_id}</code>, X-Request-Id and idempotency middleware.</p></article><article class="card card--rose" data-reveal><h3>9 Celery queues</h3><p><code>orchestration</code>, <code>llm</code>, <code>image</code>, <code>video</code>, <code>audio</code>, <code>moderation</code>, <code>check</code>, <code>render</code>, <code>media</code>. JSON-only, acks_late; video runs submit → poll_jobs (beat 10s) → finalize.</p></article><article class="card card--violet" data-reveal><h3>nginx sole entry + media gateway</h3><p>nginx overwrites X-Forwarded-For and the app trusts only the TRUSTED_PROXIES chain; <code>/media/{key}</code> uses secure_link HMAC with TTL ≤ 10 min; app ports are not public, large objects never enter PG and derived media is generated asynchronously.</p></article><article class="card card--mint" data-reveal><h3>Data layer</h3><p>PostgreSQL 18 (uuidv7() · RLS · monthly audit partitions · GIN) + PgBouncer transaction pool; Redis (cache · rate limits · SSE pub/sub · locks); MinIO or erikwang2013/oss object storage (S3-compatible, presigned uploads through the nginx :8090 proxy).</p></article></div>
+    <div class="callout callout--mint mt-2"><div class="callout-title">v1.3.4 release (2026-12-27)</div><p>Security, readiness and docs / static-site hardening: registering an allowlisted platform-admin email requires the one-time <code>X-Admin-Bootstrap-Token</code> and admin endpoints require a verified email; <code>TRUSTED_PROXIES</code> defaults to Docker host networks and nginx overwrites <code>X-Forwarded-For</code>; new <code>/readyz</code> checks the database; the static site passes an axe-core WCAG A/AA audit and <code>check_ui.py</code> browser checks. The v1.3.3 install-path fixes and manual-only CI, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core, rate limits and dual object storage remain available; a real one-click install was verified in isolation.</p></div>
   </div>
 </section><section class="section section-alt" id="consistency">
   <div class="wrap">
@@ -253,7 +253,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>
@@ -282,24 +282,7 @@
       <div><h2 id="donate-title">Donate</h2><p>Thanks for supporting this open project</p></div>
       <button class="modal-close" type="button" data-close-modal aria-label="Close donation dialog" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="donate-body">
-      <p class="donate-note">Scan to buy the author a coffee · click a QR code to zoom</p>
-      <div class="donate-grid">
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the WeChat Pay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-wechat.svg" alt="WeChat Pay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>WeChat Pay</b>Scan with WeChat</figcaption>
-        </figure>
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="Zoom in on the Alipay QR code">
-            <img class="zoomable" src="../assets/img/en/donate-alipay.svg" alt="Alipay QR code (placeholder, to be replaced with the real payment code)" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>Alipay</b>Scan with Alipay</figcaption>
-        </figure>
-      </div>
-      <p class="donate-placeholder">Placeholder QR codes: replace with real payment codes before launch (see site/README.md).</p>
-    </div>
+    <div class="donate-body"><p class="donate-note">Donation QR codes are not available yet; contact <a href="mailto:erik@erik.xyz">erik@erik.xyz</a> to support the project.</p></div>
   </div>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="Back to top" title="Back to top">

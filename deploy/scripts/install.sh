@@ -7,6 +7,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 COMPOSE_FILE="$ROOT/deploy/compose/docker-compose.yml"
 ENV_FILE="$ROOT/deploy/compose/.env"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-600}"
+DEFAULT_TRUSTED_PROXIES="127.0.0.1/32,::1/128,172.16.0.0/12"
 
 usage() {
     cat <<'EOF'
@@ -104,6 +105,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
     ADMIN_EMAIL="${ADMIN_EMAIL:-${PLATFORM_ADMIN_EMAILS:-admin@example.com}}"
     APP_BASE_URL="${APP_BASE_URL:-http://localhost:${HTTP_PORT}}"
     S3_PUBLIC_ORIGIN="${S3_PUBLIC_ORIGIN:-http://localhost:${S3_PORT}}"
+    TRUSTED_PROXIES_VALUE="${TRUSTED_PROXIES:-$DEFAULT_TRUSTED_PROXIES}"
     echo "==> Generating $ENV_FILE with random secrets"
     (
         umask 077
@@ -129,8 +131,9 @@ if [[ ! -f "$ENV_FILE" ]]; then
             echo "JWT_SECRET=$(rand_hex 32)"
             echo "JWT_ISSUER=ai-short-drama"
             echo "JWT_AUDIENCE=api"
-            echo "TRUSTED_PROXIES="
+            echo "TRUSTED_PROXIES=${TRUSTED_PROXIES_VALUE}"
             echo "CREDENTIAL_ENC_KEY=$(rand_b64_32)"
+            echo "PLATFORM_ADMIN_BOOTSTRAP_TOKEN=$(rand_hex 24)"
             echo "PLATFORM_ADMIN_EMAILS=${ADMIN_EMAIL}"
             echo "APP_BASE_URL=${APP_BASE_URL}"
             if [[ -n "${PYPI_INDEX_URL:-}" ]]; then
@@ -144,6 +147,14 @@ else
     if ! grep -qE '^CREDENTIAL_ENC_KEY=.+' "$ENV_FILE"; then
         echo "==> Adding CREDENTIAL_ENC_KEY to $ENV_FILE"
         set_env_key "CREDENTIAL_ENC_KEY" "$(rand_b64_32)"
+    fi
+    if ! grep -qE '^TRUSTED_PROXIES=.+' "$ENV_FILE"; then
+        echo "==> Setting default TRUSTED_PROXIES in $ENV_FILE"
+        set_env_key "TRUSTED_PROXIES" "$DEFAULT_TRUSTED_PROXIES"
+    fi
+    if ! grep -qE '^PLATFORM_ADMIN_BOOTSTRAP_TOKEN=.+' "$ENV_FILE"; then
+        echo "==> Adding PLATFORM_ADMIN_BOOTSTRAP_TOKEN to $ENV_FILE"
+        set_env_key "PLATFORM_ADMIN_BOOTSTRAP_TOKEN" "$(rand_hex 24)"
     fi
 fi
 
@@ -202,6 +213,7 @@ fi
 HTTP_PORT_SHOW="${HTTP_PORT:-$(env_get HTTP_PORT 8080)}"
 S3_PUBLIC_ORIGIN_SHOW="${S3_PUBLIC_ORIGIN:-$(env_get S3_PUBLIC_ORIGIN "http://localhost:$(env_get S3_PORT 8090)")}"
 ADMIN_SHOW="${PLATFORM_ADMIN_EMAILS:-$(env_get PLATFORM_ADMIN_EMAILS '(not set)')}"
+ADMIN_TOKEN_SHOW="${PLATFORM_ADMIN_BOOTSTRAP_TOKEN:-$(env_get PLATFORM_ADMIN_BOOTSTRAP_TOKEN '')}"
 
 if command -v curl >/dev/null 2>&1; then
     for _ in $(seq 1 10); do
@@ -218,7 +230,10 @@ Install complete.
   API base URL       : http://localhost:${HTTP_PORT_SHOW}/api/v1
   Health check       : http://localhost:${HTTP_PORT_SHOW}/healthz
   S3 upload proxy    : ${S3_PUBLIC_ORIGIN_SHOW}
-  Platform admin     : ${ADMIN_SHOW} (register this email to use /api/v1/admin/*)
+  Platform admin     : ${ADMIN_SHOW}
+  Admin signup token : ${ADMIN_TOKEN_SHOW}
+                       Register once with header X-Admin-Bootstrap-Token: <token>
+                       (see the README install section) to access /api/v1/admin/*.
   Env file           : ${ENV_FILE}
   Status / logs      : deploy/scripts/deploy.sh ps | logs api
   Stop               : deploy/scripts/deploy.sh down   (add -v to delete data)

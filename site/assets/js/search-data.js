@@ -4,8 +4,8 @@ window.SITE_SEARCH = {
       "title": "AI 短剧生产系统",
       "url": "index.html#top",
       "section": "首页",
-      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.3（2026-12-27）。",
-      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.3 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
+      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.4（2026-12-27）。",
+      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.4 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
     },
     {
       "title": "六段生产流水线",
@@ -25,8 +25,8 @@ window.SITE_SEARCH = {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.3.3 修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子。",
-      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.3 ClamAV PgBouncer nginx CI 手动触发"
+      "text": "v1.3.4 完成安全、就绪与文档 / 站点无障碍加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子。",
+      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.4 v1.3.3 安全加固 就绪检查 axe-core ClamAV PgBouncer nginx CI 手动触发"
     },
     {
       "title": "发布影片 Launch Film",
@@ -99,6 +99,13 @@ window.SITE_SEARCH = {
       "keywords": "技术栈 开源协议 Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
     },
     {
+      "title": "v1.3.4 版本发布",
+      "url": "changelog.html#v134",
+      "section": "版本日志",
+      "text": "v1.3.4（2026-12-27）：安全、就绪检查与文档 / 站点无障碍加固——管理员注册令牌 X-Admin-Bootstrap-Token 与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、文档修正与 axe-core WCAG A/AA 审计；无新增迁移、worker 或破坏性 API 变更。",
+      "keywords": "版本 v1.3.4 2026-12-27 安全加固 管理员令牌 X-Admin-Bootstrap-Token TRUSTED_PROXIES X-Forwarded-For /readyz 就绪检查 axe-core WCAG 无障碍 文档修正"
+    },
+    {
       "title": "v1.3.3 版本发布",
       "url": "changelog.html#v133",
       "section": "版本日志",
@@ -165,8 +172,8 @@ window.SITE_SEARCH = {
       "title": "一键安装与快速开始步骤",
       "url": "install.html#quickstart",
       "section": "安装文档",
-      "text": "一键安装：git clone … && cd ai-short-drama && ./deploy/scripts/install.sh（自动生成随机密钥 .env、构建启动服务、健康检查、迁移、存储初始化与模型种子；可选 HTTP_PORT / S3_PORT / ADMIN_EMAIL / APP_ENV / PYPI_INDEX_URL）。另含手动安装步骤与环境变量说明。",
-      "keywords": "一键安装 oneclick install.sh deploy.sh install 快速开始 quickstart 环境变量 ADMIN_EMAIL HTTP_PORT S3_PORT APP_ENV PYPI_INDEX_URL"
+      "text": "一键安装：git clone … && cd ai-short-drama && ./deploy/scripts/install.sh（自动生成随机密钥 .env、构建启动服务、健康检查、迁移、存储初始化与模型种子；可选 HTTP_PORT / S3_PORT / ADMIN_EMAIL / APP_ENV / PYPI_INDEX_URL）。默认管理员邮箱注册需携带脚本打印的 X-Admin-Bootstrap-Token；另含手动安装步骤与环境变量说明。",
+      "keywords": "一键安装 oneclick install.sh deploy.sh install 快速开始 quickstart 环境变量 ADMIN_EMAIL HTTP_PORT S3_PORT APP_ENV PYPI_INDEX_URL X-Admin-Bootstrap-Token PLATFORM_ADMIN_BOOTSTRAP_TOKEN TRUSTED_PROXIES readyz"
     },
     {
       "title": "对象存储：MinIO 或 erikwang2013/oss",
@@ -249,14 +256,14 @@ window.SITE_SEARCH = {
       "title": "API 版本化说明",
       "url": "usage.html#api",
       "section": "使用说明",
-      "text": "统一 /api/v1 前缀；v1 仅向后兼容增量，破坏性变更开 /api/v2；响应头 X-API-Version: v1；统一错误体与安全头、游标分页、幂等键；/healthz、/readyz、/metrics 无版本前缀。",
-      "keywords": "API 版本化 /api/v1 /api/v2 X-API-Version 错误体 安全头 分页 幂等 /healthz /readyz /metrics"
+      "text": "统一 /api/v1 前缀；v1 仅向后兼容增量，破坏性变更开 /api/v2；响应头 X-API-Version: v1；统一错误体与安全头、游标分页、幂等键；/healthz、/readyz 无版本前缀（/readyz 检查数据库依赖）。",
+      "keywords": "API 版本化 /api/v1 /api/v2 X-API-Version 错误体 安全头 分页 幂等 /healthz /readyz"
     },
     {
       "title": "常见问题 FAQ",
       "url": "usage.html#faq",
       "section": "使用说明",
-      "text": "生成失败与扣费、客户端不指定模型、镜头锁定、余额为负、画幅分辨率、AI 内容标识、企业 SSO 与私有化、429 RATE_LIMITED、503 FEATURE_DISABLED、开源协议与运行方式。",
+      "text": "生成失败与扣费、客户端不指定模型、镜头锁定、余额为负、画幅分辨率、AI 内容标识、企业 SSO 与私有化、429 RATE_LIMITED、503 FEATURE_DISABLED、开源协议与运行方式（管理员注册需 X-Admin-Bootstrap-Token）。",
       "keywords": "FAQ 常见问题 扣费 模型 锁定 余额 画幅 分辨率 AI 标识 SSO 私有化 429 503 开源协议 运行"
     },
     {
@@ -272,8 +279,8 @@ window.SITE_SEARCH = {
       "title": "AI Short Drama Production System",
       "url": "en/index.html#top",
       "section": "Home",
-      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.3 (2026-12-27).",
-      "keywords": "AI short drama production system home v1.3.3 one-click install structured shots assets model gateway billing multi-tenant RLS"
+      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.4 (2026-12-27).",
+      "keywords": "AI short drama production system home v1.3.4 one-click install structured shots assets model gateway billing multi-tenant RLS"
     },
     {
       "title": "Six-stage production pipeline",
@@ -293,8 +300,8 @@ window.SITE_SEARCH = {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.3.3 fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; ./deploy/scripts/install.sh writes a random-secret .env, builds and starts 14 Compose services, waits for health checks, then runs migrations, storage initialization and model seeding.",
-      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.3 ClamAV PgBouncer nginx CI manual dispatch"
+      "text": "v1.3.4 adds security, readiness and docs / static-site hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness, axe-core WCAG A/AA audit); v1.3.3 fixes the one-click install runtime path (ClamAV virus-database network and healthcheck, PgBouncer 6432, nginx /api/ proxy) and makes CI manual-only; ./deploy/scripts/install.sh writes a random-secret .env, builds and starts 14 Compose services, waits for health checks, then runs migrations, storage initialization and model seeding.",
+      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.4 v1.3.3 security readiness axe-core ClamAV PgBouncer nginx CI manual dispatch"
     },
     {
       "title": "Launch Film",
@@ -367,6 +374,13 @@ window.SITE_SEARCH = {
       "keywords": "tech stack license Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
     },
     {
+      "title": "v1.3.4 release",
+      "url": "en/changelog.html#v134",
+      "section": "Changelog",
+      "text": "v1.3.4 (2026-12-27): security, readiness and docs / static-site hardening — X-Admin-Bootstrap-Token admin bootstrap token and verified email, TRUSTED_PROXIES defaults and nginx X-Forwarded-For overwrite, /readyz database readiness check, docs fixes and an axe-core WCAG A/AA audit; no new migrations, workers or breaking API changes.",
+      "keywords": "release v1.3.4 2026-12-27 security hardening admin bootstrap token X-Admin-Bootstrap-Token TRUSTED_PROXIES X-Forwarded-For /readyz readiness axe-core WCAG accessibility docs fixes"
+    },
+    {
       "title": "v1.3.3 release",
       "url": "en/changelog.html#v133",
       "section": "Changelog",
@@ -433,8 +447,8 @@ window.SITE_SEARCH = {
       "title": "One-click install and quick start steps",
       "url": "en/install.html#quickstart",
       "section": "Install",
-      "text": "One-click install: git clone … && cd ai-short-drama && ./deploy/scripts/install.sh (generates a random-secret .env, builds and starts services, waits for health, runs migrations, initializes storage and seeds models; optional HTTP_PORT / S3_PORT / ADMIN_EMAIL / APP_ENV / PYPI_INDEX_URL). Manual steps and environment variables are included.",
-      "keywords": "one-click install oneclick install.sh deploy.sh install quick start environment ADMIN_EMAIL HTTP_PORT S3_PORT APP_ENV PYPI_INDEX_URL"
+      "text": "One-click install: git clone … && cd ai-short-drama && ./deploy/scripts/install.sh (generates a random-secret .env, builds and starts services, waits for health, runs migrations, initializes storage and seeds models; optional HTTP_PORT / S3_PORT / ADMIN_EMAIL / APP_ENV / PYPI_INDEX_URL). Admin email registration requires the X-Admin-Bootstrap-Token printed by the installer; manual steps and environment variables are included.",
+      "keywords": "one-click install oneclick install.sh deploy.sh install quick start environment ADMIN_EMAIL HTTP_PORT S3_PORT APP_ENV PYPI_INDEX_URL X-Admin-Bootstrap-Token PLATFORM_ADMIN_BOOTSTRAP_TOKEN TRUSTED_PROXIES readyz"
     },
     {
       "title": "Object storage: MinIO or erikwang2013/oss",
@@ -517,14 +531,14 @@ window.SITE_SEARCH = {
       "title": "API versioning",
       "url": "en/usage.html#api",
       "section": "Usage",
-      "text": "Unified /api/v1 prefix; v1 allows backward-compatible additions only and breaking changes open /api/v2; X-API-Version: v1 response header; unified error envelope and security headers, cursor pagination, idempotency keys; /healthz, /readyz and /metrics have no version prefix.",
-      "keywords": "API versioning /api/v1 /api/v2 X-API-Version error envelope security headers pagination idempotency /healthz /readyz /metrics"
+      "text": "Unified /api/v1 prefix; v1 allows backward-compatible additions only and breaking changes open /api/v2; X-API-Version: v1 response header; unified error envelope and security headers, cursor pagination, idempotency keys; /healthz and /readyz have no version prefix (/readyz checks the database dependency).",
+      "keywords": "API versioning /api/v1 /api/v2 X-API-Version error envelope security headers pagination idempotency /healthz /readyz"
     },
     {
       "title": "FAQ",
       "url": "en/usage.html#faq",
       "section": "Usage",
-      "text": "Generation failures and billing, why clients cannot pick models, locked shots, negative balances, output formats, AI labels, enterprise SSO and private deployment, 429 RATE_LIMITED, 503 FEATURE_DISABLED, license and how to run the project.",
+      "text": "Generation failures and billing, why clients cannot pick models, locked shots, negative balances, output formats, AI labels, enterprise SSO and private deployment, 429 RATE_LIMITED, 503 FEATURE_DISABLED, license and how to run the project (admin registration requires X-Admin-Bootstrap-Token).",
       "keywords": "FAQ failures billing models locked shots balance resolution AI label SSO private deployment 429 503 license run"
     },
     {

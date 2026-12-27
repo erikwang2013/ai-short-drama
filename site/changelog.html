@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>版本日志 · AI 短剧生产系统</title>
-<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
-<meta name="keywords" content="版本日志,changelog,v1.3.3,安装链路修复,ClamAV,PgBouncer 6432,nginx 反向代理,CI 手动触发,一键安装,install.sh,v1.3.2,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费">
+<meta name="description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="keywords" content="版本日志,changelog,v1.3.4,安全加固,管理员引导令牌,X-Admin-Bootstrap-Token,TRUSTED_PROXIES,X-Forwarded-For,/readyz,就绪检查,axe-core,WCAG,无障碍审计,check_ui.py,v1.3.3,安装链路修复,ClamAV,PgBouncer 6432,nginx 反向代理,CI 手动触发,一键安装,install.sh,v1.3.2,v1.3.1,业务开关,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,视频导出,语音字幕,文字叠加,v1.2.1,计费">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="版本日志 · AI 短剧生产系统">
-<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta property="og:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="版本日志 · AI 短剧生产系统">
-<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
+<meta name="twitter:description" content="版本日志：记录已发布版本与变更。当前版本 v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 运行时业务开关、v1.3.0 视频导出与语音字幕 / 文字叠加、v1.2.x 计费核心与安全加固继续可用。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -65,23 +65,45 @@
     <div>
       <p class="kicker">版本日志 · CHANGELOG</p>
       <h1>版本日志</h1>
-      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.3</strong>（2026-12-27）：修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer 6432 端口、nginx <code>/api/</code> 反向代理），GitHub Actions CI 改为仅手动触发；真实一键安装验证通过。v1.3.2 的一键安装脚本与教程、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加继续可用。</p>
-      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.3 · 2026-12-27</span><span class="pill">安装链路修复</span><span class="pill">CI 手动触发</span><span class="pill">真实安装验证</span></div>
+      <p class="lede">记录已发布版本与变更。当前版本 <strong>v1.3.4</strong>（2026-12-27）：完成安全、就绪检查与文档 / 静态站点加固——平台管理员注册令牌与邮箱验证、<code>TRUSTED_PROXIES</code> 默认与 nginx <code>X-Forwarded-For</code> 覆写、<code>/readyz</code> 数据库就绪检查、静态站点 axe-core WCAG A/AA 审计；v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本与教程、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加继续可用。</p>
+      <div class="page-meta"><span class="pill pill--amber">最新：v1.3.4 · 2026-12-27</span><span class="pill">安全与就绪加固</span><span class="pill">站点无障碍</span><span class="pill">文档修正</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="112" height="112" loading="lazy" decoding="async"></div>
+  </div>
+</section>
+<section class="section section--flush-top" id="v134" aria-labelledby="v134-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">最新版本 · LATEST</p>
+    <h2 id="v134-title">v1.3.4 — 2026-12-27</h2>
+  </div>
+    <article class="release release--latest">
+      <div class="release__side">
+        <div class="release__ver">v1.3.4</div>
+        <div class="release__date">2026-12-27</div>
+        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.4</span></div>
+      </div>
+      <div class="release__body">
+        <h3>安全与就绪加固、文档修正与站点无障碍审计</h3>
+        <div class="stats-row"><div class="stat"><b>445 + 352</b><span>单元 / 架构 + 集成测试通过</span></div><div class="stat"><b>22 项</b><span>浏览器交互 / 无障碍检查</span></div><div class="stat"><b>90 条</b><span>OpenAPI 路径</span></div><div class="stat"><b>38 张</b><span>逻辑表（erik_）</span></div></div>
+        <div><h4><span class="pill pill--amber">安全与就绪检查</span></h4><ul class="ticks ticks--amber"><li><strong>管理员注册令牌</strong>：白名单管理员邮箱注册必须携带一次性 <code>X-Admin-Bootstrap-Token</code>（<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>，<code>install.sh</code> 自动生成）；管理端接口额外要求邮箱已验证。</li><li><strong>可信代理与真实 IP</strong>：<code>TRUSTED_PROXIES</code> 默认 <code>127.0.0.1/32,::1/128,172.16.0.0/12</code>，nginx 覆写 <code>X-Forwarded-For</code> 为 <code>$remote_addr</code>，<code>client_ip</code> 从右向左解析代理链并对畸形值安全回退。</li><li><strong>就绪检查</strong>：新增 <code>/readyz</code>（数据库 <code>SELECT 1</code>，200/503），接入 api / nginx 健康检查、nginx 代理与一键安装脚本；CI 集成任务先启动 api 再启动 nginx。</li></ul></div>
+        <div><h4><span class="pill pill--rose">文档与静态站点</span></h4><ul class="ticks ticks--rose"><li>README（中英文）、部署文档与静态站点同步至 v1.3.4，修正 <code>/metrics</code> 不实说明与 8080 / 8090 端口说明，补充管理员令牌与 <code>TRUSTED_PROXIES</code> 环境变量。</li><li>静态站点新增 <code>site/tools/check_ui.py</code> 浏览器交互 / 无障碍冒烟测试与 axe-core WCAG A/AA 审计（22 项通过），修复文字对比度、正文链接下划线与代码块键盘焦点，赞赏弹窗改为联系邮箱。</li></ul></div>
+        <div><h4><span class="pill pill--mint">兼容性</span></h4><ul class="ticks ticks--mint"><li>API 版本同步为 1.3.4；无新增数据库迁移、worker 或 API 破坏性变更，14 个 Compose 服务不变。</li><li>新增可选环境变量 <code>TRUSTED_PROXIES</code> 与 <code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>；向后兼容 v1.3.3 一键安装、v1.3.1 业务开关与 v1.3.0 视频导出 / 字幕能力。</li></ul></div>
+      </div>
+    </article>
   </div>
 </section>
 <section class="section section--flush-top" id="v133" aria-labelledby="v133-title">
   <div class="wrap">
     <div class="section-head">
-    <p class="kicker">最新版本 · LATEST</p>
+    <p class="kicker">历史版本 · HISTORY</p>
     <h2 id="v133-title">v1.3.3 — 2026-12-27</h2>
   </div>
-    <article class="release release--latest">
+    <article class="release">
       <div class="release__side">
         <div class="release__ver">v1.3.3</div>
         <div class="release__date">2026-12-27</div>
-        <div class="pills"><span class="release-tag release-tag--latest">最新 · v1.3.3</span></div>
+        <div class="pills"><span class="release-tag">历史版本 · v1.3.3</span></div>
       </div>
       <div class="release__body">
         <h3>安装链路修复、CI 手动化与真实安装验证</h3>
@@ -277,7 +299,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
@@ -306,24 +328,7 @@
       <div><h2 id="donate-title">赞赏支持</h2><p>感谢你支持这个开源项目</p></div>
       <button class="modal-close" type="button" data-close-modal aria-label="关闭赞赏弹窗" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="donate-body">
-      <p class="donate-note">扫码请作者喝杯咖啡 · 点击二维码可放大查看</p>
-      <div class="donate-grid">
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="放大查看微信收款码">
-            <img class="zoomable" src="assets/img/zh/donate-wechat.svg" alt="微信支付收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>微信支付</b>长按或扫码识别</figcaption>
-        </figure>
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="放大查看支付宝收款码">
-            <img class="zoomable" src="assets/img/zh/donate-alipay.svg" alt="支付宝收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>支付宝</b>长按或扫码识别</figcaption>
-        </figure>
-      </div>
-      <p class="donate-placeholder">示意二维码：正式发布前请替换为真实收款码（见 site/README.md）。</p>
-    </div>
+    <div class="donate-body"><p class="donate-note">赞赏二维码暂未上线，欢迎通过 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a> 联系作者支持项目。</p></div>
   </div>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="返回顶部" title="返回顶部">

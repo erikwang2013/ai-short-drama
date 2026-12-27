@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.3",
+      "softwareVersion": "1.3.4",
       "datePublished": "2026-12-26",
-      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.3（2026-12-27）修复一键安装运行链路（ClamAV、PgBouncer 6432、nginx /api/ 反代）并将 CI 改为手动触发；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
+      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 站点无障碍加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="assets/img/pet/pet-wave.svg" alt="小剧灵挥手打招呼" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.3 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.4 · 2026-12-27</p>
       <h1 id="hero-title">AI 短剧<span class="grad">生产系统</span></h1>
       <p class="hero-tagline"><strong>一套生产内核 + 三种工作台皮肤</strong>：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。</p>
       <div class="hero-cta">
@@ -192,7 +192,7 @@
     <div class="section-head">
     <p class="kicker">三种模式 · MODES</p>
     <h2>一套内核，三种工作台皮肤</h2>
-    <p class="lede">同一套 API 与数据模型；皮肤、流程检查点、配额与计费由 <code>plan + tenant.settings</code> 决定。合规与安全项不在 features 中，任何模式都不可关闭。</p>
+    <p class="lede">同一套 API 与数据模型；皮肤、流程检查点、配额与计费由 <code>plan + tenant.settings</code> 决定。合规与安全项不在 features 中，任何模式都不可关闭。</p><p class="mt-2" style="color:var(--dim);font-size:.9rem">交付范围说明：当前仓库交付后端 API、Docker 部署与静态官网；前端工作台尚未包含，下方模式描述为产品形态说明。</p>
   </div>
     <figure class="diagram" data-reveal>
   <div class="diagram__frame"><img class="zoomable" src="assets/img/zh/modes.svg" alt="三种工作台模式对比图：快速创作、工作室生产、企业项目的皮肤、检查点、并发与计费、模型路由和审核标识，底部为所有模式共用的不可关闭底座" width="1200" height="675" loading="lazy" decoding="async"></div>
@@ -240,7 +240,7 @@
 </section><section class="section section--tight" id="start" aria-label="开始使用"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>把短剧生产，变成可复用的流水线</h2>
-    <p>v1.3.3（2026-12-27）修复一键安装运行链路：ClamAV 加入 <code>app</code> 网络以更新病毒库并修正健康检查路径，PgBouncer 设置 <code>LISTEN_PORT=6432</code>，nginx 新增 <code>/api/</code> 反向代理至 <code>api:8000</code>；GitHub Actions CI 改为仅手动 <code>workflow_dispatch</code> 触发。v1.3.2 的一键安装脚本（<code>./deploy/scripts/install.sh</code>）、v1.3.1 的 8 个运行时业务开关（<code>registration</code>、<code>tenant_creation</code>、<code>member_invite</code>、<code>file_upload</code>、<code>llm_generation</code>、<code>asr_captions</code>、<code>video_export</code>、<code>billing_hold</code>）、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
+    <p>v1.3.4（2026-12-27）完成安全、就绪检查与文档 / 静态站点加固：平台管理员白名单邮箱注册需一次性 <code>X-Admin-Bootstrap-Token</code>（<code>PLATFORM_ADMIN_BOOTSTRAP_TOKEN</code>）且管理端仅接受已验证邮箱账号；<code>TRUSTED_PROXIES</code> 默认 Docker 宿主机网段、nginx 覆写 <code>X-Forwarded-For</code>；新增 <code>/readyz</code> 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；静态站点新增 axe-core WCAG A/AA 审计与 <code>check_ui.py</code> 浏览器交互检查，修复对比度、链接下划线与代码块键盘焦点。v1.3.3 修复一键安装运行链路：ClamAV 加入 <code>app</code> 网络以更新病毒库并修正健康检查路径，PgBouncer 设置 <code>LISTEN_PORT=6432</code>，nginx 新增 <code>/api/</code> 反向代理至 <code>api:8000</code>；GitHub Actions CI 改为仅手动 <code>workflow_dispatch</code> 触发。v1.3.2 的一键安装脚本（<code>./deploy/scripts/install.sh</code>）、v1.3.1 的 8 个运行时业务开关（<code>registration</code>、<code>tenant_creation</code>、<code>member_invite</code>、<code>file_upload</code>、<code>llm_generation</code>、<code>asr_captions</code>、<code>video_export</code>、<code>billing_hold</code>）、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">开始安装 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
   <img class="cta-pet" src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="108" height="108" loading="lazy" decoding="async">
@@ -270,7 +270,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.3 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.4 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>
@@ -299,24 +299,7 @@
       <div><h2 id="donate-title">赞赏支持</h2><p>感谢你支持这个开源项目</p></div>
       <button class="modal-close" type="button" data-close-modal aria-label="关闭赞赏弹窗" title="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="donate-body">
-      <p class="donate-note">扫码请作者喝杯咖啡 · 点击二维码可放大查看</p>
-      <div class="donate-grid">
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="放大查看微信收款码">
-            <img class="zoomable" src="assets/img/zh/donate-wechat.svg" alt="微信支付收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>微信支付</b>长按或扫码识别</figcaption>
-        </figure>
-        <figure class="donate-item">
-          <button type="button" class="qr-wrap" aria-label="放大查看支付宝收款码">
-            <img class="zoomable" src="assets/img/zh/donate-alipay.svg" alt="支付宝收款二维码（示意占位，待替换为真实收款码）" width="420" height="500" loading="lazy" decoding="async">
-          </button>
-          <figcaption><b>支付宝</b>长按或扫码识别</figcaption>
-        </figure>
-      </div>
-      <p class="donate-placeholder">示意二维码：正式发布前请替换为真实收款码（见 site/README.md）。</p>
-    </div>
+    <div class="donate-body"><p class="donate-note">赞赏二维码暂未上线，欢迎通过 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a> 联系作者支持项目。</p></div>
   </div>
 </div>
 <button class="to-top" id="to-top" type="button" aria-label="返回顶部" title="返回顶部">

@@ -22,6 +22,8 @@ site/
 ├── README.md                                  # 本文件：部署与维护说明
 ├── README.project.md                          # 项目仓库 README.md 的副本（站内“参考 README”）
 ├── tools/check_site.py                        # 静态站点自检脚本（仅依赖 Python 3 标准库）
+├── tools/check_ui.py                          # 浏览器交互 / 无障碍冒烟测试（可选，需 Playwright）
+├── tools/axe.min.js                           # vendored axe-core 4.10.2（MPL-2.0，WCAG A/AA 审计）
 └── assets/
     ├── css/main.css                           # 全部样式（设计变量、响应式、深色电影感主题）
     ├── js/main.js                             # i18n、搜索、灯箱缩放、弹窗与焦点管理、返回顶部等
@@ -55,6 +57,9 @@ python3 -m http.server 8765
 python3 site/tools/check_site.py
 # 带本地 HTTP 验证（可选）：
 python3 site/tools/check_site.py --http
+# 浏览器交互 / 无障碍冒烟（可选，需要 Python Playwright 与 Chromium；本机无浏览器时可跳过）：
+# 使用 vendored axe-core 4.10.2（MPL-2.0，见 site/tools/axe.min.js 文件头）做 WCAG A/AA 审计
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 site/tools/check_ui.py
 ```
 
 ## 部署到子路径 `/ai-short-drama/`
@@ -118,7 +123,7 @@ server {
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
-  - 版本日志：`#v132 #v131 #v130 #v121 #v120 #v110 #v100`
+  - 版本日志：`#v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
   - 安装文档：`#prerequisites #oneclick #quickstart #env #storage #providers #structure #troubleshooting`
   - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在。
@@ -134,13 +139,9 @@ server {
 
 ## 上线前必须替换的占位内容
 
-- **赞赏二维码为示意占位图**，必须替换为真实收款码后再上线：
-  - 中文：`assets/img/zh/donate-wechat.svg`、`assets/img/zh/donate-alipay.svg`
-  - 英文：`assets/img/en/donate-wechat.svg`、`assets/img/en/donate-alipay.svg`
-  - 替换方式：用真实二维码覆盖同名文件（保持约 420×500 的比例；若改用 PNG/JPG，请同步修改 `main.js` / 页面中赞赏弹窗内的 `<img src>`，并保留 `class="zoomable"` 与弹窗内 `data-open-donate` 按钮结构）。中英文图片集相互独立，可分别放置不同收款码。
-  - 页面上的“示意二维码”提示文案位于各页赞赏弹窗内（`.donate-placeholder`），替换为真实收款码后请一并删除或改写该提示，以及 `donate-*.svg` 图片的 `alt`、`aria-label` 中的“示意占位 / placeholder”字样。
+- **赞赏二维码尚未配置真实收款码**：中文 `assets/img/zh/donate-{wechat,alipay}.svg` 与英文 `assets/img/en/donate-{wechat,alipay}.svg` 仍为示意占位文件（校验脚本要求这些文件存在），但各页面赞赏弹窗已移除占位二维码展示，改为联系 `erik@erik.xyz`。获得真实收款码后：用真实图片覆盖同名文件（保持约 420×500 比例），再把各页 `#donate-modal` 的 `.donate-body` 恢复为二维码网格（`class="zoomable"`、`alt` 使用真实描述，移除“示意占位”文案）。中英文图片集相互独立，可分别放置不同收款码。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security）均为产品与架构信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.3（2026-12-27）**：修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx 新增 `/api/` 反向代理至 `api:8000`），GitHub Actions CI 改为仅手动触发，真实一键安装已在隔离环境验证通过；v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.3.4（2026-12-27）**：完成安全、就绪检查与文档 / 静态站点加固——平台管理员白名单邮箱注册需一次性 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`）且管理端仅接受已验证邮箱账号；`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For`；新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；静态站点通过 axe-core WCAG A/AA 审计与 `site/tools/check_ui.py` 浏览器交互检查（22 项通过），修复文字对比度、正文链接下划线与代码块键盘焦点；v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 

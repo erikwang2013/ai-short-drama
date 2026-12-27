@@ -1,8 +1,9 @@
 # AI 短剧生产系统 · 功能深拆（Feature Breakdown）
 
-> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.3`，2026-12-27；后端业务代码基线沿用 `5b62f08`，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复）
+> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.4`，2026-12-27；后端业务代码在 v1.3.1 功能基线 `5b62f08` 上叠加 v1.3.4 安全与就绪加固，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复，v1.3.4 为安全 / 就绪 / 站点无障碍修复）
 > 编制日期：2026-12-27 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
-> 说明：本文件随 v1.3.3 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 说明：本文件随 v1.3.4 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 更新（2026-12-27，v1.3.4）：安全与就绪加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认、nginx `X-Forwarded-For` 覆写、`/readyz` DB 就绪检查与健康检查联动）、CI 集成任务启动顺序、文档修正与静态站点 axe-core WCAG A/AA 审计 / `check_ui.py` 检查；单元 + 架构测试 445 passed、集成 352 passed。
 > 更新（2026-12-27，v1.3.3）：修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）、CI 改为仅手动触发并新增架构回归测试；真实一键安装验证通过（14 服务健康、迁移 0006、存储桶与模型种子、注册 / 登录 / 管理端接口）。
 > 更新（2026-12-27，v1.3.2）：新增一键安装脚本 `deploy/scripts/install.sh`（随机密钥 `.env`、14 服务 Compose、健康检查、迁移、存储初始化与模型种子）、安装教程与文档 / 静态站点同步；静态站点移除开发规划内容，中英文 12 页聚焦已发布能力与版本记录。
 > 更新（2026-12-26，v1.3.1）：新增 `erik_feature_switch`（迁移 `0006_feature_switches`，逻辑表 37→38、RLS 保持 29）与 8 项平台级业务关停开关；此前 v1.3.0 新增单源视频导出（20 平台预设、1080p–8K、7 比例、fps/帧区间、文字烧录）与 ASR 字幕/文字叠加（`erik_video_text_overlay`）；v1.2.1 修复全部 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心。
@@ -22,27 +23,27 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 / HEAD | `main` / tag `v1.3.3`（业务代码基线 `5b62f08`）；`dev` 同步文档与静态站点 |
-| 版本口径 | README/docs/OpenAPI 标称 **v1.3.3**；tag `v1.3.3` 已推送，GitHub Release 已发布 |
-| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复） |
+| 分支 / HEAD | `main` / tag `v1.3.4`（v1.3.1 功能基线 `5b62f08` + v1.3.4 安全与就绪加固）；`dev` 同步文档与静态站点 |
+| 版本口径 | README/docs/OpenAPI 标称 **v1.3.4**；tag `v1.3.4` 已推送，GitHub Release 已发布 |
+| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复）→ v1.3.4（安全、就绪检查与站点无障碍） |
 | 工作区 | 仅 `.gitignore` 修改及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `backend/.claude-flow/` `ruvector.db`）；业务改动均已提交 |
 | 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **125 项**（第一轮 10 + 第二轮 11 + 第三轮 14 + 第四轮 8 + 第五轮 10 + 第六轮 X3，另有 R14 前移；其中 23 项 P2 为 Phase 2/3 backlog，见 development-plan.md §3；候选池冻结） |
-| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复 |
+| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复、v1.3.4 安全 / 就绪 / 站点无障碍加固 |
 
 ### 1.3 已核实数量指标
 
 | 指标 | 数值 | 核实方式 |
 |---|---|---|
 | 后端源码 | 138 个 `.py`，20,543 行（含空行） | `find backend/app -name '*.py'` + `cat \| wc -l` |
-| API 路径 / 操作 | 90 paths / **119 operations** | `docs/openapi.json`（info.version `1.3.3`） |
+| API 路径 / 操作 | 90 paths / **119 operations** | `docs/openapi.json`（info.version `1.3.4`） |
 | 数据表 | **38 逻辑表** + 2 个 audit 分区（共 40 条 `create table`） | 迁移 0001–0006 与 `docs/schema.sql` |
 | RLS | **29** 张表 × 29 条 `tenant_isolation` 策略（ENABLE + FORCE） | 架构测试 `test_rls_coverage.py` |
 | 迁移 | 6 个版本：`0001_baseline` → `0002_invite_lookup_fn` → `0003_fix_hardening` → `0004_prefix_erik` → `0005_video_export_captions` → `0006_feature_switches` | `backend/alembic/versions/` |
 | Celery | 9 个队列；6 个任务模块（`poc`/`script`/`storyboard`/`upload_scan`/`captions`/`render`）；`beat_schedule={}` | `app/workers/celery_app.py` |
 | Compose | 14 服务（含 `worker-audio`、`worker-render -c 1`）；3 网络（edge/app/data） | `deploy/compose/docker-compose.yml` |
 | CI | 4 个 job：lint / unit / integration / architecture | `.github/workflows/ci.yml` |
-| 测试 | 收集 **791** 条；v1.3.1 发布时 unit+architecture 440 passed（1 deselected）+ integration 350 passed | `pytest --collect-only`；发布记录 |
-| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.3） | 仓库根目录 + `git ls-tree dev:` |
+| 测试 | 收集 **796** 条；v1.3.4 发布时 unit+architecture 445 passed、integration 352 passed（v1.3.1 发布时 440 + 350） | `pytest --collect-only`；发布记录 |
+| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.4） | 仓库根目录 + `git ls-tree dev:` |
 | 软删表 | 5 张：`erik_project`、`erik_asset`、`erik_episode`、`erik_scene`、`erik_shot` | 迁移与 ORM |
 
 ---
@@ -105,7 +106,7 @@
 ### 2.10 运营后台、运维与安全（O1–O14、S1–S11、T1–T8，未交付/部分）
 
 - **已交付基础**：4 个 CI job（lint/unit/integration/architecture，含 ruff/mypy/lint-imports/gitleaks/OpenAPI 确定性/alembic 单 head）；Compose 14 服务；nginx 媒体网关与上传代理；RLS + `with_tenant`；审计只追加且 v1.2.1 回收 `app_rls` UPDATE/DELETE；全局限流（IP + 租户 `api_rpm`）、登录/邀请/密码限流；缓存 TTL 抖动/singleflight/负缓存；SSRF 安全 HTTP；凭据加密；生产密钥/`MEDIA_SIGN_SECRET`/ClamAV 校验（启动校验）；8 项关停开关；`/healthz`。
-- **缺口**：无运营后台 API/UI（O1a/O1b、FE10a/b/c）；无任务重投/取消/熔断；无定时任务/生命周期/分区维护（O2、G9、O9）；无 `/readyz`、`/metrics`、结构化日志、trace、Sentry/OTel（O3）；无告警规则/值班/事件响应（O10）；无备份/恢复脚本与演练（O4/T5）；无 HA/DR（T6）；无测试安全套件/E2E（O5a/O5b/O7）；无数据/审计导出（O8）；无 2FA/验证码/字段加密/KMS 轮换/outbox/供应链扫描/渗透预演（S1–S8、S9 服务账号/出站 Webhook）；生产库角色仍 superuser `app`（T4）；Redis 单点（T3）；oss/ClamAV 实机未验（T2）；无性能/SLO 基准（Px5）；无产品分析埋点/模板库（Px8、O11）；`.env.example` 缺 v1.2+ 新键（D5）；前端 0 代码（FE1–FE11、Px7）。
+- **缺口**：无运营后台 API/UI（O1a/O1b、FE10a/b/c）；无任务重投/取消/熔断；无定时任务/生命周期/分区维护（O2、G9、O9）；无 `/metrics`、结构化日志、trace、Sentry/OTel（O3；`/readyz` 已提供 DB 检查）；无告警规则/值班/事件响应（O10）；无备份/恢复脚本与演练（O4/T5）；无 HA/DR（T6）；无测试安全套件/E2E（O5a/O5b/O7）；无数据/审计导出（O8）；无 2FA/验证码/字段加密/KMS 轮换/outbox/供应链扫描/渗透预演（S1–S8、S9 服务账号/出站 Webhook）；生产库角色仍 superuser `app`（T4）；Redis 单点（T3）；oss/ClamAV 实机未验（T2）；无性能/SLO 基准（Px5）；无产品分析埋点/模板库（Px8、O11）；`.env.example` 缺 v1.2+ 新键（D5）；前端 0 代码（FE1–FE11、Px7）。
 
 ---
 
@@ -255,4 +256,4 @@
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.3 发布基线；业务代码指标沿用 v1.3.1 代码基线 `5b62f08`）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
+*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.4 发布基线；v1.3.1 功能基线 `5b62f08` 叠加 v1.3.4 安全与就绪加固）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
