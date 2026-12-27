@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-27，v1.3.4）**：v1.3.4 完成安全、就绪检查与文档加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本、CI 集成任务启动顺序、静态站点无障碍检查）；v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
+> **当前状态（2026-12-27，v1.3.5）**：v1.3.5 完成账号恢复、邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复路径（`X-Admin-Bootstrap-Token`）；可选 `SMTP_*` 邮件投递适配器（`SMTP_HOST` 留空时 `ConsoleMailer` 仅记录主题）；`/readyz` 增加失败日志且数据库连接增加 3 秒超时；`backend/uv.lock` 纳入仓库，CI 与镜像统一 `uv sync --frozen`；Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项 `check_ui.py` 检查；v1.3.4 完成安全、就绪检查与文档加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本、CI 集成任务启动顺序、静态站点无障碍检查）；v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 
@@ -20,7 +20,7 @@
   ```
 
   另外，官方 MinIO 的社区镜像/二进制在部分网络已不可用（`dl.min.io` 于 2026 年返回 410），可改用镜像源，或直接使用本文第 5 节的 `erikwang2013/oss`（S3 兼容）。
-- **PyPI 镜像（构建期）**：后端镜像安装 `uv` 与依赖需要访问 PyPI。国内网络可在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`（compose 会作为构建参数传入，`docker build` 可用 `--build-arg PYPI_INDEX_URL=...`）。`uv.lock` 不入库，镜像构建时 `uv sync` 按 `pyproject.toml` 解析依赖并下载；若网络无法访问默认 PyPI 源，请设置 `PYPI_INDEX_URL` 或为 Docker 配置代理（如 `HTTP_PROXY`/`HTTPS_PROXY`）。
+- **PyPI 镜像（构建期）**：后端镜像安装 `uv` 与依赖需要访问 PyPI。国内网络可在 `.env` 设置 `PYPI_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`（compose 会作为构建参数传入，`docker build` 可用 `--build-arg PYPI_INDEX_URL=...`）。`uv.lock` 随仓库提交，镜像构建与 CI 使用 `uv sync --frozen` 锁定依赖版本；若网络无法访问默认 PyPI 源，请设置 `PYPI_INDEX_URL` 或为 Docker 配置代理（如 `HTTP_PROXY`/`HTTPS_PROXY`）。
 
 ---
 
@@ -53,6 +53,8 @@ curl -X POST http://localhost:8080/api/v1/auth/register \
   -d '{"email":"admin@example.com","password":"<强密码>","display_name":"Admin"}'
 ```
 
+升级恢复：从 v1.3.3 及更早版本升级时，已有平台管理员账号若邮箱未验证，可先登录获取 access token，再携带同一 `X-Admin-Bootstrap-Token` 调用 `POST /api/v1/auth/verify-email/bootstrap` 完成验证（无需重新注册）。
+
 ### 2.2 手动步骤
 
 ```bash
@@ -83,10 +85,12 @@ deploy/scripts/deploy.sh logs api
 deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 ```
 
+手动步骤必须在 `.env` 中设置随机 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 与 `PLATFORM_ADMIN_EMAILS`（否则无 SMTP 时管理员邮箱无法完成验证）；真实邮件投递按环境变量表配置 `SMTP_*`。已有未验证管理员升级恢复与注册示例见 2.1。
+
 **健康检查端点**：
 
-- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/readyz` 代理至 API 并检查数据库依赖（不可用返回 503）；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
-- API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/readyz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。容器内置 `HEALTHCHECK` 与 compose healthcheck 都会探测 `/readyz`（数据库检查）。
+- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/readyz` 代理至 API 并检查数据库依赖（不可用返回 503 并记录告警日志，数据库连接超时 3 秒）；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
+- API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/readyz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。镜像内置 `HEALTHCHECK` 探测 `/healthz`（存活检查，镜像同时用于 worker/beat）；Compose 为 `api` 单独覆盖为 `/readyz`（数据库就绪检查），`nginx` 健康检查同样请求 `/readyz`。
 - 本地测试需要从宿主机直连数据服务时，叠加 `deploy/compose/docker-compose.test.yml`（端口只绑定 `127.0.0.1:`）：
 
   ```bash
@@ -110,7 +114,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `redis` | `redis:7-alpine` | 缓存 / 事件总线 / 限流（AOF 持久化） | 仅 `data` | `redis-cli ping` |
 | `minio` | `minio/minio:RELEASE.2025-04-22T22-12-26Z` | 默认 S3 兼容对象存储（9000 API / 9001 控制台） | 仅 `data` | `mc ready` / `curl` / `wget` 依次回退探测 `/minio/health/live` |
 | `clamav` | `clamav/clamav:1.4_base` | 上传扫描病毒引擎（`upload.scan` 通过 clamd TCP 3310 调用；首次启动经 `app` 网络访问 freshclam 更新病毒库） | `app` + `data` | `clamdcheck` |
-| `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | `HEALTHCHECK` + compose 探测 `/readyz` |
+| `api` | `ai-short-drama-backend:${IMAGE_TAG:-dev}`（由 `backend/` 构建） | FastAPI（uvicorn，8000），非 root `1000:1000` | `edge` + `app` + `data` | 镜像 `/healthz` + compose 覆盖探测 `/readyz` |
 | `worker-orch` | 同上 | Celery worker（`-Q orchestration`），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
@@ -160,9 +164,13 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `TRUSTED_PROXIES` | `127.0.0.1/32,::1/128,172.16.0.0/12` | 受信反向代理列表（逗号分隔 IP/CIDR），仅当直连对端命中时才采信 `X-Forwarded-For`（限流/审计真实 IP）；Compose 默认覆盖 Docker 常见宿主机网段，若自定义 Docker 网络使用其他网段请改为对应 CIDR |
 | `CREDENTIAL_ENC_KEY` | 空（**生产必设**） | base64 编码的 32 字节 AES-256-GCM 密钥，用于加密 provider 凭据（BYOK/平台凭据）；为空时凭据读写返回 503 `KMS_UNAVAILABLE` |
 | `PLATFORM_ADMIN_EMAILS` | 空 | 平台管理员邮箱列表（逗号分隔，大小写不敏感）；仅这些且已完成邮箱验证的账号可访问 `/api/v1/admin/*` |
-| `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` | 空（一键安装自动生成） | 注册管理员白名单邮箱时必须携带的 `X-Admin-Bootstrap-Token` 请求头；匹配时注册后自动标记邮箱已验证 |
+| `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` | 空（一键安装自动生成） | 注册管理员白名单邮箱时必须携带的 `X-Admin-Bootstrap-Token` 请求头；匹配时注册后自动标记邮箱已验证；也用于已有未验证管理员调用 `POST /api/v1/auth/verify-email/bootstrap` 恢复管理端访问（使用后建议轮换/清空） |
 | `PROVIDER_BASE_URL_ALLOWLIST` | 空 | 管理端 Provider `base_url` 主机白名单（逗号分隔精确主机或 `.suffix`；空=不限制；非空时创建/更新不匹配返回 422） |
-| `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请） |
+| `APP_BASE_URL` | `http://localhost:5173` | 邮件中链接的前端基地址（验证邮箱/重置密码/改邮箱/邀请）；当前仓库未包含前端页面，未配置前端时管理员应使用 bootstrap token 注册/恢复 |
+| `SMTP_HOST` / `SMTP_PORT` | 空 / `587` | 可选真实 SMTP 投递；`SMTP_HOST` 为空时使用 `ConsoleMailer`（只记录主题，不输出含 token 的正文） |
+| `SMTP_USER` / `SMTP_PASSWORD` | 空 | SMTP 认证凭据；`SMTP_USER` 为空时不登录 |
+| `SMTP_FROM` | `no-reply@ai-short-drama.local` | 发件人地址 |
+| `SMTP_STARTTLS` / `SMTP_TIMEOUT_S` | `true` / `10` | 是否启用 STARTTLS 与 SMTP 连接超时秒数；发送失败仅记录错误类型，不回显正文/token |
 | `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | JSON API 请求体上限（超出 413 `PAYLOAD_TOO_LARGE`；媒体经 nginx 预签名上传，不走 API） |
 | `MODERATION_POLICY_VERSION` | `v1` | 写入 `erik_moderation_record.policy_version` 的审核策略版本 |
@@ -409,15 +417,16 @@ $DC down -v
 
 ## 9. English Summary
 
-**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches + v1.3.2 one-click installer `deploy/scripts/install.sh` + v1.3.3 install-path fixes: ClamAV egress / healthcheck, PgBouncer port 6432, nginx `/api/` proxy, manual-only CI + v1.3.4 security/readiness hardening: admin bootstrap token / verified-admin enforcement, trusted proxy defaults and nginx `X-Forwarded-For` overwrite, `/readyz` DB readiness checks wired into healthchecks, CI ordering, and static-site accessibility checks). The API serves `/healthz` and `/readyz` (DB dependency check) plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
+**What this is.** `docs/deploy/docker.md` covers the Docker Compose baseline (`deploy/compose/docker-compose.yml`), the backend image (`backend/Dockerfile`), and the delivered backend production core (F1–F12 / M1–M6 / P1–P7 / A1–A2 + v1.2.0/v1.2.1 hardening + v1.3.0 video export/captions + v1.3.1 business kill switches + v1.3.2 one-click installer `deploy/scripts/install.sh` + v1.3.3 install-path fixes: ClamAV egress / healthcheck, PgBouncer port 6432, nginx `/api/` proxy, manual-only CI + v1.3.4 security/readiness hardening: admin bootstrap token / verified-admin enforcement, trusted proxy defaults and nginx `X-Forwarded-For` overwrite, `/readyz` DB readiness checks wired into healthchecks, CI ordering, and static-site accessibility checks + v1.3.5 account recovery / SMTP / reproducible builds: `POST /api/v1/auth/verify-email/bootstrap` for existing unverified admins, optional `SMTP_*` delivery with `ConsoleMailer` fallback, `/readyz` failure logging and 3s DB connect timeout, committed `uv.lock` with `uv sync --frozen`, Dockerfile `/healthz` vs Compose `api` `/readyz` alignment, bootstrap token scoped to `api`, and static-site CSP / ARIA / inert / 53-check UI audit). The API serves `/healthz` and `/readyz` (DB dependency check) plus auth/tenant/project/script/storyboard/upload/generation/model-catalog/admin/billing/render/overlay endpoints under `/api/v1` (global API rate limiting by IP + tenant `api_rpm`, cache hardening, encrypted provider credentials, credit hold/settle/release, budgets, estimates and costs, video export and text overlays/ASR captions); Alembic migrations (through `0006_feature_switches`, all tables `erik_*`, 38 logical tables + 2 partitions, 29 RLS policies), `scripts/seed_models.py` (including default ASR mock route) and `scripts/init_storage.py` are available; nginx runs the `secure_link` media gateway on `:8080` and a SigV4-preserving S3 upload proxy on `:8090` pointing at `S3_UPSTREAM` (MinIO or erikwang2013/oss); uploads support `S3_PRESIGN_MODE=post|put` and `purpose=video`; `clamav`, `worker-llm`, `worker-moderation`, `worker-audio` and `worker-render` services are included. Frontend, shot-based media generation, review and admin UI continue with the remaining tasks.
 
-**Quick start.** One-click install (preferred): `./deploy/scripts/install.sh` (alias `deploy/scripts/deploy.sh install`). It writes `deploy/compose/.env` with random secrets and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` on first run (mode 600; reuses an existing `.env` and backfills `CREDENTIAL_ENC_KEY`, `TRUSTED_PROXIES` and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` if missing), builds and starts the stack, waits for `api`/`nginx` health, then runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`. Overrides: `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL` (default `admin@example.com`), `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT=600`. Manual steps:
+**Quick start.** One-click install (preferred): `./deploy/scripts/install.sh` (alias `deploy/scripts/deploy.sh install`). It writes `deploy/compose/.env` with random secrets and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` on first run (mode 600; reuses an existing `.env` and backfills `CREDENTIAL_ENC_KEY`, `TRUSTED_PROXIES` and `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` if missing), builds and starts the stack, waits for `api`/`nginx` health, then runs `alembic upgrade head`, `scripts/init_storage.py` and `scripts/seed_models.py`. Overrides: `HTTP_PORT`, `S3_PORT`, `ADMIN_EMAIL` (default `admin@example.com`), `APP_ENV`, `PYPI_INDEX_URL`, `SKIP_BUILD=1`, `WAIT_TIMEOUT=600`. Existing unverified admins upgrading from v1.3.3 or earlier can call `POST /api/v1/auth/verify-email/bootstrap` with the same `X-Admin-Bootstrap-Token` header to recover access; manual deployments must set `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` and `PLATFORM_ADMIN_EMAILS`. Optional real email delivery uses `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` / `SMTP_STARTTLS` (otherwise `ConsoleMailer` logs subjects only). Manual steps:
 
 ```bash
 cp deploy/compose/.env.example deploy/compose/.env   # replace every change-me secret
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build
 docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env ps
 curl -fsS http://localhost:8080/healthz
+curl -fsS http://localhost:8080/readyz
 ```
 
 Or `deploy/scripts/deploy.sh install|up|down|ps|logs|build|site`. Only nginx publishes a host port (`HTTP_PORT`, default 8080); data services (`postgres:18`, `pgbouncer`, `rabbitmq:4-management`, `redis:7-alpine`, `minio`) stay on the internal `data` network. Backend containers run as non-root uid/gid 1000 (`app`).

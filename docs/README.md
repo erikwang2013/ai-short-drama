@@ -1,7 +1,7 @@
 # 文档导航（说明文档）
 
 > 项目：**AI 短剧生产系统** —— 短剧生产状态管理系统（一套生产内核 + 三种工作台皮肤）。
-> 当前状态（2026-12-27，v1.3.4）：安全、就绪检查与文档 / 静态站点加固——平台管理员注册需 `X-Admin-Bootstrap-Token`（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN`，一键安装自动生成）且管理端仅接受已验证邮箱账号、`TRUSTED_PROXIES` 默认覆盖 Docker 宿主机网段并修正 nginx `X-Forwarded-For`、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务先启动 api 再启动 nginx；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 浏览器交互检查（22 passed），修复文字对比度、链接下划线与代码块键盘焦点，移除 `/metrics` 不实说明并补齐 8080 / 8090 端口文档；v1.3.3 修复一键安装运行链路（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）并将 CI 调整为仅手动触发；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、等待健康检查、执行数据库迁移、对象存储初始化与默认模型种子），同步更新文档、OpenAPI 与静态站点；v1.3.1 交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS）与 90 条 OpenAPI 路径；v1.3.0 交付视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕 / 文字叠加；v1.2.x 完成缺陷修复、`erik_` 表前缀、计费核心、全局 API 限流与缓存防护、MinIO / `erikwang2013/oss` 双对象存储、国内外主流大模型适配与管理端配置；静态官网（dev 分支，中英文 12 页，聚焦已发布能力与版本记录）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可与 Cinetic 发布影片已交付；其余任务按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（125 项任务，约 295.0 人日；主线 102 项 / 约 238.5 人日 + 23 项 P2 backlog；候选池冻结）实施。
+> 当前状态（2026-12-27，v1.3.5）：账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复路径与可选 `SMTP_*` 适配器；`/readyz` 增加失败日志且数据库连接增加 3 秒超时；`backend/uv.lock` 纳入仓库并使用 `uv sync --frozen`；Dockerfile/Compose 健康检查口径对齐（镜像 `/healthz`、Compose `api` `/readyz`）且管理员引导令牌仅注入 `api`；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 等安全头、搜索弹窗 ARIA、移动导航 Esc 与弹窗背景 inert、灯箱焦点归还与影片文字稿，`check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；包含 v1.3.4 的安全、就绪检查与文档 / 静态站点加固（平台管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本 `deploy/scripts/install.sh` 与安装教程、v1.3.1 的 8 项平台级业务关停开关（迁移 `0006_feature_switches`，38 张逻辑表 / 29 RLS）与 90 条 OpenAPI 路径、v1.3.0 的视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、fps 与帧区间调整、文字烧录与 AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流 / 缓存防护、MinIO / `erikwang2013/oss` 双对象存储、主流大模型适配与管理端配置；静态官网（dev 分支，中英文 12 页，聚焦已发布能力与版本记录）、Docker 部署、项目宠物、英文 README、Apache-2.0 许可与 Cinetic 发布影片已交付；其余任务按 [development-plan.md](development-plan.md) 的 v1.4–v1.6 计划（125 项任务，约 295.0 人日；主线 102 项 / 约 238.5 人日 + 23 项 P2 backlog；候选池冻结）实施。
 
 ## 怎么读
 
@@ -9,7 +9,7 @@
 2. [features.md](features.md) — 功能文档：功能地图、三种模式、角色权限、端到端流程、状态机、计费与合规、验收指标
 3. [architecture.md](architecture.md) — 架构与技术文档：系统架构、模块、领域模型、异步任务、模型网关、媒体链路、数据/安全、部署、技术选型、扩容阈值
 4. [deploy/docker.md](deploy/docker.md) — Docker 部署与使用说明（含 MinIO / `erikwang2013/oss` 切换、大模型管理端配置、备份、排障）
-5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.4 现状）与 v1.4–v1.6 详细开发任务规划（125 项）
+5. [feature-breakdown.md](feature-breakdown.md) 与 [development-plan.md](development-plan.md) — 功能深拆（v1.3.5 现状）与 v1.4–v1.6 详细开发任务规划（125 项）
 6. [media/cinetic/README.md](media/cinetic/README.md) — 发布影片：21.5s 发布片、分镜、源码、原创配乐与重建说明
 7. [dev 分支 docs/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs) — 总体规划、DDL、API、Celery 任务、模型网关、模式配置、架构评审、ADR 与任务计划
 
@@ -34,10 +34,11 @@
 | 静态官网（dev） | [site/README.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/site/README.md) | 中英文官网（12 页、独立语言图片、three.js、搜索、灯箱、404、SEO，聚焦已发布能力与版本记录），仅 dev 分支 |
 | 图片素材 | [assets/](assets/)、[../assets/pet/](../assets/pet/) | 中英文章节图：架构设计、功能设计、请求周期、生命周期、流水线、模型网关；项目宠物「小剧灵」7 形态 |
 
-## 当前交付状态（2026-12-27，v1.3.4）
+## 当前交付状态（2026-12-27，v1.3.5）
 
 | 交付项 | 状态 |
 |---|---|
+| **v1.3.5 账号恢复、SMTP 与可复现构建**（新增 `POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复路径（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）与可选 `SMTP_*` 邮件适配器（`ConsoleMailer` 兜底）；`/readyz` 失败日志与数据库连接 3 秒超时；`backend/uv.lock` 入库与 `uv sync --frozen`（CI/Dockerfile）；Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查对齐且引导令牌仅注入 `api`；OpenAPI 91 条路径 / 120 个操作；静态站点 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA / 背景 `inert`、移动导航 Esc / 焦点归还、灯箱焦点归还、影片文字稿与 53 项 `check_ui.py` 通过并支持 `--require-browser`） | ✅ 已交付 |
 | **v1.3.4 安全、就绪检查与站点无障碍**（`PLATFORM_ADMIN_BOOTSTRAP_TOKEN` + `X-Admin-Bootstrap-Token` 且邮箱验证后才可访问 `/api/v1/admin/*`；`TRUSTED_PROXIES` 默认 `127.0.0.1/32,::1/128,172.16.0.0/12`、nginx 覆写 `X-Forwarded-For` 并安全解析代理链；`/readyz` DB 检查接入 api / nginx / 安装脚本健康检查；CI 集成任务先启动 api；静态站点 axe-core WCAG A/AA 审计与 `check_ui.py` 22 项交互检查通过，修复对比度 / 链接下划线 / 代码块键盘焦点，移除 `/metrics` 说明并补齐 8090 端口文档） | ✅ 已交付 |
 | **v1.3.3 安装链路与 CI 修复**（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径；PgBouncer `LISTEN_PORT=6432` + 健康检查 / 测试映射对齐；nginx `/api/` 反向代理至 `api:8000`；GitHub Actions 仅 `workflow_dispatch` 手动触发；新增 compose / nginx 架构测试并完成真实一键安装验证） | ✅ 已交付 |
 | **v1.3.2 一键安装**（`deploy/scripts/install.sh` 生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、等待 `api`/`nginx` 健康检查、执行迁移 / 存储初始化 / 模型种子；`deploy/scripts/deploy.sh install` 别名；README、docs 与静态站点教程同步） | ✅ 已交付 |
@@ -57,7 +58,7 @@
 | **v1.3.1 业务关停开关**（迁移 `0006_feature_switches` 新增 `erik_feature_switch`（全局配置，无 RLS，`app_rls` 仅 SELECT）；8 项开关：`registration`/`tenant_creation`/`member_invite`/`file_upload`/`llm_generation`/`asr_captions`/`video_export`/`billing_hold`；`GET/PATCH /admin/switches`、`GET /system/switches`；关闭返回 503 `FEATURE_DISABLED`；覆盖 API 与目录/worker 路径并写审计） | ✅ 已交付 |
 | 剩余任务（A3–A12 资产/大文件/批量/搜索/导入迁移；G2–G12 生成/计费/回调；R1–R15 审片/多镜头渲染/通知/视觉一致性/多候选/时间线/协作/通知渠道/实时协作；O1–O15 运营/运维/数据治理/告警/模板/客户成功/试点运营/审批流；FE1–FE11 前端；S1–S11 安全/服务账号/AI 合规/SSO与数据驻留；L1–L8 适配器/真实审核/模型评估/生命周期；T1–T9 基础设施/HA/媒体分发/公平调度/BI；Px1–Px13 文档/前端基座/分析/设计系统/法务/多语言/白标/开发者门户；D1–D9 债务/幂等 outbox/渐进发布/质量与发布工程；B1–B5 商业化/商业运营/财务自动化；X1–X3 Walking Skeleton/Iter0 治理/客户验证与成本定价） | ⏳ 按 [development-plan.md](development-plan.md)（v1.4–v1.6，125 项任务）实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/install.sh`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 仅 dev 分支） | ✅ 已交付 |
-| 静态官网（中英文 12 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.3.4，聚焦已发布能力与版本记录） |
+| 静态官网（中英文 12 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，仅 dev 分支；已同步 v1.3.5，聚焦已发布能力与版本记录） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
 | 发布影片（Cinetic Studio 方案 A：21.5s 1080p30 原创合成配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 | OpenAPI 快照与文档同步（`docs/openapi.json`、架构/功能/部署文档、README 中英文） | ✅ 已交付 |
@@ -67,5 +68,5 @@
 - `main`：发布分支 —— README、LICENSE、`deploy/`、`backend/` 脚手架、基础文档与发布影片；不含开发规划文档、开发任务与静态站点。
 - `dev`：开发分支 —— 全部开发文档、任务计划、`site/` 静态官网源码与站点部署配置。
 - 版本号遵循 **`vX.Y.Z`**（SemVer），release 提交与 tag 只用版本号本身（如 `v1.0.14`）。
-- 功能/架构/接口/数据模型变更时，同步更新本目录对应文档；详细设计与任务记录在 dev 分支，`uv.lock` 等 lock 文件不入库（本地保留）。
+- 功能/架构/接口/数据模型变更时，同步更新本目录对应文档；详细设计与任务记录在 dev 分支；`backend/uv.lock` 随仓库提交并用于 frozen 安装，其它 lock 文件本地保留。
 - 许可与商业授权：本项目基于 Apache-2.0 开源；商业授权、企业授权、白标 / 私有化定制或其他条款咨询请联系 erik@erik.xyz。
