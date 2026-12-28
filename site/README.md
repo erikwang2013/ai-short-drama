@@ -132,10 +132,10 @@ server {
 - **锚点约定**（站内搜索与页脚会直接跳到这些 `id`）：
   - 首页：`#top #film #pipeline #modes #governance #start`
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
-  - 版本日志：`#v135 #v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
+  - 版本日志：`#v136 #v135 #v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
   - 安装文档：`#prerequisites #oneclick #quickstart #env #storage #providers #structure #troubleshooting`
   - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
-- **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在；当前每个语言 40 条，`check_site.py` 上限已调整为 60 条，后续发版请定期裁剪过旧 changelog 条目。
+- **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在；当前每个语言 41 条，`check_site.py` 上限已调整为 60 条，后续发版请定期裁剪过旧 changelog 条目。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
 - **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
 
@@ -150,7 +150,7 @@ server {
 
 - **赞赏二维码尚未配置真实收款码**：中文 `assets/img/zh/donate-{wechat,alipay}.svg` 与英文 `assets/img/en/donate-{wechat,alipay}.svg` 仍为示意占位文件（校验脚本要求这些文件存在），但各页面赞赏弹窗已移除占位二维码展示，改为联系 `erik@erik.xyz`。获得真实收款码后：用真实图片覆盖同名文件（保持约 420×500 比例），再把各页 `#donate-modal` 的 `.donate-body` 恢复为二维码网格（`class="zoomable"`、`alt` 使用真实描述，移除“示意占位”文案）。中英文图片集相互独立，可分别放置不同收款码。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security）均为产品与架构信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.5（2026-12-27）**：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 适配器（未配置时 `ConsoleMailer` 仅记录主题）、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径对齐；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 inert、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`site/tools/check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；v1.3.4 的安全与就绪加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.3.6（2026-12-28）**：文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` 与 Flink + Paimon + Doris `lakehouse` 两种模式，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9；三层默认关闭：`ANALYTICS_MODE=off`、平台开关 `analytics_warehouse` `default_enabled=False`、独立 Compose `analytics` profile；只读 `erik_ro`、租户隔离、导出审计、不落 PII），同步文档、OpenAPI 版本 1.3.6 与静态站点；无后端运行时 / 迁移 / API 契约变更。此前 **v1.3.5（2026-12-27）**：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 适配器（未配置时 `ConsoleMailer` 仅记录主题）、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径对齐；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 inert、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`site/tools/check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；v1.3.4 的安全与就绪加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
 
 ## 交互与可访问性要点
 

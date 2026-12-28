@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.5",
+      "softwareVersion": "1.3.6",
       "datePublished": "2026-12-26",
-      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 管理员恢复、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、uv.lock 冻结安装）；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
+      "description": "一套生产内核 + 三种工作台皮肤：剧本 → 分镜 → 资产 → 生成 → 审片 → 导出。v1.3.6（2026-12-28）为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris doris_direct / Flink + Paimon + Doris lakehouse，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9）；后端 API 与 14 服务 Docker Compose 栈可直接运行，包含模型网关、计费治理、视频导出与语音字幕、8 个运行时业务开关、限流与双对象存储。",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="assets/img/pet/pet-wave.svg" alt="小剧灵挥手打招呼" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.5 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.6 · 2026-12-28</p>
       <h1 id="hero-title">AI 短剧<span class="grad">生产系统</span></h1>
       <p class="hero-tagline"><strong>一套生产内核 + 三种工作台皮肤</strong>：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。</p>
       <div class="hero-cta">
@@ -244,7 +244,7 @@
 </section><section class="section section--tight" id="start" aria-label="开始使用"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>把短剧生产，变成可复用的流水线</h2>
-    <p>v1.3.5（2026-12-27）完成账号恢复、SMTP 邮件投递与可复现构建加固：新增 <code>POST /api/v1/auth/verify-email/bootstrap</code>（已有未验证平台管理员携带 <code>X-Admin-Bootstrap-Token</code> 恢复邮箱验证并写审计）、可选 <code>SMTP_*</code> 邮件投递适配器（未配置时 <code>ConsoleMailer</code> 仅记录主题）、<code>/readyz</code> 失败日志与数据库 3 秒连接超时；<code>backend/uv.lock</code> 纳入仓库，CI 与镜像使用 <code>uv sync --frozen</code>；Dockerfile <code>/healthz</code> 存活检查与 Compose <code>api</code> <code>/readyz</code> 就绪检查口径对齐；静态站点补充 CSP / HSTS 等安全头、搜索弹窗 ARIA 与背景 <code>inert</code>、移动导航 Esc / 焦点归还与影片文字稿，<code>check_ui.py</code> 扩展至 53 项并支持 <code>--require-browser</code>。v1.3.4 的安全与就绪检查加固（管理员注册令牌与邮箱验证、<code>TRUSTED_PROXIES</code> 默认、nginx <code>X-Forwarded-For</code> 覆写、<code>/readyz</code> 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 一键安装运行链路修复（ClamAV、PgBouncer 6432、nginx <code>/api/</code> 反代与手动触发 CI）、v1.3.2 一键安装脚本 <code>./deploy/scripts/install.sh</code>、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出（20 个平台预设、1080p–8k、7 种画幅、帧率与帧区间调整、文字叠加烧录、AI 标识）与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
+    <p>v1.3.6（2026-12-28）为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris <code>doris_direct</code> 与 Flink + Paimon + Doris <code>lakehouse</code> 两种模式，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9）——三层默认关闭（<code>ANALYTICS_MODE=off</code>、平台开关 <code>analytics_warehouse</code> 默认关闭、独立 Compose <code>analytics</code> profile）、Doris 只读账号 <code>erik_ro</code>、租户隔离与无 PII；启用阈值写入架构 §12。本版本无后端运行时 / 迁移 / API 契约变更（OpenAPI 仅 <code>info.version</code> 更新为 1.3.6）。v1.3.5 账号恢复、SMTP 与可复现构建加固、v1.3.4 安全与就绪检查加固、v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本 <code>./deploy/scripts/install.sh</code>、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、全局 API 限流、MinIO / oss 双对象存储与主流大模型适配均可用。</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">开始安装 <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">阅读使用说明</a></div>
   <img class="cta-pet" src="assets/img/pet/pet-celebrate.svg" alt="小剧灵在庆祝" width="108" height="108" loading="lazy" decoding="async">
@@ -274,7 +274,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.6 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

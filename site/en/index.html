@@ -59,9 +59,9 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS",
       "url": "https://package.erik.xyz/ai-short-drama/",
-      "softwareVersion": "1.3.5",
+      "softwareVersion": "1.3.6",
       "datePublished": "2026-12-26",
-      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap admin recovery, optional SMTP_* adapter, /readyz failure logging with 3s DB timeout, frozen uv.lock); the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
+      "description": "One production kernel, three workbench skins: script → storyboard → assets → generate → review → render. v1.3.6 (2026-12-28) is a documentation / planning release adding the analytics warehouse implementation plan (Flink direct to Doris doris_direct / Flink + Paimon + Doris lakehouse, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9); the backend API and 14-service Docker Compose stack run directly, with model gateway, billing, video export and speech captions, 8 runtime business switches, rate limits and dual object storage.",
       "author": {
         "@type": "Person",
         "name": "艾瑞可 erik",
@@ -114,7 +114,7 @@
   <img class="hero-pet" src="../assets/img/pet/pet-wave.svg" alt="Drama Sprite waving hello" width="88" height="88">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.5 · 2026-12-27</p>
+      <p class="hero-eyebrow"><span class="dot"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.3L20.5 10.5l-6.3 2.2L12 19l-2.2-6.3L3.5 10.5l6.3-2.2z"/></svg></span>v1.3.6 · 2026-12-28</p>
       <h1 id="hero-title">AI <span class="grad">Short Drama</span><br>Production System</h1>
       <p class="hero-tagline"><strong>One production kernel, three workbench skins</strong>: structured shot data drives generation, an asset library keeps consistency, state machines and task queues keep every run retryable, and reviews and versions make output deliverable.</p>
       <div class="hero-cta">
@@ -244,7 +244,7 @@
 </section><section class="section section--tight" id="start" aria-label="Get started"><div class="wrap"><div class="cta-band has-pet" data-reveal>
   <div>
     <h2>Turn short-drama production into a reusable pipeline</h2>
-    <p>v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds: new <code>POST /api/v1/auth/verify-email/bootstrap</code> lets an existing unverified platform admin verify with <code>X-Admin-Bootstrap-Token</code> (audited), plus an optional <code>SMTP_*</code> mail adapter (when unset, <code>ConsoleMailer</code> logs subjects only), <code>/readyz</code> failure logging and a 3-second database connect timeout; <code>backend/uv.lock</code> is committed and CI / images use <code>uv sync --frozen</code>; Dockerfile <code>/healthz</code> liveness and Compose <code>api</code> <code>/readyz</code> readiness healthchecks are aligned; the static site adds CSP / HSTS headers, search modal ARIA and background <code>inert</code>, mobile navigation Esc / focus return and a film transcript, with <code>check_ui.py</code> expanded to 53 checks and <code>--require-browser</code>. The v1.3.4 security and readiness hardening (admin bootstrap token and verified email, <code>TRUSTED_PROXIES</code> defaults, nginx <code>X-Forwarded-For</code> overwrite, <code>/readyz</code> database readiness, axe-core WCAG A/AA audit), v1.3.3 install-path fixes (ClamAV, PgBouncer 6432, nginx <code>/api/</code> proxy, manual-only CI), v1.3.2 installer (<code>./deploy/scripts/install.sh</code>), v1.3.1 runtime business switches, v1.3.0 video export (20 platform presets, 1080p–8k, 7 aspect ratios, fps and frame-range adjustment, burned text overlays, AI labels) and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
+    <p>v1.3.6 (2026-12-28) is a documentation / planning release: it adds the analytics warehouse implementation plan (two modes — Flink direct to Doris <code>doris_direct</code> and Flink + Paimon + Doris <code>lakehouse</code>, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9) with three default-off layers (<code>ANALYTICS_MODE=off</code>, platform switch <code>analytics_warehouse</code> default off, separate Compose <code>analytics</code> profile), read-only Doris user <code>erik_ro</code>, tenant isolation and no PII; enable thresholds are documented in architecture §12. This release has no backend runtime / migration / API contract changes (OpenAPI only bumps <code>info.version</code> to 1.3.6). The v1.3.5 account recovery, SMTP and reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer <code>./deploy/scripts/install.sh</code>, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, v1.2.x billing core, global API rate limits, MinIO / oss dual object storage and mainstream LLM adapters remain available.</p>
   </div>
   <div class="cta-actions"><a class="btn btn-primary" href="install.html">Get started <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="usage.html">Read the usage guide</a></div>
   <img class="cta-pet" src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="108" height="108" loading="lazy" decoding="async">
@@ -274,7 +274,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.6 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

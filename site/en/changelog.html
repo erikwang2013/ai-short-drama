@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · AI Short Drama Production System</title>
-<meta name="description" content="Changelog: release history and changes. The current release v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap admin recovery, optional SMTP_* adapter, /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen, static-site CSP and 53 accessibility checks); the v1.3.4 security/readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
-<meta name="keywords" content="changelog,v1.3.5,account recovery,verify-email/bootstrap,X-Admin-Bootstrap-Token,SMTP,SMTPMailer,uv.lock,uv sync --frozen,/readyz,connect timeout,check_ui.py,require-browser,CSP,inert,mobile navigation,v1.3.4,security hardening,admin bootstrap token,TRUSTED_PROXIES,X-Forwarded-For,readiness check,axe-core,WCAG,accessibility audit,v1.3.3,install-path fixes,ClamAV,PgBouncer 6432,nginx reverse proxy,manual-only CI,one-click install,install.sh,v1.3.2,v1.3.1,business switches,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,video export,speech captions,text overlays,v1.2.1,billing">
+<meta name="description" content="Changelog: release history and changes. The current release v1.3.6 (2026-12-28) is a documentation / planning release adding the analytics warehouse implementation plan (Flink direct to Doris / Flink + Paimon + Doris, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9) with three default-off layers (ANALYTICS_MODE=off, analytics_warehouse switch, separate Compose analytics profile), read-only erik_ro user, tenant isolation and no PII; docs, development plan, OpenAPI version 1.3.6 and the static site are synced; no backend runtime / migration / API contract changes. The v1.3.5 account recovery, SMTP and reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta name="keywords" content="changelog,v1.3.6,analytics,Flink,Doris,Paimon,lakehouse,default off,ANALYTICS_MODE,analytics_warehouse,erik_ro,T9,P2 backlog,v1.3.5,account recovery,verify-email/bootstrap,X-Admin-Bootstrap-Token,SMTP,SMTPMailer,uv.lock,uv sync --frozen,/readyz,connect timeout,check_ui.py,require-browser,CSP,inert,mobile navigation,v1.3.4,security hardening,admin bootstrap token,TRUSTED_PROXIES,X-Forwarded-For,readiness check,axe-core,WCAG,accessibility audit,v1.3.3,install-path fixes,ClamAV,PgBouncer 6432,nginx reverse proxy,manual-only CI,one-click install,install.sh,v1.3.2,v1.3.1,business switches,FEATURE_DISABLED,erik_feature_switch,0006_feature_switches,v1.3.0,video export,speech captions,text overlays,v1.2.1,billing">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
 <link rel="canonical" href="https://package.erik.xyz/ai-short-drama/en/changelog.html">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:title" content="Changelog · AI Short Drama Production System">
-<meta property="og:description" content="Changelog: release history and changes. The current release v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap admin recovery, optional SMTP_* adapter, /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen, static-site CSP and 53 accessibility checks); the v1.3.4 security/readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta property="og:description" content="Changelog: release history and changes. The current release v1.3.6 (2026-12-28) is a documentation / planning release adding the analytics warehouse implementation plan (Flink direct to Doris / Flink + Paimon + Doris, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9) with three default-off layers (ANALYTICS_MODE=off, analytics_warehouse switch, separate Compose analytics profile), read-only erik_ro user, tenant isolation and no PII; docs, development plan, OpenAPI version 1.3.6 and the static site are synced; no backend runtime / migration / API contract changes. The v1.3.5 account recovery, SMTP and reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/en/changelog.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog · AI Short Drama Production System">
-<meta name="twitter:description" content="Changelog: release history and changes. The current release v1.3.5 (2026-12-27) adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap admin recovery, optional SMTP_* adapter, /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen, static-site CSP and 53 accessibility checks); the v1.3.4 security/readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
+<meta name="twitter:description" content="Changelog: release history and changes. The current release v1.3.6 (2026-12-28) is a documentation / planning release adding the analytics warehouse implementation plan (Flink direct to Doris / Flink + Paimon + Doris, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9) with three default-off layers (ANALYTICS_MODE=off, analytics_warehouse switch, separate Compose analytics profile), read-only erik_ro user, tenant isolation and no PII; docs, development plan, OpenAPI version 1.3.6 and the static site are synced; no backend runtime / migration / API contract changes. The v1.3.5 account recovery, SMTP and reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export and speech captions / text overlays, and v1.2.x billing core and hardening remain available.">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-en.png">
 <meta name="twitter:image:alt" content="AI Short Drama Production System · One kernel, three workbench skins">
 </head>
@@ -65,23 +65,44 @@
     <div>
       <p class="kicker">CHANGELOG</p>
       <h1>Changelog</h1>
-      <p class="lede">Release history and changes. The current release is <strong>v1.3.5</strong> (2026-12-27): account recovery, SMTP delivery and reproducible builds — new <code>POST /api/v1/auth/verify-email/bootstrap</code> admin recovery, an optional <code>SMTP_*</code> adapter, <code>/readyz</code> failure logging with a 3-second DB timeout, committed <code>backend/uv.lock</code> with <code>uv sync --frozen</code>, and static-site CSP plus 53 accessibility checks. The v1.3.4 security and readiness hardening, v1.3.3 install-path fixes and manual-only CI, v1.3.2 installer and tutorials, v1.3.1 runtime business switches, and v1.3.0 video export and speech captions / text overlays remain available.</p>
-      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.5 · 2026-12-27</span><span class="pill">Account recovery &amp; SMTP</span><span class="pill">Reproducible builds</span><span class="pill">Site security &amp; a11y</span></div>
+      <p class="lede">Release history and changes. The current release is <strong>v1.3.6</strong> (2026-12-28): a documentation / planning release adding the analytics warehouse implementation plan — two modes, Flink direct to Doris <code>doris_direct</code> and Flink + Paimon + Doris <code>lakehouse</code>; three default-off layers (<code>ANALYTICS_MODE=off</code>, platform switch <code>analytics_warehouse</code> default off, separate Compose <code>analytics</code> profile); read-only <code>erik_ro</code>, tenant isolation, export audit and no PII; 13 tasks / ~14.5 person-days, P2 backlog. No backend runtime / migration / API contract changes; OpenAPI <code>info.version</code> bumps to 1.3.6 (still 91 paths / 120 operations). The v1.3.5 account recovery, SMTP and reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, and v1.3.0 video export and speech captions / text overlays remain available.</p>
+      <div class="page-meta"><span class="pill pill--amber">Latest: v1.3.6 · 2026-12-28</span><span class="pill">Analytics warehouse plan</span><span class="pill">Flink · Doris · Paimon</span><span class="pill">Default off</span></div>
     </div>
     <div class="page-pet"><img src="../assets/img/pet/pet-celebrate.svg" alt="Drama Sprite celebrating" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
 </section>
-<section class="section section--flush-top" id="v135" aria-labelledby="v135-title">
+<section class="section section--flush-top" id="v136" aria-labelledby="v136-title">
   <div class="wrap">
     <div class="section-head">
     <p class="kicker">LATEST</p>
-    <h2 id="v135-title">v1.3.5 — 2026-12-27</h2>
+    <h2 id="v136-title">v1.3.6 — 2026-12-28</h2>
   </div>
     <article class="release release--latest">
       <div class="release__side">
+        <div class="release__ver">v1.3.6</div>
+        <div class="release__date">2026-12-28</div>
+        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.6</span></div>
+      </div>
+      <div class="release__body">
+        <h3>Analytics warehouse planning (Flink direct to Doris / Flink + Paimon + Doris, default off) with docs / static-site sync</h3>
+        <div class="stats-row"><div class="stat"><b>13</b><span>planned tasks (~14.5 person-days)</span></div><div class="stat"><b>2</b><span>modes (doris_direct / lakehouse)</span></div><div class="stat"><b>3</b><span>default-off layers</span></div><div class="stat"><b>91</b><span>OpenAPI paths (unchanged)</span></div></div>
+        <div><h4><span class="pill pill--amber">Analytics warehouse plan</span></h4><ul class="ticks ticks--amber"><li><strong>Detailed plan</strong>: adds <code>docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md</code> (13 tasks / ~14.5 person-days) as a P2 backlog extension of T9 data warehouse / BI / cost forecasting, outside the v1.4–v1.6 mainline commitment.</li><li><strong>Two modes</strong>: Mode A <code>doris_direct</code> (Flink CDC → Doris, real-time reports / dashboards, replayable from PG / Kafka); Mode B <code>lakehouse</code> (Flink CDC → Paimon on MinIO / S3 → Doris, full history with reconciliation, time-range backfill and multiple consumers).</li><li><strong>Enable thresholds</strong>: report p95 &gt; 300ms with read replica / materialized views still insufficient → evaluate Mode A; single table &gt; 50M rows, &gt; 10M rows/day, &gt; 1 year history or backfill / reconciliation needs, ≥ 2 consumers → evaluate Mode B; otherwise stay off (documented in architecture §12).</li></ul></div>
+        <div><h4><span class="pill pill--rose">Default-off and security boundaries</span></h4><ul class="ticks ticks--rose"><li><strong>Three default-off layers</strong>: <code>ANALYTICS_MODE=off</code> by default, platform switch <code>analytics_warehouse</code> with <code>default_enabled=False</code>, separate <code>docker-compose.analytics.yml</code> + <code>profiles: ["analytics"]</code> publishing no ports; when off, endpoints return 503 and no Doris connection is attempted.</li><li><strong>Read-only and isolation</strong>: read-only Doris user <code>erik_ro</code> (SELECT only), parameterized SQL and enum allow-lists, tenant isolation (tenant_id only from auth context), platform-admin-only admin endpoints, export audit <code>analytics.export</code>.</li><li><strong>No PII</strong>: Doris tables and API / CSV responses exclude email, prompt, script, token, <code>raw_key</code> and raw audit meta.</li></ul></div>
+        <div><h4><span class="pill pill--mint">Docs and compatibility</span></h4><ul class="ticks ticks--mint"><li><strong>Docs sync</strong>: zh/en README, <code>docs/README.md</code>, architecture §10/§12, development plan T9 link, feature breakdown, features, deployment docs and the GitHub Social preview are synced to v1.3.6; the 12 bilingual static-site pages, changelog, search index, OG images and SVG version labels are updated.</li><li><strong>Compatibility</strong>: this is a planning / documentation release with no backend runtime behaviour, database migration, worker, Compose service or API contract changes; API version synced with the service version to 1.3.6, OpenAPI still 91 paths / 120 operations; no new environment variables (planned <code>ANALYTICS_MODE</code> / <code>DORIS_*</code> are not implemented yet and default off).</li></ul></div>
+      </div>
+    </article>
+  </div>
+</section><section class="section section--flush-top" id="v135" aria-labelledby="v135-title">
+  <div class="wrap">
+    <div class="section-head">
+    <p class="kicker">HISTORY</p>
+    <h2 id="v135-title">v1.3.5 — 2026-12-27</h2>
+  </div>
+    <article class="release">
+      <div class="release__side">
         <div class="release__ver">v1.3.5</div>
         <div class="release__date">2026-12-27</div>
-        <div class="pills"><span class="release-tag release-tag--latest">Latest · v1.3.5</span></div>
+        <div class="pills"><span class="release-tag">History · v1.3.5</span></div>
       </div>
       <div class="release__body">
         <h3>Account recovery, SMTP mail delivery and reproducible builds</h3>
@@ -321,7 +342,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.5 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI Short Drama Production System · v1.3.6 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · Commercial licensing: <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">Read</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">views 👀</span></span></div>
     </div>
   </div>

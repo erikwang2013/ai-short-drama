@@ -1,6 +1,6 @@
 # 架构与技术文档
 
-> 状态：v1.3.5（2026-12-27）。v1.3.5 账号恢复、SMTP 与可复现构建加固：新增 `POST /api/v1/auth/verify-email/bootstrap`（已有未验证管理员恢复路径，`X-Admin-Bootstrap-Token` + `auth.admin_bootstrap_verified` 审计）与可选 `SMTP_*` 邮件投递适配器（未配置时 `ConsoleMailer` 仅记录主题），`/readyz` 增加失败日志且数据库连接增加 3 秒超时，`backend/uv.lock` 纳入仓库并使用 `uv sync --frozen`，Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且管理员引导令牌仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项无障碍交互检查。v1.3.4 安全与就绪加固：平台管理员注册需 `X-Admin-Bootstrap-Token` 且管理端仅接受已验证邮箱账号，`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For` 并安全解析代理链，新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务先启动 api；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 交互检查并修复可访问性问题。v1.3.3 修复一键安装链路（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）并将 CI 调整为手动触发。v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、健康检查、数据库迁移、对象存储初始化与默认模型种子），并同步文档、OpenAPI 与静态站点。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 125 项任务（v1.4–v1.6；23 项 P2 为 Phase 2/3 backlog）继续实施。
+> 状态：v1.3.6（2026-12-28）。v1.3.6 大数据分析链路规划（文档发布，无运行时变更）：新增 [大数据分析链路实施计划](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)（13 项 / ≈14.5 人日，P2 backlog 扩展 T9）——支持 Flink 直写 Doris（`doris_direct`）与 Flink + Paimon + Doris（`lakehouse`）两种模式，三层默认关闭（`ANALYTICS_MODE=off`、平台开关 `analytics_warehouse` `default_enabled=False`、独立 `docker-compose.analytics.yml` + `profiles: ["analytics"]`），Doris 只读账号 `erik_ro`、租户隔离、导出审计、不落 PII；启用阈值见 §12。v1.3.5 账号恢复、SMTP 与可复现构建加固：新增 `POST /api/v1/auth/verify-email/bootstrap`（已有未验证管理员恢复路径，`X-Admin-Bootstrap-Token` + `auth.admin_bootstrap_verified` 审计）与可选 `SMTP_*` 邮件投递适配器（未配置时 `ConsoleMailer` 仅记录主题），`/readyz` 增加失败日志且数据库连接增加 3 秒超时，`backend/uv.lock` 纳入仓库并使用 `uv sync --frozen`，Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且管理员引导令牌仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项无障碍交互检查。v1.3.4 安全与就绪加固：平台管理员注册需 `X-Admin-Bootstrap-Token` 且管理端仅接受已验证邮箱账号，`TRUSTED_PROXIES` 默认 Docker 宿主机网段、nginx 覆写 `X-Forwarded-For` 并安全解析代理链，新增 `/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本；CI 集成任务先启动 api；静态站点新增 axe-core WCAG A/AA 审计与 `check_ui.py` 交互检查并修复可访问性问题。v1.3.3 修复一键安装链路（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）并将 CI 调整为手动触发。v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（生成随机密钥 `.env`、构建并启动 14 服务 Compose 栈、健康检查、数据库迁移、对象存储初始化与默认模型种子），并同步文档、OpenAPI 与静态站点。规划与架构已冻结并合入基线（架构决策记录见 [dev 分支 docs/adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr)）；后端生产内核第一阶段 F1–F12 / M1–M6 / P1–P7 / A1–A2 已交付，v1.2.0 增补安全加固/缓存防护、MinIO 与 erikwang2013/oss 双存储、主流大模型适配与管理端配置、SVG 图示与 README 文档更新，v1.2.1 修复 P1 缺陷、统一 `erik_` 表前缀并交付 G1 计费核心；2026-12-26 增量新增视频导出（20 个国内外平台预设、1080p/2K/4K/5K/8K、7 种比例、帧率/帧区间、文字烧录与 AI 标识）与语音字幕（ASR 适配器/任务、`erik_video_text_overlay` 拖拽编辑），v1.3.1 新增平台级业务关停开关（`erik_feature_switch`、`/admin/switches`、`/system/switches`、8 项业务守卫）；其余模块（A3–A12、G2–G12、R1–R15、O1–O15、FE1–FE11、S1–S11、L1–L8、T1–T9、Px1–Px13、D1–D9、B1–B5、X1–X3）按 [development-plan.md](development-plan.md) 的 125 项任务（v1.4–v1.6；23 项 P2 为 Phase 2/3 backlog）继续实施。
 > 相关文档：[features.md](features.md)（功能）、[deploy/docker.md](deploy/docker.md)（部署）、[media/cinetic/README.md](media/cinetic/README.md)（发布影片）；规划与数据/接口文档在 dev 分支：[plan.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/plan.md)（规划与排期）、[api.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/api.md)（接口）、[schema.sql](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/schema.sql)（DDL）、[celery-tasks.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/celery-tasks.md)（异步任务）、[model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md)（模型网关）。
 
 ![系统架构图](assets/zh/architecture.svg)
@@ -138,7 +138,7 @@ backend/
 - **镜像**：`backend/Dockerfile`（python:3.12-slim、uv、非 root uid 1000、ffmpeg + fonts-noto-cjk、`/healthz` 存活 healthcheck；Compose 为 `api` 覆盖为 `/readyz` 数据库就绪检查）；`deploy/site/Dockerfile` + `nginx.conf`（静态官网子路径 `/ai-short-drama/`，仅 dev 分支）。
 - **邮件**：默认 `ConsoleMailer` 仅记录主题（不输出含 token 正文）；配置 `SMTP_HOST` 等 `SMTP_*` 变量后使用 `SMTPMailer`（可选 STARTTLS / 认证 / 超时，发送失败仅记录错误类型）。
 - **运维**：`deploy/scripts/install.sh` 一键安装（等价 `deploy/scripts/deploy.sh install`：生成随机密钥 `.env`、构建启动、健康检查、迁移、存储初始化与模型种子）；`deploy/scripts/deploy.sh up|down|ps|logs|build`；结构化日志 + request_id/trace_id 透传 + OpenTelemetry/Prometheus/Sentry（规划）；备份恢复 runbook 见 [deploy/docker.md](deploy/docker.md)。
-- **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 12 页（聚焦已发布能力与版本记录，已同步 v1.3.5）+ 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
+- **静态官网**（仅 dev 分支 `site/`）：纯静态中英文 12 页（聚焦已发布能力与版本记录，已同步 v1.3.6）+ 独立语言 SVG 图 + three.js + 客户端搜索 + 灯箱/打赏弹框 + 404 + SEO；nginx 子路径托管，目标 TTFB < 10ms。
 - **发布影片**：见 §11。
 
 ## 9. 前端工程（规划，ADR-0004）
@@ -152,6 +152,7 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 后端 | Python 3.12 / FastAPI / Pydantic v2 / SQLAlchemy 2（sync + psycopg3） / Alembic / uv / ruff / mypy / pytest | API 同步路由走线程池，API 与 worker 共用 service；PgBouncer 下 `prepare_threshold=None` |
 | 异步 | Celery + RabbitMQ / Redis | 队列分池、两段式 provider 任务、acks_late、仅 JSON 序列化 |
 | 数据 | PostgreSQL 18（uuidv7、RLS、分区） / PgBouncer / MinIO 或 erikwang2013/oss | S3 兼容协议，`S3_ENDPOINT` 切换 |
+| 分析（可选，默认关闭） | Flink CDC / Apache Doris / Apache Paimon（MinIO/S3） | 按 §12 阈值触发：`doris_direct`（Flink CDC → Doris）或 `lakehouse`（Flink CDC → Paimon → Doris）；`ANALYTICS_MODE=off` 默认、平台开关 `analytics_warehouse` 默认关闭、独立 Compose override；详见 [实施计划](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md) |
 | 媒体 | nginx 媒体网关（secure_link） / FFmpeg（固定版本、沙箱） / ClamAV / Pillow | 上传扫描、派生媒体、分阶段渲染 |
 | 前端 | Vue 3 / TS / Vite / Pinia / TanStack Query / Naive UI | 组件库 Naive UI；OpenAPI → TS client |
 | 可观测 | structlog / OpenTelemetry / Prometheus / Sentry | 结构化日志 + trace 透传 + PII 脱敏 |
@@ -177,13 +178,16 @@ Vue 3 + TypeScript + Vite + Pinia + TanStack Query + Naive UI；服务器状态�
 | 报表 p95 | > 300ms | 只读副本 |
 | SSE 单实例连接 | > 2k | 独立 SSE 网关 / Redis Streams |
 | 外部可靠投递需求 | — | 引入 outbox 表 |
+| 报表 p95 / OLAP 压主库 | > 300ms 且只读副本/物化视图仍不足 | 评估启用分析链路 Mode A（`doris_direct`：Flink CDC → Doris，实时报表/看板） |
+| 历史 / 回补 / 多消费方 / 表增长 | 单表 > 5000 万行、日增 > 1000 万行、需保留 > 1 年或对账回补、≥ 2 消费方 | 评估 Mode B（`lakehouse`：Flink CDC → Paimon（MinIO/S3）→ Doris）；不满足任一条件保持 `ANALYTICS_MODE=off` |
 
 原则：先加 worker/队列 → 再分区/读副本 → 最后才拆服务。
 
 **数据增长与拆分策略**：
 - **先治理再拆分**：定期用 `pg_stat_user_tables`/`pg_total_relation_size` 监控表与索引膨胀；大对象（图片/视频/音频）只进对象存储，DB 仅存摘要与 `storage_key`；`erik_notification` 等按保留期清理，失败产物/原始报文按 TTL 归档。
 - **分区优先（时间 RANGE）**：`erik_audit_log` 已按月分区；`erik_generation_task`/`erik_generation_attempt` 单表 > 5000 万行按月分区 + 冷月 detach 归档到对象存储；`erik_credit_ledger`/`erik_notification` 达到阈值后同样按 `created_at` 月分区（分区表唯一索引需包含分区键，扣费幂等索引相应调整为 `(task_id, created_at)` 或独立幂等表）。
-- **读写分离与冷热分离**：报表 p95 > 300ms 先加只读副本；重报表/日志检索迁至 ClickHouse/数仓，避免 OLAP 拖垮主库。
+- **读写分离与冷热分离**：报表 p95 > 300ms 先加只读副本；重报表/日志检索迁至 ClickHouse/数仓（可选 Flink → Doris / Flink + Paimon + Doris 方案见下），避免 OLAP 拖垮主库。
+- **大数据分析链路（可选，默认关闭）**：Mode A `doris_direct`（Flink CDC → Doris，实时报表/看板；无历史层，可从 PG/Kafka 重放）；Mode B `lakehouse`（Flink CDC → Paimon（MinIO/S3）→ Doris，保留全量历史、对账与时间范围回补，支持多消费方）。三层默认关闭：`ANALYTICS_MODE=off` 默认、平台开关 `analytics_warehouse` `default_enabled=False`、独立 `docker-compose.analytics.yml` + `profiles: ["analytics"]`（无发布端口）；Doris 只读账号 `erik_ro`（仅 SELECT）、参数化 SQL、租户隔离、导出审计、不落 PII。详细实施计划见 [docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)（13 项 / ≈14.5 人日，P2 backlog）。
 - **多租户分库（最后手段）**：所有业务表已带 `tenant_id` 且强制 RLS，具备按租户迁移条件；单库瓶颈时再按 `tenant_id` 哈希将租户迁至不同 PostgreSQL 集群（全局配置表独立/复制），应用层按租户路由。
 - **备份与恢复**：生产使用 pgBackRest/WAL-G 持续 WAL 归档 + 每日全量 + 月度恢复演练（RPO ≤ 1 分钟、RTO ≤ 30 分钟）；对象存储开启版本化与异地复制；详见 [deploy/docker.md §6.6](deploy/docker.md)。
 
