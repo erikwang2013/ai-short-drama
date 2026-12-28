@@ -68,7 +68,17 @@ def structure_script(
             idempotency_key=key,
         )
     if created:
-        celery_app.send_task("script.structure_episode", args=[str(task_id)], queue="llm")
+        try:
+            celery_app.send_task(
+                "script.structure_episode", args=[str(task_id)], queue="llm"
+            )
+        except Exception:
+            _service.compensate_enqueue_failure(ctx.tenant_id, task_id)
+            raise AppError(
+                "STRUCTURE_ENQUEUE_FAILED",
+                "Failed to enqueue script structuring",
+                503,
+            ) from None
     return schemas.StructureAcceptedOut(task_id=task_id)
 
 

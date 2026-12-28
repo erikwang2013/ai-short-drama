@@ -58,6 +58,23 @@ def _alive_episode(
     return row
 
 
+def _lock_alive_episode(
+    session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUID
+) -> dict[str, Any]:
+    row = session.execute(
+        text(
+            "SELECT e.id, e.project_id, e.script_status, e.script_raw, e.structured_script "
+            "FROM erik_episode e JOIN erik_project p ON p.id = e.project_id "
+            "WHERE e.id = :id AND e.tenant_id = :tid AND e.deleted_at IS NULL "
+            "AND p.tenant_id = :tid AND p.deleted_at IS NULL FOR NO KEY UPDATE OF e"
+        ),
+        {"id": episode_id, "tid": tenant_id},
+    ).mappings().first()
+    if row is None:
+        raise AppError("NOT_FOUND", "Episode not found", 404)
+    return dict(row)
+
+
 def _episode_status(session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUID) -> str:
     status: str | None = session.scalar(
         text("SELECT script_status FROM erik_episode WHERE id = :id AND tenant_id = :tid"),
@@ -139,7 +156,7 @@ def request_structure(
     idempotency_key: str | None = None,
 ) -> tuple[uuid.UUID, bool]:
     switches.assert_enabled(session, "llm_generation")
-    row = _alive_episode(session, tenant_id, episode_id)
+    row = _lock_alive_episode(session, tenant_id, episode_id)
     script_raw = row["script_raw"]
     script_hash = (
         hashlib.sha256(script_raw.encode("utf-8")).hexdigest()
@@ -157,11 +174,40 @@ def request_structure(
             script_hash=script_hash,
         )
         if existing is not None:
+            if existing.status == "failed" and existing.error_code == "enqueue_failed":
+                existing.status = "queued"
+                existing.error = None
+                existing.error_code = None
+                existing.started_at = None
+                existing.finished_at = None
+                session.execute(
+                    text(
+                        "UPDATE erik_episode SET script_status = 'structuring', "
+                        "updated_at = now() WHERE id = :id AND tenant_id = :tid"
+                    ),
+                    {"id": episode_id, "tid": tenant_id},
+                )
+                session.flush()
+                return existing.id, True
             return existing.id, False
     if row["script_status"] not in ("imported", "structured"):
         raise AppError("STATE_CONFLICT", "Episode script is not ready for structuring", 409)
     if not isinstance(script_raw, str) or not script_raw.strip():
         raise AppError("STATE_CONFLICT", "Episode has no script text", 409)
+    active = session.scalar(
+        text(
+            "SELECT 1 FROM erik_generation_task WHERE tenant_id = :tid "
+            "AND episode_id = :eid AND kind = 'script_structure' "
+            "AND status IN ('queued', 'running') LIMIT 1"
+        ),
+        {"tid": tenant_id, "eid": episode_id},
+    )
+    if active is not None:
+        raise AppError(
+            "TASK_ALREADY_ACTIVE",
+            "An active structuring task already exists for this episode",
+            409,
+        )
     record = moderation_service.guard_text(
         session,
         tenant_id=tenant_id,
@@ -307,3 +353,43 @@ def confirm_script(
         },
     )
     return scenes
+
+
+def compensate_enqueue_failure(
+    tenant_id: uuid.UUID, task_id: uuid.UUID
+) -> None:
+    """Mark an un-enqueued task failed and release the episode's structuring state."""
+    from app.core.db import with_tenant
+
+    with with_tenant(tenant_id) as session:
+        task = task_service.claim_task(session, task_id)
+        if task is None:
+            return
+        task_service.fail_task(
+            session,
+            task,
+            error_code="enqueue_failed",
+            error="Failed to enqueue script structuring",
+        )
+        if task.episode_id is not None:
+            session.execute(
+                text(
+                    "UPDATE erik_episode SET script_status = 'imported', updated_at = now() "
+                    "WHERE id = :id AND tenant_id = :tid AND script_status = 'structuring'"
+                ),
+                {"id": task.episode_id, "tid": tenant_id},
+            )
+            audit(
+                session,
+                tenant_id=tenant_id,
+                actor_id=task.created_by,
+                action="script.structure_failed",
+                target_type="episode",
+                target_id=task.episode_id,
+                meta={
+                    "episode_id": str(task.episode_id),
+                    "task_id": str(task.id),
+                    "status": "imported",
+                    "error_code": "enqueue_failed",
+                },
+            )

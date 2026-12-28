@@ -326,3 +326,92 @@ def test_structure_openapi_documents_202_and_idempotency_header(
     assert "200" in json.dumps(header["schema"])
     accepted_model = spec["components"]["schemas"]["StructureAcceptedOut"]
     assert set(accepted_model["properties"]) == {"task_id"}
+
+
+def test_enqueue_failure_compensates_and_idempotent_retry_reenqueues(
+    project_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch,
+    sent_tasks: list[dict[str, Any]],
+) -> None:
+    from app.workers.celery_app import celery_app
+
+    client = project_client
+    fx = _seed_episode(client, app_db, script="A calm night.", suffix="P5ENQ")
+
+    def _boom(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("broker down")
+
+    monkeypatch.setattr(celery_app, "send_task", _boom)
+    failed = _post_structure(client, fx, idem="enqueue-fail-1")
+    expect(failed, 503, "STRUCTURE_ENQUEUE_FAILED")
+    task = _fetch_one(
+        app_db,
+        "SELECT id, status, error_code FROM erik_generation_task "
+        "WHERE episode_id = :e ORDER BY created_at DESC LIMIT 1",
+        e=fx["episode_id"],
+    )
+    assert task is not None
+    assert (task["status"], task["error_code"]) == ("failed", "enqueue_failed")
+    assert _script(client, fx)["script_status"] == "imported"
+
+    def _record(name: str, args: list[Any] | None = None, **kwargs: Any) -> None:
+        sent_tasks.append({"name": name, "args": args or [], "queue": kwargs.get("queue")})
+
+    monkeypatch.setattr(celery_app, "send_task", _record)
+    retry = _post_structure(client, fx, idem="enqueue-fail-1")
+    expect(retry, 202)
+    assert retry.json()["task_id"] == str(task["id"])
+    retried = _task_row(app_db, str(task["id"]))
+    assert retried["status"] == "queued" and retried["error_code"] is None
+    assert _script(client, fx)["script_status"] == "structuring"
+    assert sent_tasks[-1]["args"] == [str(task["id"])]
+
+
+def test_import_during_structure_marks_old_task_stale_without_overwrite(
+    project_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import uuid
+
+    from app.core.db import with_tenant
+    from app.modules.v1.project import _episode_service
+    from app.providers.base import ProviderResult, ProviderRuntime, TextReq
+
+    client = project_client
+    fx = _seed_episode(client, app_db, script="Old script body.", suffix="P5RACE")
+    resp = _post_structure(client, fx)
+    expect(resp, 202)
+    task_id = resp.json()["task_id"]
+    new_script = "New script body after import."
+    tenant_id = uuid.UUID(fx["team_id"])
+    episode_id = uuid.UUID(fx["episode_id"])
+    actor_id = uuid.UUID(fx["owner"]["id"])
+
+    class _ImportingAdapter:
+        supported_kinds = {"llm"}
+
+        def __init__(self, runtime: ProviderRuntime) -> None:
+            self.runtime = runtime
+
+        def generate_text(self, req: TextReq) -> ProviderResult:
+            with with_tenant(tenant_id) as session:
+                _episode_service.import_script(
+                    session,
+                    tenant_id=tenant_id,
+                    episode_id=episode_id,
+                    text=new_script,
+                    actor_id=actor_id,
+                )
+            return ProviderResult(
+                content=json.dumps(_structured_payload("Old Scene")),
+                raw={},
+                duration_ms=4,
+                cost_amount=0,
+            )
+
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _ImportingAdapter)
+    _run_worker(task_id)
+    saved = _script(client, fx)
+    assert saved["script_raw"] == new_script
+    assert saved["script_status"] == "imported"
+    assert saved["structured_script"] is None
+    task = _task_row(app_db, task_id)
+    assert (task["status"], task["error_code"]) == ("failed", "stale")

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import uuid
@@ -33,6 +34,35 @@ def _task_tenant(task_id: uuid.UUID) -> uuid.UUID | None:
     return tenant_id
 
 
+def _script_hash(value: Any) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest() if isinstance(value, str) else ""
+
+
+def _expected_hash(task: Any) -> str:
+    snapshot = task.input_snapshot if isinstance(task.input_snapshot, dict) else {}
+    raw = snapshot.get("script_hash")
+    return raw if isinstance(raw, str) else ""
+
+
+def _episode_matches_task(
+    session: Session, tenant_id: uuid.UUID, episode_id: uuid.UUID, task: Any
+) -> tuple[dict[str, Any] | None, bool]:
+    row = session.execute(
+        text(
+            "SELECT script_raw, script_status FROM erik_episode "
+            "WHERE id = :id AND tenant_id = :tid AND deleted_at IS NULL FOR NO KEY UPDATE"
+        ),
+        {"id": episode_id, "tid": tenant_id},
+    ).mappings().first()
+    if row is None:
+        return None, False
+    expected = _expected_hash(task)
+    matches = row["script_status"] == "structuring" and (
+        not expected or _script_hash(row["script_raw"]) == expected
+    )
+    return dict(row), matches
+
+
 def _fail_structure(
     session: Session,
     task: Any,
@@ -40,13 +70,17 @@ def _fail_structure(
     episode_id: uuid.UUID,
     error_code: str,
 ) -> None:
-    session.execute(
-        text(
-            "UPDATE erik_episode SET script_status = 'imported', structured_script = NULL, "
-            "updated_at = now() WHERE id = :id AND tenant_id = :tid"
-        ),
-        {"id": episode_id, "tid": tenant_id},
-    )
+    row, matches = _episode_matches_task(session, tenant_id, episode_id, task)
+    if row is None:
+        return
+    if matches:
+        session.execute(
+            text(
+                "UPDATE erik_episode SET script_status = 'imported', structured_script = NULL, "
+                "updated_at = now() WHERE id = :id AND tenant_id = :tid"
+            ),
+            {"id": episode_id, "tid": tenant_id},
+        )
     audit(
         session,
         tenant_id=tenant_id,
@@ -57,7 +91,7 @@ def _fail_structure(
         meta={
             "episode_id": str(episode_id),
             "task_id": str(task.id),
-            "status": "imported",
+            "status": "imported" if matches else str(row["script_status"]),
             "error_code": error_code,
         },
     )
@@ -68,6 +102,7 @@ def _output_hook(
     tenant_id: uuid.UUID,
     project_id: uuid.UUID,
     episode_id: uuid.UUID,
+    task: Any,
 ) -> text_call.OutputHook:
     invalid_retried = False
 
@@ -83,6 +118,13 @@ def _output_hook(
             invalid_retried = True
             return text_call.OutputDecision(
                 action="retry", error_code="invalid", error=_INVALID_ERROR
+            )
+        _, matches = _episode_matches_task(session, tenant_id, episode_id, task)
+        if not matches:
+            return text_call.OutputDecision(
+                action="fail",
+                error_code="stale",
+                error="Script changed after structuring request",
             )
         record = moderation_service.guard_text(
             session,
@@ -109,12 +151,25 @@ def _execute(session: Session, tenant_id: uuid.UUID, task: Any) -> None:
             session, task, error_code="invalid", error="Task has no episode"
         )
         return
-    if script_service.find_alive_episode(session, tenant_id, episode_id) is None:
+    episode_row = script_service.find_alive_episode(session, tenant_id, episode_id)
+    if episode_row is None:
         task_service.fail_task(
             session, task, error_code="invalid", error="Episode not found"
         )
         return
-    hook = _output_hook(session, tenant_id, task.project_id, episode_id)
+    expected = _expected_hash(task)
+    if episode_row["script_status"] != "structuring" or (
+        expected and _script_hash(episode_row["script_raw"]) != expected
+    ):
+        task_service.fail_task(
+            session,
+            task,
+            error_code="stale",
+            error="Script changed after structuring request",
+        )
+        _fail_structure(session, task, tenant_id, episode_id, "stale")
+        return
+    hook = _output_hook(session, tenant_id, task.project_id, episode_id, task)
     result = text_call.run_text_task(
         session, task, on_output=hook, raise_errors=False
     )
@@ -128,7 +183,7 @@ def _execute(session: Session, tenant_id: uuid.UUID, task: Any) -> None:
         text(
             "UPDATE erik_episode SET structured_script = CAST(:data AS jsonb), "
             "script_status = 'structured', updated_at = now() "
-            "WHERE id = :id AND tenant_id = :tid"
+            "WHERE id = :id AND tenant_id = :tid AND script_status = 'structuring'"
         ),
         {
             "data": json.dumps(

@@ -457,3 +457,48 @@ def test_quota_exceeded_fails_task_without_shots(
     )
     assert list_shots(project_client, fx2["hdrs"], second_scene) == []
     assert len(list_shots(project_client, fx2["hdrs"], first_scene)) == 1
+
+
+def test_enqueue_failure_restores_replaced_shots_and_retry_works(
+    project_client: TestClient,
+    app_db: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    sent_tasks: list[dict[str, Any]],
+) -> None:
+    from app.workers.celery_app import celery_app
+
+    client = project_client
+    fx = seed_episode(client, app_db)
+    sid = fx["scene_id"]
+    old_a = create_shot(client, fx["hdrs"], sid, action_desc="Old A")
+    old_b = create_shot(client, fx["hdrs"], sid, action_desc="Old B")
+
+    def _boom(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("broker down")
+
+    monkeypatch.setattr(celery_app, "send_task", _boom)
+    failed = post_scene_generate(client, fx, body={"replace": True})
+    expect(failed, 503, "STORYBOARD_ENQUEUE_FAILED")
+    assert {s["id"] for s in list_shots(client, fx["hdrs"], sid)} == {
+        old_a["id"],
+        old_b["id"],
+    }
+    task = fetch_one(
+        app_db,
+        "SELECT id, status, error_code FROM erik_generation_task "
+        "WHERE episode_id = :e ORDER BY created_at DESC LIMIT 1",
+        e=fx["episode_id"],
+    )
+    assert task is not None
+    assert (task["status"], task["error_code"]) == ("failed", "enqueue_failed")
+    failed_audits = audits(app_db, fx["team_id"], "storyboard.generate_failed")
+    assert len(failed_audits) == 1
+
+    def _record(name: str, args: list[Any] | None = None, **kwargs: Any) -> None:
+        sent_tasks.append({"name": name, "args": args or [], "queue": kwargs.get("queue")})
+
+    monkeypatch.setattr(celery_app, "send_task", _record)
+    retry = post_scene_generate(client, fx, body={"replace": True})
+    expect(retry, 202)
+    assert list_shots(client, fx["hdrs"], sid) == []
+    assert sent_tasks[-1]["args"] == [retry.json()["task_id"]]

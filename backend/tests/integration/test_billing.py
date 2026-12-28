@@ -423,3 +423,53 @@ def test_settle_hold_after_scope_soft_deleted_still_charges(billing_env: Any) ->
             select(CreditLedger).where(CreditLedger.task_id == task)
         )
         assert row is not None and row.amount == D("-5.00")
+
+
+def test_consume_direct_enforces_frozen_cap_and_budget(billing_env: Any) -> None:
+    from app.core.db import with_tenant
+    from app.core.errors import AppError
+    from app.modules.v1.billing import service
+
+    frozen_fx = seed_billing_fixture(billing_env, balance="100.00", tenant_status="suspended")
+    frozen_task = make_task(billing_env, frozen_fx)
+    with pytest.raises(AppError) as frozen:
+        with with_tenant(frozen_fx["tenant_id"]) as session:
+            service.consume_direct(
+                session,
+                tenant_id=frozen_fx["tenant_id"],
+                task_id=frozen_task,
+                credits=5,
+                amount=1,
+            )
+    assert frozen.value.code == "TENANT_FROZEN" and frozen.value.status_code == 403
+
+    cap_fx = seed_billing_fixture(billing_env, balance="100.00", daily_cap=5)
+    cap_task = make_task(billing_env, cap_fx)
+    with pytest.raises(AppError) as capped:
+        with with_tenant(cap_fx["tenant_id"]) as session:
+            service.consume_direct(
+                session,
+                tenant_id=cap_fx["tenant_id"],
+                task_id=cap_task,
+                credits=6,
+                amount=1,
+            )
+    assert capped.value.code == "SPEND_CAP_REACHED" and capped.value.status_code == 402
+
+    budget_fx = seed_billing_fixture(
+        billing_env, balance="100.00", shot_budget="4"
+    )
+    budget_task = make_task(billing_env, budget_fx)
+    with pytest.raises(AppError) as budget:
+        with with_tenant(budget_fx["tenant_id"]) as session:
+            service.consume_direct(
+                session,
+                tenant_id=budget_fx["tenant_id"],
+                task_id=budget_task,
+                credits=5,
+                amount=1,
+                project_id=budget_fx["project_id"],
+                episode_id=budget_fx["episode_id"],
+                shot_id=budget_fx["shot_id"],
+            )
+    assert budget.value.code == "BUDGET_EXCEEDED" and budget.value.status_code == 409

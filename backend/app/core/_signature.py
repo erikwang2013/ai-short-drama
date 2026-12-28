@@ -1,6 +1,4 @@
 # Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
-"""Embedded integrity marker (obfuscated payload)."""
-
 from __future__ import annotations
 
 import base64

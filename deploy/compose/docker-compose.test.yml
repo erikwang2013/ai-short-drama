@@ -28,6 +28,18 @@ services:
   worker-orch:
     environment:
       REDIS_URL: redis://redis:6379/0
+  worker-llm:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  worker-moderation:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  worker-audio:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  worker-render:
+    environment:
+      REDIS_URL: redis://redis:6379/0
   beat:
     environment:
       REDIS_URL: redis://redis:6379/0

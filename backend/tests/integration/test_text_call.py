@@ -491,3 +491,54 @@ def test_text_call_snapshot_preserves_unit_and_bills_actual_cost(
             {"tid": tid},
         )
         assert balance == Decimal("80.00")
+
+
+def test_text_call_real_adapter_usage_is_billed_and_hold_settled(
+    task_env_pg: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.db import with_tenant
+    from app.modules.v1.billing.models import CreditHold, CreditLedger
+    from app.modules.v1.generation.text_call import call_text
+
+    class _UsageAdapter:
+        supported_kinds = {"llm"}
+
+        def __init__(self, runtime: ProviderRuntime) -> None:
+            self.runtime = runtime
+
+        def generate_text(self, req: TextReq) -> ProviderResult:
+            return ProviderResult(
+                content="done",
+                raw={"usage": {"total_tokens": 1500}},
+                duration_ms=4,
+                cost_amount=Decimal("0"),
+            )
+
+    fx = seed_task_fixture(
+        task_env_pg,
+        balance="100.00",
+        unit="1k_tokens",
+        unit_price="0.01",
+        credit_rate="100",
+    )
+    tid = fx["tenant_id"]
+    monkeypatch.setitem(ADAPTERS, "llm_mock", _UsageAdapter)
+    with with_tenant(tid) as session:
+        result = call_text(session, **_call_kwargs(fx, params={}))
+        assert result.task.cost_amount == Decimal("0.015000")
+        assert result.task.cost_credits == Decimal("1.50")
+        task_id = result.task.id
+    with with_tenant(tid) as session:
+        ledgers = list(
+            session.scalars(select(CreditLedger).where(CreditLedger.task_id == task_id))
+        )
+        assert len(ledgers) == 1 and ledgers[0].amount == Decimal("-1.50")
+        holds = list(
+            session.scalars(select(CreditHold).where(CreditHold.task_id == task_id))
+        )
+        assert len(holds) == 1 and holds[0].status == "settled"
+        balance = session.scalar(
+            text("SELECT credit_balance FROM erik_billing_account WHERE tenant_id = :tid"),
+            {"tid": tid},
+        )
+        assert balance == Decimal("98.50")

@@ -44,7 +44,16 @@ def _counted_storage_bytes(upload: Upload) -> int:
 
 def _reject(session: Session, upload: Upload, reason: str) -> Upload:
     counted = _counted_storage_bytes(upload)
-    if counted:
+    deleted = True
+    try:
+        storage_service.get_storage().delete([upload.storage_key])
+    except Exception:
+        deleted = False
+        logger.warning(
+            "failed to delete rejected upload object",
+            extra={"upload_id": str(upload.id), "reason": reason},
+        )
+    if counted and deleted:
         storage_service.add_storage_usage(session, upload.tenant_id, -counted)
     upload.status = "rejected"
     upload.reject_reason = reason
@@ -176,6 +185,30 @@ def scan_upload(
     )
     session.flush()
     return upload
+
+
+def reject_abandoned_uploads(
+    session: Session, tenant_id: uuid.UUID, *, cutoff: datetime
+) -> int:
+    """Reject and delete pending/scanning uploads created before cutoff."""
+    rows = list(
+        session.scalars(
+            select(Upload)
+            .where(
+                Upload.tenant_id == tenant_id,
+                Upload.status.in_(("pending", "scanning")),
+                Upload.created_at < cutoff,
+            )
+            .with_for_update(skip_locked=True)
+        ).all()
+    )
+    count = 0
+    for upload in rows:
+        if upload.status not in ("pending", "scanning"):
+            continue
+        _reject(session, upload, "expired")
+        count += 1
+    return count
 
 
 def _task_tenant(upload_id: uuid.UUID) -> uuid.UUID | None:

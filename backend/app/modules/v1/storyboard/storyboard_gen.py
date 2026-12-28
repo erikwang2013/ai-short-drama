@@ -50,6 +50,7 @@ class _PreparedScene:
     scene_text: str
     characters: list[str]
     has_shots: bool
+    shot_ids: list[uuid.UUID]
 
 
 def _scene_text(scene: Scene) -> str:
@@ -148,6 +149,7 @@ def _create_scene_task(
     candidates: list[RouteCandidate],
     actor_id: uuid.UUID | None,
     replace: bool,
+    replace_shot_ids: list[uuid.UUID] | None = None,
 ) -> Any:
     task, _ = task_service.create_task(
         session,
@@ -161,6 +163,7 @@ def _create_scene_task(
         input_snapshot={
             "scene_id": str(scene.id), "episode_id": str(scene.episode_id),
             "scene_order_no": scene.order_no, "replace": replace,
+            "replace_shot_ids": [str(i) for i in (replace_shot_ids or [])],
         },
         candidates=candidates,
         created_by=actor_id,
@@ -229,10 +232,11 @@ def request_scene_generation(
         candidates=candidates,
         actor_id=actor_id,
         replace=replace,
+        replace_shot_ids=[shot.id for shot in alive_shots] if replace else [],
     )
     if replace:
-        # Old shots are soft-deleted before enqueue; they stay deleted even if the
-        # queued generation later fails.
+        # Old shots are soft-deleted before enqueue; enqueue failure restores them
+        # from the task snapshot, while a worker failure keeps them deleted.
         for shot in alive_shots:
             storyboard_service.soft_delete_shot(session, tenant_id, shot.id, actor_id)
     _audit_requested(session, tenant_id, actor_id, scene, task, replace)
@@ -264,7 +268,14 @@ def request_episode_generation(
             continue
         project_id, scene_text, characters = _scene_context(session, tenant_id, scene)
         prepared.append(
-            _PreparedScene(scene, project_id, scene_text, characters, bool(shots))
+            _PreparedScene(
+                scene,
+                project_id,
+                scene_text,
+                characters,
+                bool(shots),
+                [shot.id for shot in shots],
+            )
         )
     if not prepared:
         return [], skipped
@@ -304,6 +315,7 @@ def request_episode_generation(
             candidates=candidates,
             actor_id=actor_id,
             replace=replace,
+            replace_shot_ids=item.shot_ids if replace else [],
         )
         if replace:
             for shot in storyboard_service.list_shots(session, tenant_id, item.scene.id):
@@ -311,6 +323,42 @@ def request_episode_generation(
         _audit_requested(session, tenant_id, actor_id, item.scene, task, replace)
         results.append((item.scene.id, task.id))
     return results, skipped
+
+
+def compensate_enqueue_failure(tenant_id: uuid.UUID, task_id: uuid.UUID) -> None:
+    """Fail an un-enqueued storyboard task and restore shots soft-deleted for replace."""
+    with with_tenant(tenant_id) as session:
+        task = task_service.claim_task(session, task_id)
+        if task is None:
+            return
+        snapshot = task.input_snapshot if isinstance(task.input_snapshot, dict) else {}
+        scene_id = _scene_id_of(task)
+        task_service.fail_task(
+            session,
+            task,
+            error_code="enqueue_failed",
+            error="Failed to enqueue storyboard generation",
+        )
+        restored = False
+        raw_ids = snapshot.get("replace_shot_ids")
+        if isinstance(raw_ids, list):
+            for raw in raw_ids:
+                try:
+                    shot_id = uuid.UUID(str(raw))
+                except (ValueError, TypeError):
+                    continue
+                updated_id = session.scalar(
+                    text(
+                        "UPDATE erik_shot SET deleted_at = NULL, updated_at = now() "
+                        "WHERE id = :id AND tenant_id = :tid AND deleted_at IS NOT NULL "
+                        "RETURNING id"
+                    ),
+                    {"id": shot_id, "tid": tenant_id},
+                )
+                restored = restored or updated_id is not None
+        if restored and scene_id is not None:
+            storyboard_service._relink_scene(session, scene_id)
+        _audit_failed(session, tenant_id, task, scene_id, "enqueue_failed")
 
 
 def _task_tenant(task_id: uuid.UUID) -> uuid.UUID | None:

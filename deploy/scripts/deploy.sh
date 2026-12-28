@@ -11,8 +11,8 @@ compose() {
     if [[ -f "$ENV_FILE" ]]; then
         docker compose -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"
     else
-        echo "warning: $ENV_FILE not found; using compose defaults (cp deploy/compose/.env.example deploy/compose/.env first)" >&2
-        docker compose -f "$COMPOSE_FILE" "$@"
+        echo "error: $ENV_FILE not found; run deploy/scripts/install.sh or copy deploy/compose/.env.example to deploy/compose/.env and replace every change-me secret" >&2
+        exit 1
     fi
 }
 

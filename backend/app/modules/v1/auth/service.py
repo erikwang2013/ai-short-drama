@@ -19,7 +19,7 @@ from app.core.audit import audit
 from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
-from app.core.mail import get_mailer
+from app.core.mail import MailDeliveryError, get_mailer
 from app.core.security import (
     REFRESH_TOKEN_TTL_S,
     create_access_token,
@@ -40,6 +40,8 @@ logger = logging.getLogger(__name__)
 PERSONAL_PLAN_CODE = "personal_free"
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_S = 15 * 60
+REGISTER_MAX_ATTEMPTS = 20
+REGISTER_WINDOW_S = 15 * 60
 _dummy_password_hash: str | None = None
 
 
@@ -162,15 +164,26 @@ def _admin_allowlist() -> set[str]:
 
 
 def register(
-    email: str, password: str, display_name: str, *, admin_bootstrap_token: str | None = None
+    email: str,
+    password: str,
+    display_name: str,
+    *,
+    admin_bootstrap_token: str | None = None,
+    ip: str | None = None,
 ) -> AppUser:
+    _enforce_rate_limit(
+        f"register:{ip or 'unknown'}",
+        REGISTER_MAX_ATTEMPTS,
+        REGISTER_WINDOW_S,
+        "Too many registration attempts",
+    )
     email = _normalize_email(email)
     admin_emails = _admin_allowlist()
     bootstrap = get_settings().PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
-    bootstrap_admin = email in admin_emails and bool(bootstrap)
+    bootstrap_admin = email in admin_emails
     if bootstrap_admin:
         supplied = (admin_bootstrap_token or "").strip()
-        if not supplied or not hmac.compare_digest(supplied, bootstrap):
+        if not bootstrap or not supplied or not hmac.compare_digest(supplied, bootstrap):
             raise AppError(
                 "INVALID_ADMIN_BOOTSTRAP_TOKEN",
                 "A valid X-Admin-Bootstrap-Token header is required for this admin email",
@@ -213,7 +226,14 @@ def register(
     except IntegrityError as exc:
         raise AppError("EMAIL_TAKEN", "Email is already registered", 409) from exc
     subject, html = render_verify_email(user.display_name, verify_token)
-    get_mailer().send(user.email, subject, html)
+    try:
+        get_mailer().send(user.email, subject, html)
+    except MailDeliveryError as exc:
+        raise AppError(
+            "EMAIL_SEND_FAILED",
+            "Account created but verification email could not be sent",
+            502,
+        ) from exc
     return user
 
 

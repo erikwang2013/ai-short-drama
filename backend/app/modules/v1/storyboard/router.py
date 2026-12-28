@@ -347,7 +347,17 @@ def generate_scene_storyboard(
         )
     if task_id is None:
         return schemas.StoryboardGenerateOut(skipped=True)
-    celery_app.send_task("storyboard.generate_scene", args=[str(task_id)], queue="llm")
+    try:
+        celery_app.send_task(
+            "storyboard.generate_scene", args=[str(task_id)], queue="llm"
+        )
+    except Exception:
+        storyboard_gen.compensate_enqueue_failure(ctx.tenant_id, task_id)
+        raise AppError(
+            "STORYBOARD_ENQUEUE_FAILED",
+            "Failed to enqueue storyboard generation",
+            503,
+        ) from None
     response.status_code = 202
     return schemas.StoryboardGenerateOut(task_id=task_id)
 
@@ -382,8 +392,19 @@ def generate_episode_storyboard(
             actor_id=ctx.user_id,
             replace=replace,
         )
-    for _scene_id, task_id in tasks:
-        celery_app.send_task("storyboard.generate_scene", args=[str(task_id)], queue="llm")
+    for index, (_scene_id, task_id) in enumerate(tasks):
+        try:
+            celery_app.send_task(
+                "storyboard.generate_scene", args=[str(task_id)], queue="llm"
+            )
+        except Exception:
+            for _remaining_scene, remaining_id in tasks[index:]:
+                storyboard_gen.compensate_enqueue_failure(ctx.tenant_id, remaining_id)
+            raise AppError(
+                "STORYBOARD_ENQUEUE_FAILED",
+                "Failed to enqueue storyboard generation",
+                503,
+            ) from None
     return schemas.EpisodeStoryboardGenerateOut(
         tasks=[
             schemas.SceneStoryboardTaskOut(scene_id=scene_id, task_id=task_id)

@@ -98,10 +98,20 @@ set_env_key() {
     mv "$tmp" "$ENV_FILE"
 }
 
+APP_ENV="${APP_ENV:-development}"
+case "$APP_ENV" in
+    dev|development|local|test) ;;
+    *)
+        if [[ -z "${APP_BASE_URL:-}" || -z "${S3_PUBLIC_ORIGIN:-}" ]]; then
+            echo "error: APP_BASE_URL and S3_PUBLIC_ORIGIN must be set explicitly when APP_ENV=$APP_ENV" >&2
+            exit 1
+        fi
+        ;;
+esac
+
 if [[ ! -f "$ENV_FILE" ]]; then
     HTTP_PORT="${HTTP_PORT:-8080}"
     S3_PORT="${S3_PORT:-8090}"
-    APP_ENV="${APP_ENV:-development}"
     ADMIN_EMAIL="${ADMIN_EMAIL:-${PLATFORM_ADMIN_EMAILS:-admin@example.com}}"
     APP_BASE_URL="${APP_BASE_URL:-http://localhost:${HTTP_PORT}}"
     S3_PUBLIC_ORIGIN="${S3_PUBLIC_ORIGIN:-http://localhost:${S3_PORT}}"
@@ -157,6 +167,45 @@ else
         set_env_key "PLATFORM_ADMIN_BOOTSTRAP_TOKEN" "$(rand_hex 24)"
     fi
 fi
+
+validate_env_file() {
+    local app_env key val bad=0
+    app_env="$(env_get APP_ENV development)"
+    for key in POSTGRES_PASSWORD REDIS_PASSWORD RABBITMQ_PASSWORD MEDIA_SIGN_SECRET JWT_SECRET; do
+        val="$(env_get "$key" "")"
+        if [[ -z "$val" || "$val" == "change-me" || "$val" == "test-jwt-secret" ]]; then
+            echo "error: $key in $ENV_FILE is missing or still a placeholder" >&2
+            bad=1
+        fi
+    done
+    if [[ -z "$(env_get CREDENTIAL_ENC_KEY "")" ]]; then
+        echo "error: CREDENTIAL_ENC_KEY is missing in $ENV_FILE" >&2
+        bad=1
+    fi
+    if [[ -n "$(env_get PLATFORM_ADMIN_EMAILS "")" ]]; then
+        val="$(env_get PLATFORM_ADMIN_BOOTSTRAP_TOKEN "")"
+        if [[ ${#val} -lt 16 || "$val" == "change-me" ]]; then
+            echo "error: PLATFORM_ADMIN_BOOTSTRAP_TOKEN must be at least 16 chars when PLATFORM_ADMIN_EMAILS is set" >&2
+            bad=1
+        fi
+    fi
+    case "$app_env" in
+        dev|development|local|test) ;;
+        *)
+            for key in APP_BASE_URL S3_PUBLIC_ORIGIN; do
+                val="$(env_get "$key" "")"
+                case "$val" in
+                    https://*) ;;
+                    *) echo "error: $key must be https:// when APP_ENV=$app_env" >&2; bad=1 ;;
+                esac
+            done
+            ;;
+    esac
+    if [[ "$bad" -ne 0 ]]; then
+        exit 1
+    fi
+}
+validate_env_file
 
 echo "==> Building and starting the stack"
 if [[ "${SKIP_BUILD:-0}" == "1" ]]; then

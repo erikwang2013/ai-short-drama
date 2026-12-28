@@ -4,8 +4,8 @@ window.SITE_SEARCH = {
       "title": "AI 短剧生产系统",
       "url": "index.html#top",
       "section": "首页",
-      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.6（2026-12-28）。",
-      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.6 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
+      "text": "一套生产内核 + 三种工作台皮肤：结构化镜头数据驱动生成，资产库保障一致性，状态机与任务队列保障可重跑，审片与版本保障可交付，多租户与计费支撑三类客户。当前版本 v1.3.7（2026-12-28）。",
+      "keywords": "AI 短剧 短剧生产 生产系统 首页 v1.3.7 一键安装 结构化镜头 资产库 模型网关 计费 多租户 RLS"
     },
     {
       "title": "六段生产流水线",
@@ -25,8 +25,8 @@ window.SITE_SEARCH = {
       "title": "开始使用",
       "url": "index.html#start",
       "section": "首页",
-      "text": "v1.3.6 为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris / Flink + Paimon + Doris，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9；ANALYTICS_MODE=off、平台开关 analytics_warehouse 默认关闭、独立 Compose analytics profile；只读 erik_ro、租户隔离、无 PII）。v1.3.5 完成账号恢复、SMTP 邮件投递与可复现构建加固（POST /api/v1/auth/verify-email/bootstrap 恢复已有未验证管理员、可选 SMTP_* 适配器、/readyz 失败日志与数据库 3 秒超时、backend/uv.lock 入库与 uv sync --frozen）；静态站点补充 CSP / 搜索弹窗 ARIA / 移动导航 Esc / 背景 inert 与 53 项 check_ui.py。v1.3.4 安全与就绪加固（管理员注册令牌与邮箱验证、TRUSTED_PROXIES 默认与 nginx X-Forwarded-For 覆写、/readyz 数据库就绪检查、axe-core WCAG A/AA 审计）、v1.3.3 一键安装运行链路修复（ClamAV、PgBouncer 6432、nginx /api/ 反代与手动触发 CI）、./deploy/scripts/install.sh 生成随机密钥 .env，构建并启动 14 个 Compose 服务，等待健康检查后执行迁移、存储初始化与模型种子；v1.3.2 一键安装脚本、v1.3.1 业务开关、v1.3.0 视频导出与字幕均可用。",
-      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.6 大数据分析 Flink Doris Paimon 默认关闭 开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.5 账号恢复 SMTP uv.lock frozen CSP 无障碍 v1.3.4 安全加固 就绪检查 axe-core ClamAV PgBouncer nginx CI 手动触发"
+      "text": "v1.3.7（2026-12-28）为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。 此前 v1.3.6 大数据分析规划、v1.3.5 账号恢复 / SMTP / 可复现构建、v1.3.4 安全与就绪加固、v1.3.3 一键安装运行链路修复、v1.3.2 一键安装脚本、v1.3.1 业务开关、v1.3.0 视频导出与字幕均可用。",
+      "keywords": "开始使用 一键安装 install.sh Docker Compose 安装 启动 v1.3.7 安全 计费 运维 媒体网关 上传代理 v1.3.6 大数据分析 Flink Doris Paimon v1.3.5 账号恢复 SMTP uv.lock frozen CSP 无障碍 v1.3.4 安全加固 就绪检查 axe-core ClamAV PgBouncer nginx CI"
     },
     {
       "title": "发布影片 Launch Film",
@@ -97,6 +97,13 @@ window.SITE_SEARCH = {
       "section": "项目介绍",
       "text": "Python 3.12+、FastAPI、SQLAlchemy 2、psycopg3、Celery、RabbitMQ、PostgreSQL 18、Redis、MinIO / oss、nginx、Docker Compose；Apache License 2.0，商业授权联系 erik@erik.xyz。",
       "keywords": "技术栈 开源协议 Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.7 版本发布",
+      "url": "changelog.html#v137",
+      "section": "版本日志",
+      "text": "v1.3.7（2026-12-28）：安全、计费、可靠性与运维加固——安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。",
+      "keywords": "版本 v1.3.7 2026-12-28 安全 计费 运维 媒体网关 上传代理 SMTP 限流 租约 上传清理 media gateway billing hardening"
     },
     {
       "title": "v1.3.6 版本发布",
@@ -293,8 +300,8 @@ window.SITE_SEARCH = {
       "title": "AI Short Drama Production System",
       "url": "en/index.html#top",
       "section": "Home",
-      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.6 (2026-12-28).",
-      "keywords": "AI short drama production system home v1.3.6 one-click install structured shots assets model gateway billing multi-tenant RLS"
+      "text": "One production kernel and three workbench skins: structured shots drive generation, assets keep consistency, state machines and task queues keep runs retryable, review and versions make output deliverable, and multi-tenancy with billing serves three customer types. Current version v1.3.7 (2026-12-28).",
+      "keywords": "AI short drama production system home v1.3.7 one-click install structured shots assets model gateway billing multi-tenant RLS"
     },
     {
       "title": "Six-stage production pipeline",
@@ -314,8 +321,8 @@ window.SITE_SEARCH = {
       "title": "Get started",
       "url": "en/index.html#start",
       "section": "Home",
-      "text": "v1.3.6 is a documentation / planning release adding the analytics warehouse implementation plan (Flink direct to Doris / Flink + Paimon + Doris, default off, 13 tasks / ~14.5 person-days, P2 backlog extending T9; ANALYTICS_MODE=off, analytics_warehouse switch default off, separate Compose analytics profile; read-only erik_ro, tenant isolation, no PII). v1.3.5 adds account recovery, SMTP delivery and reproducible builds (POST /api/v1/auth/verify-email/bootstrap recovers existing unverified admins, optional SMTP_* adapter, /readyz failure logging with a 3-second DB timeout, committed backend/uv.lock with uv sync --frozen); the static site adds CSP, search modal ARIA, mobile navigation Esc, background inert and 53 check_ui.py checks. The v1.3.4 security and readiness hardening (admin bootstrap token and verified email, TRUSTED_PROXIES defaults, nginx X-Forwarded-For overwrite, /readyz database readiness, axe-core WCAG A/AA audit), v1.3.3 install-path fixes (ClamAV, PgBouncer 6432, nginx /api/ proxy, manual-only CI), ./deploy/scripts/install.sh, v1.3.2 installer, v1.3.1 business switches, and v1.3.0 video export / captions remain available.",
-      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.6 analytics Flink Doris Paimon default off get started one-click install.sh Docker Compose install launch v1.3.5 account recovery SMTP uv.lock frozen CSP accessibility v1.3.4 security readiness axe-core ClamAV PgBouncer nginx CI manual dispatch"
+      "text": "v1.3.7 (2026-12-28) is a security, billing, reliability and operations hardening: closes the unsigned nginx /upload/ media bypass (the :8090 upload proxy accepts only POST/PUT and rejects anonymous reads); real LLM/ASR adapters settle from usage / cost with credit holds / settlement / release, direct charges enforce frozen tenants, daily caps, three-level budgets and alerts, exports reject frozen tenants, and insufficient credits roll back and fail the task; dedicated register rate limiting (20 / 15 min / IP), allowlisted admins always require the bootstrap token, SMTP failures return 502; script / storyboard enqueue compensation with 503, concurrent script import marks stale without overwriting the new script, abandoned upload cleanup with object deletion / quota refund, caption duration / audio-size caps, a 2400s render lease with claim-token stale protection; Compose restart / logging / resource limits, CI on push / PR with site / Compose / shell checks, no-JS mobile nav and focus-order fixes, and a clear no-frontend-workbench disclosure. No database migration; OpenAPI 91 paths / 120 operations (info.version 1.3.7), still 14 Compose services. The v1.3.6 analytics warehouse plan, v1.3.5 account recovery / SMTP / reproducible builds, v1.3.4 security and readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime switches and v1.3.0 video export / captions remain available.",
+      "keywords": "get started one-click install.sh Docker Compose install launch v1.3.7 security billing operations media gateway upload proxy v1.3.6 analytics Flink Doris Paimon v1.3.5 account recovery SMTP uv.lock frozen CSP a11y v1.3.4 hardening readiness"
     },
     {
       "title": "Launch Film",
@@ -386,6 +393,13 @@ window.SITE_SEARCH = {
       "section": "About",
       "text": "Python 3.12+, FastAPI, SQLAlchemy 2, psycopg3, Celery, RabbitMQ, PostgreSQL 18, Redis, MinIO / oss, nginx and Docker Compose; Apache License 2.0, commercial licensing: erik@erik.xyz.",
       "keywords": "tech stack license Apache-2.0 Python FastAPI PostgreSQL Redis Docker Compose erik@erik.xyz"
+    },
+    {
+      "title": "v1.3.7 release",
+      "url": "en/changelog.html#v137",
+      "section": "Changelog",
+      "text": "v1.3.7 (2026-12-28): security, billing, reliability and operations hardening — security, billing, reliability and operations hardening: closes the unsigned nginx /upload/ media bypass (the :8090 upload proxy accepts only POST/PUT and rejects anonymous reads); real LLM/ASR adapters settle from usage / cost with credit holds / settlement / release, direct charges enforce frozen tenants, daily caps, three-level budgets and alerts, exports reject frozen tenants, and insufficient credits roll back and fail the task; dedicated register rate limiting (20 / 15 min / IP), allowlisted admins always require the bootstrap token, SMTP failures return 502; script / storyboard enqueue compensation with 503, concurrent script import marks stale without overwriting the new script, abandoned upload cleanup with object deletion / quota refund, caption duration / audio-size caps, a 2400s render lease with claim-token stale protection; Compose restart / logging / resource limits, CI on push / PR with site / Compose / shell checks, no-JS mobile nav and focus-order fixes, and a clear no-frontend-workbench disclosure. No database migration; OpenAPI 91 paths / 120 operations (info.version 1.3.7), still 14 Compose services.",
+      "keywords": "release v1.3.7 2026-12-28 security billing operations media gateway upload proxy SMTP rate limit lease upload cleanup"
     },
     {
       "title": "v1.3.6 release",

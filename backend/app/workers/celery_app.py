@@ -25,6 +25,7 @@ celery_app = Celery(
         "app.workers.tasks.script",
         "app.workers.tasks.storyboard",
         "app.workers.tasks.upload_scan",
+        "app.workers.tasks.upload_cleanup",
         "app.workers.tasks.captions",
         "app.workers.tasks.render",
     ],
@@ -53,6 +54,10 @@ celery_app.conf.update(
         "render.export": {"queue": "render"},
         "render.*": {"queue": "render"},
     },
-    # Placeholder: periodic tasks are added here in later tasks.
-    beat_schedule={},
+    beat_schedule={
+        "upload-cleanup-pending": {
+            "task": "upload.cleanup_pending",
+            "schedule": 1800.0,
+        },
+    },
 )

@@ -22,6 +22,7 @@ def register(payload: schemas.RegisterRequest, request: Request) -> schemas.User
             payload.password,
             payload.display_name,
             admin_bootstrap_token=request.headers.get("x-admin-bootstrap-token"),
+            ip=client_ip(request),
         )
     )
 

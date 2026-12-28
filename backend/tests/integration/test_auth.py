@@ -504,3 +504,24 @@ def test_login_rate_limit_and_progressive_delay(
     assert retry_after is not None
     assert int(retry_after) >= 1
     assert len(delays) == 5
+
+
+def test_register_rate_limit_blocks_excessive_attempts(
+    auth_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.modules.v1.auth import service
+
+    monkeypatch.setattr(service, "REGISTER_MAX_ATTEMPTS", 2)
+    for _ in range(2):
+        resp = auth_client.post(
+            "/api/v1/auth/register",
+            json={"email": _email(), "password": PASSWORD, "display_name": "Rate"},
+        )
+        assert resp.status_code == 201, resp.text
+    third = auth_client.post(
+        "/api/v1/auth/register",
+        json={"email": _email(), "password": PASSWORD, "display_name": "Rate"},
+    )
+    assert third.status_code == 429, third.text
+    assert third.json()["code"] == "RATE_LIMITED"
+    assert third.headers.get("retry-after")

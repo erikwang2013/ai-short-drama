@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>使用说明 · AI 短剧生产系统</title>
-<meta name="description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.6（2026-12-28）为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris / Flink + Paimon + Doris，默认关闭，13 项 / ≈14.5 人日，P2 backlog），无后端运行时 / 迁移 / API 契约变更；支持 14 服务 Docker Compose 栈与 91 条 OpenAPI 路径。">
+<meta name="description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.7（2026-12-28）为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。">
 <meta name="keywords" content="使用说明,生产流程,审片,角色权限,计费,credits,API 版本化,/api/v1,API 接口,上传扫描,模型目录,全局限流,429,MinIO,oss,S3 预签名,大模型配置,Provider 预设,FAQ,视频导出,平台预设,render.export,worker-render,ASR,asr_mock,asr_openai,文字叠加,text-overlays,captions,worker-audio,RENDER_ENQUEUE_FAILED,CAPTION_ENQUEUE_FAILED,RENDER_NOT_READY,运行时业务开关,FEATURE_DISABLED,SWITCH_NOT_FOUND,feature_switch,admin switches,registration,tenant_creation,member_invite,file_upload,llm_generation,asr_captions,video_export,billing_hold,feature_disabled">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
@@ -19,7 +19,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta property="og:locale:alternate" content="en_US">
 <meta property="og:title" content="使用说明 · AI 短剧生产系统">
-<meta property="og:description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.6（2026-12-28）为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris / Flink + Paimon + Doris，默认关闭，13 项 / ≈14.5 人日，P2 backlog），无后端运行时 / 迁移 / API 契约变更；支持 14 服务 Docker Compose 栈与 91 条 OpenAPI 路径。">
+<meta property="og:description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.7（2026-12-28）为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。">
 <meta property="og:url" content="https://package.erik.xyz/ai-short-drama/usage.html">
 <meta property="og:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta property="og:image:width" content="1200">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="使用说明 · AI 短剧生产系统">
-<meta name="twitter:description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.6（2026-12-28）为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris / Flink + Paimon + Doris，默认关闭，13 项 / ≈14.5 人日，P2 backlog），无后端运行时 / 迁移 / API 契约变更；支持 14 服务 Docker Compose 栈与 91 条 OpenAPI 路径。">
+<meta name="twitter:description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.7（2026-12-28）为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。">
 <meta name="twitter:image" content="https://package.erik.xyz/ai-short-drama/assets/img/og-zh.png">
 <meta name="twitter:image:alt" content="AI 短剧生产系统 · 一套生产内核，三种工作台皮肤">
 </head>
@@ -66,7 +66,7 @@
       <p class="kicker">使用说明 · USAGE</p>
       <h1>从建项目到导出成片</h1>
       <p class="lede">按已交付的后端能力了解使用方式：认证与多租户、项目 / 剧集 / 剧本结构化、分镜表与生成、Preflight、上传预扫描、模型网关与模型目录、全局 API 限流、MinIO / erikwang2013/oss 双对象存储、计费核心（credit hold 与三级预算）、视频导出（20 个平台预设、1080p–8k、7 种画幅、1–120 fps、源帧区间裁剪、文字叠加烧录、AI 标识）、语音字幕与文字叠加（purpose=video 上传、异步 ASR、文字叠加 CRUD 与坐标定位），以及 8 个运行时业务开关（管理端启停 + 租户只读查询，关闭后 503 <code>FEATURE_DISABLED</code>）。</p>
-      <div class="page-meta"><span class="pill pill--amber">v1.3.6 · 2026-12-28</span><span class="pill">8 个业务开关</span><span class="pill">视频导出 · 字幕叠加</span><span class="pill">三种模式</span><span class="pill">6 种角色</span><span class="pill">/api/v1</span></div>
+      <div class="page-meta"><span class="pill pill--amber">v1.3.7 · 2026-12-28</span><span class="pill">8 个业务开关</span><span class="pill">视频导出 · 字幕叠加</span><span class="pill">三种模式</span><span class="pill">6 种角色</span><span class="pill">/api/v1</span></div>
     </div>
     <div class="page-pet"><img src="assets/img/pet/pet-run.svg" alt="小剧灵在奔跑" width="112" height="112" loading="lazy" decoding="async"></div>
   </div>
@@ -238,7 +238,7 @@
   </div>
     <div class="panel" data-reveal>
       <h3>参考 README（项目 README 原文）</h3>
-      <p>包含项目简介、发布影片、核心能力、架构、项目结构、安装与使用说明、版本与发布记录的完整原文（v1.3.6 同步）。站内版本与仓库 <code>README.md</code> 保持一致；英文页指向同一份文件（原文为中文）。</p>
+      <p>包含项目简介、发布影片、核心能力、架构、项目结构、安装与使用说明、版本与发布记录的完整原文（v1.3.7 同步）。站内版本与仓库 <code>README.md</code> 保持一致；英文页指向同一份文件（原文为中文）。</p>
       <div class="cta-actions" style="margin-top:16px"><a class="btn btn-primary" href="README.project.md">打开参考 README <span aria-hidden="true">→</span></a><a class="btn btn-ghost" href="about.html">阅读项目介绍</a></div>
       <p class="mt-2" style="color:var(--dim);font-size:.86rem">其他文档：docs/README.md（文档导航）、docs/architecture.md（架构）、docs/features.md（功能）、docs/deploy/docker.md（Docker 部署）、docs/openapi.json（OpenAPI 快照）。</p>
     </div>
@@ -276,7 +276,7 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.6 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
+      <div>© <span data-year>2026</span> 艾瑞可 erik · AI 短剧生产系统 · v1.3.7 · <a href="https://github.com/erikwang2013/ai-short-drama/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> · 商业授权联系 <a href="mailto:erik@erik.xyz">erik@erik.xyz</a></div>
       <div class="footer-info" id="busuanzi"><script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script> <span id="busuanzi_container_page_pv"><span data-i18n="post.readA">阅读</span> <b id="busuanzi_value_page_pv">0</b> <span data-i18n="post.readB">次 👀</span></span></div>
     </div>
   </div>

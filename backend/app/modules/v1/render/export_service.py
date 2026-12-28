@@ -160,6 +160,13 @@ def create_export(
     payload: ExportCreate,
 ) -> RenderJob:
     switches.assert_enabled(session, "video_export")
+    tenant_status = session.scalar(
+        text("SELECT status FROM erik_tenant WHERE id = :tid"), {"tid": tenant_id}
+    )
+    if tenant_status is None:
+        raise AppError("NOT_FOUND", "Tenant not found", 404)
+    if tenant_status != "active":
+        raise AppError("TENANT_FROZEN", "Tenant is frozen", 403)
     source = _load_source_upload(session, tenant_id, payload.source_upload_id)
     project_id = _episode_project_id(session, tenant_id, episode_id)
     settings = resolve_settings(payload)
@@ -273,7 +280,7 @@ def _claim_job(
                 "status IN ('queued', 'failed') OR ("
                 "status = 'running' AND (started_at IS NULL OR "
                 "started_at < now() - make_interval(secs => :lease)))) "
-                "RETURNING id, project_id, episode_id, params"
+                "RETURNING id, project_id, episode_id, params, started_at"
             ),
             {"id": job_id, "tid": tenant_id, "lease": lease_s},
         ).mappings().first()
@@ -292,6 +299,7 @@ def _claim_job(
                 "project_id": uuid.UUID(str(row["project_id"])),
                 "episode_id": uuid.UUID(str(row["episode_id"])),
                 "params": params if isinstance(params, dict) else {},
+                "started_at": row["started_at"],
             },
         )
 
@@ -436,11 +444,13 @@ def _mark_succeeded(
     meta: dict[str, Any],
     duration_ms: int,
     output_size: int,
-) -> None:
+    *,
+    started_at: datetime,
+) -> bool:
     with with_tenant(tenant_id) as session:
         job = session.get(RenderJob, job_id, with_for_update=True)
-        if job is None or job.status != "running":
-            return
+        if job is None or job.status != "running" or job.started_at != started_at:
+            return False
         if output_size > 0:
             _check_storage_quota(session, tenant_id, output_size)
         job.status = "succeeded"
@@ -471,6 +481,7 @@ def _mark_succeeded(
         )
         if output_size > 0:
             add_storage_usage(session, tenant_id, output_size)
+    return True
 
 
 def _mark_failed(
@@ -479,11 +490,13 @@ def _mark_failed(
     error_code: str,
     error: str,
     duration_ms: int,
-) -> None:
+    *,
+    started_at: datetime,
+) -> bool:
     with with_tenant(tenant_id) as session:
         job = session.get(RenderJob, job_id, with_for_update=True)
-        if job is None or job.status != "running":
-            return
+        if job is None or job.status != "running" or job.started_at != started_at:
+            return False
         job.status = "failed"
         job.error = error
         job.duration_ms = duration_ms
@@ -501,6 +514,7 @@ def _mark_failed(
                 "error_code": error_code,
             },
         )
+    return True
 
 
 def run_export_job(job_id: uuid.UUID) -> str:
@@ -530,19 +544,26 @@ def run_export_job(job_id: uuid.UUID) -> str:
             extra={"job_id": str(job_id), "error_code": error_code},
         )
     duration_ms = int((time.monotonic() - started) * 1000)
+    started_at = claimed["started_at"]
     if error_code:
         try:
-            _mark_failed(tenant_id, job_id, error_code, error, duration_ms)
+            marked = _mark_failed(
+                tenant_id, job_id, error_code, error, duration_ms,
+                started_at=started_at,
+            )
         except Exception:
             logger.exception(
                 "failed to persist render failure", extra={"job_id": str(job_id)}
             )
             return "finalize_error"
-        return "failed"
+        return "failed" if marked else "stale"
     if output_key is None:
         return "done"
     try:
-        _mark_succeeded(tenant_id, job_id, output_key, meta, duration_ms, output_size)
+        marked = _mark_succeeded(
+            tenant_id, job_id, output_key, meta, duration_ms, output_size,
+            started_at=started_at,
+        )
     except Exception as exc:
         fail_code, fail_message = _failure_info(exc)
         logger.warning(
@@ -557,7 +578,10 @@ def run_export_job(job_id: uuid.UUID) -> str:
                 extra={"job_id": str(job_id)},
             )
         try:
-            _mark_failed(tenant_id, job_id, fail_code, fail_message, duration_ms)
+            _mark_failed(
+                tenant_id, job_id, fail_code, fail_message, duration_ms,
+                started_at=started_at,
+            )
         except Exception:
             logger.exception(
                 "failed to persist render failure after finalize error",
@@ -565,4 +589,9 @@ def run_export_job(job_id: uuid.UUID) -> str:
             )
             return "finalize_error"
         return "failed"
+    if not marked:
+        logger.warning(
+            "render job claim was superseded", extra={"job_id": str(job_id)}
+        )
+        return "stale"
     return "done"

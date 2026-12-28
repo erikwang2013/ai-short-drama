@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -22,6 +23,7 @@ from app.modules.v1.asset.models import Upload
 from app.modules.v1.asset.schemas import UploadPresignRequest
 
 _GIB = 1024 * 1024 * 1024
+logger = logging.getLogger(__name__)
 
 
 class CompleteResult(NamedTuple):
@@ -57,6 +59,15 @@ def _lock_tenant_storage(session: Session, tenant_id: uuid.UUID) -> None:
     session.execute(
         text("SELECT id FROM erik_tenant WHERE id = :tid FOR UPDATE"), {"tid": tenant_id}
     )
+
+
+def _delete_object_quietly(storage: storage_service.Storage, upload: Upload) -> None:
+    try:
+        storage.delete([upload.storage_key])
+    except Exception:
+        logger.warning(
+            "failed to delete rejected upload object", extra={"upload_id": str(upload.id)}
+        )
 
 
 def presign_upload(
@@ -139,7 +150,8 @@ def complete_upload(
         return CompleteResult(status=upload.status, enqueue_scan=False)
 
     # Remote HEAD runs before any row lock so slow S3 calls never hold DB locks.
-    meta = storage_service.get_storage().head(upload.storage_key)
+    storage = storage_service.get_storage()
+    meta = storage.head(upload.storage_key)
 
     _lock_tenant_storage(session, tenant_id)
     upload = session.scalars(
@@ -157,6 +169,7 @@ def complete_upload(
         raise AppError("UPLOAD_NOT_FOUND", "Uploaded object not found", 422)
     actual_size = int(meta["size"])
     if upload.size_bytes is not None and actual_size > upload.size_bytes:
+        _delete_object_quietly(storage, upload)
         raise AppError(
             "UPLOAD_TOO_LARGE", "Uploaded object exceeds declared size", 422
         )

@@ -16,6 +16,7 @@ from botocore.exceptions import ClientError
 
 GATEWAY_URL = os.environ.get("MEDIA_GATEWAY_URL", "http://127.0.0.1:8080")
 MINIO_URL = os.environ.get("MEDIA_MINIO_URL", "http://127.0.0.1:9000")
+UPLOAD_PROXY_URL = os.environ.get("UPLOAD_PROXY_URL", "http://127.0.0.1:8090")
 SIGN_SECRET = os.environ.get("MEDIA_SIGN_SECRET", "change-me")
 BUCKET = "media"
 KEY = "tenants/t1/a.txt"
@@ -110,10 +111,14 @@ def _error_code(response: httpx.Response) -> str:
     return match.group(1)
 
 
-def test_upload_proxies_to_minio() -> None:
-    payload = b"upload-through-gateway"
+def test_legacy_upload_route_removed_and_upload_proxy_rejects_reads(
+    media_object: None,
+) -> None:
     with httpx.Client() as client:
-        direct = client.post(f"{MINIO_URL}/{BUCKET}/{KEY}", content=payload)
-        proxied = client.post(f"{GATEWAY_URL}/upload/{KEY}", content=payload)
-    assert proxied.status_code == direct.status_code
-    assert _error_code(proxied) == _error_code(direct)
+        legacy = client.get(f"{GATEWAY_URL}/upload/{KEY}")
+        assert legacy.status_code == 404
+        assert client.head(f"{GATEWAY_URL}/upload/{KEY}").status_code == 404
+        # The upload proxy only accepts presigned POST/PUT; anonymous reads must be rejected.
+        assert client.get(f"{UPLOAD_PROXY_URL}/{BUCKET}/{KEY}").status_code == 403
+        assert client.get(f"{UPLOAD_PROXY_URL}/media/{KEY}").status_code == 403
+        assert client.head(f"{UPLOAD_PROXY_URL}/media/{KEY}").status_code == 403

@@ -1,5 +1,5 @@
 // Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
-(function(){var a=[189,85,225,124,143,120,15,94,232,3,163,33,148,101,9,83],k=[59,125,17,228,82,153,44,199],s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[a.length-1-i]^k[i%k.length]);window.__ep=s;})();
+(function(){var a=[189,85,225,124,143,120,15,94,232,3,163,33,148,101,9,83],k=[59,125,17,228,82,153,44,199],s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[a.length-1-i]^k[i%k.length]);})();
 /* AI 短剧生产系统 · static site behaviour
    Vanilla JS, no dependencies. Works from file:// and http(s). */
 (function () {
@@ -7,6 +7,7 @@
 
   var doc = document;
   var html = doc.documentElement;
+  html.classList.add('nav-js');
   var lang = html.lang === 'en' ? 'en' : 'zh';
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -90,15 +91,31 @@
   /* ---------- Mobile nav ---------- */
   var navToggle = doc.querySelector('.nav-toggle');
   var navLinks = doc.getElementById('site-nav');
+  function syncNavInert(open) {
+    var els = [doc.getElementById('main'), doc.querySelector('.site-footer')];
+    for (var i = 0; i < els.length; i++) {
+      if (!els[i]) continue;
+      if (open) els[i].setAttribute('inert', '');
+      else els[i].removeAttribute('inert');
+    }
+  }
   function setNav(open) {
     if (!navToggle || !navLinks) return;
     html.classList.toggle('nav-open', open);
     navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     navToggle.setAttribute('aria-label', t(open ? 'menuClose' : 'menuOpen'));
+    syncNavInert(open);
   }
   if (navToggle && navLinks) {
     navToggle.addEventListener('click', function () {
-      setNav(!html.classList.contains('nav-open'));
+      var open = !html.classList.contains('nav-open');
+      setNav(open);
+      if (open) {
+        var firstLink = navLinks.querySelector('a');
+        if (firstLink) {
+          try { firstLink.focus({ preventScroll: true }); } catch (err) { firstLink.focus(); }
+        }
+      }
     });
     navLinks.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('a')) setNav(false);
@@ -577,6 +594,18 @@
       setNav(false);
       if (navToggle) { try { navToggle.focus({ preventScroll: true }); } catch (err) { navToggle.focus(); } }
       return;
+    }
+    if (e.key === 'Tab' && !top && html.classList.contains('nav-open')) {
+      var headerEl = doc.querySelector('.site-header');
+      if (headerEl) {
+        var hf = focusables(headerEl);
+        if (hf.length) {
+          var hfirst = hf[0], hlast = hf[hf.length - 1], hactive = doc.activeElement;
+          if (!headerEl.contains(hactive)) { e.preventDefault(); hfirst.focus(); return; }
+          if (e.shiftKey && hactive === hfirst) { e.preventDefault(); hlast.focus(); return; }
+          if (!e.shiftKey && hactive === hlast) { e.preventDefault(); hfirst.focus(); return; }
+        }
+      }
     }
     if (e.key === 'Tab' && top) {
       var root = top.trap || top.el;

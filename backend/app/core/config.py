@@ -76,8 +76,13 @@ class Settings(BaseSettings):
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
     )
     # Running render jobs older than this lease may be reclaimed by a redelivered task.
-    RENDER_JOB_LEASE_S: int = 1900
+    RENDER_JOB_LEASE_S: int = 2400
     RENDER_MAX_SOURCE_DURATION_S: int = 7200
+    # ASR captions: cap extracted source duration and WAV size to bound worker memory.
+    ASR_MAX_SOURCE_DURATION_S: int = 3600
+    ASR_MAX_AUDIO_MB: int = 128
+    # Abandoned pending/scanning uploads older than this are rejected and removed.
+    UPLOAD_PENDING_TTL_S: int = 3600
 
     @model_validator(mode="after")
     def _validate_production_secrets(self) -> "Settings":
@@ -106,6 +111,22 @@ class Settings(BaseSettings):
             raise ValueError("CREDENTIAL_ENC_KEY must be valid base64") from exc
         if len(decoded) != 32:
             raise ValueError("CREDENTIAL_ENC_KEY must decode to 32 bytes")
+        for key, value in (
+            ("APP_BASE_URL", self.APP_BASE_URL),
+            ("S3_PUBLIC_ORIGIN", self.S3_PUBLIC_ORIGIN),
+        ):
+            if not value.strip().lower().startswith("https://"):
+                raise ValueError(f"{key} must use https outside dev")
+            host = value.split("://", 1)[1].split("/", 1)[0].split(":", 1)[0].lower()
+            if host in {"localhost", "127.0.0.1", "::1", "[::1]"}:
+                raise ValueError(f"{key} must not point at localhost outside dev")
+        if self.PLATFORM_ADMIN_EMAILS.strip():
+            token = self.PLATFORM_ADMIN_BOOTSTRAP_TOKEN.strip()
+            if len(token) < 16 or token in _PLACEHOLDER_SECRETS:
+                raise ValueError(
+                    "PLATFORM_ADMIN_BOOTSTRAP_TOKEN must be a strong value (>=16 chars) "
+                    "when PLATFORM_ADMIN_EMAILS is configured outside dev"
+                )
         return self
 
 

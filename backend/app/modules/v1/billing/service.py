@@ -142,6 +142,46 @@ def consume_direct(
         return existing
     if _credits(balance - _held_total(session, tenant_uuid)) < charge:
         raise AppError("INSUFFICIENT_CREDITS", "Insufficient credits", 402)
+    tenant_status = session.scalar(
+        text("SELECT status FROM erik_tenant WHERE id = :tid"), {"tid": tenant_uuid}
+    )
+    if tenant_status is None:
+        raise AppError("NOT_FOUND", "Tenant not found", 404)
+    if tenant_status != "active":
+        raise AppError("TENANT_FROZEN", "Tenant is frozen", 403)
+    cap = resolve_entitlements(session, tenant_uuid).limits.daily_credit_cap
+    if cap >= 0:
+        spent_today = _daily_consumed(session, tenant_uuid)
+        if _credits(spent_today + charge) > Decimal(cap):
+            raise AppError(
+                "SPEND_CAP_REACHED",
+                "Daily credit cap reached",
+                402,
+                details={
+                    "daily_credit_cap": cap,
+                    "daily_consumed": str(spent_today),
+                    "required": str(charge),
+                },
+            )
+    scopes = _hold_scopes(project_id, episode_id, shot_id)
+    for scope, scope_id in scopes:
+        budget = _scope_budget(session, tenant_uuid, scope, scope_id)
+        if budget is None:
+            continue
+        used = _scope_used(session, tenant_uuid, scope, scope_id)
+        if _credits(used + charge) > budget:
+            raise AppError(
+                "BUDGET_EXCEEDED",
+                "Budget exceeded",
+                409,
+                details={
+                    "scope": scope,
+                    "scope_id": str(scope_id),
+                    "budget_credits": str(budget),
+                    "used_credits": str(used),
+                    "amount": str(charge),
+                },
+            )
     new_balance = _credits(balance - charge)
     try:
         with session.begin_nested():
@@ -177,6 +217,8 @@ def consume_direct(
         if existing is not None:
             return existing
         raise
+    if scopes:
+        _emit_budget_alerts(session, tenant_uuid, scopes)
     return ledger
 
 

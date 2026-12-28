@@ -311,7 +311,7 @@ def test_scan_unavailable_rejects_and_reclaims_quota(
     row = _row(app_db, upload_id)
     assert row["status"] == "rejected" and row["reject_reason"] == "scan_unavailable"
     assert _quota(app_db, team_id) == 0
-    assert _get_object(key) == original
+    assert not _object_exists(key)
     audits = _scan_audits(app_db, team_id)
     assert len(audits) == 1 and audits[0]["meta"]["reason"] == "scan_unavailable"
 
@@ -494,7 +494,42 @@ def test_scan_copy_failure_contains_scan_error_and_reclaims_quota(
     row = _row(app_db, upload_id)
     assert row["status"] == "rejected" and row["reject_reason"] == "scan_error"
     assert row["storage_key"] == old_key
-    assert _object_exists(old_key) and _get_object(old_key) == pdf
+    assert not _object_exists(old_key)
     assert _quota(app_db, team_id) == 0
     audits = _scan_audits(app_db, team_id)
     assert len(audits) == 1 and audits[0]["meta"]["reason"] == "scan_error"
+
+
+def test_reject_abandoned_uploads_deletes_objects_and_refunds_quota(
+    upload_client: TestClient, app_db: ModuleType
+) -> None:
+    import uuid
+    from datetime import datetime, timedelta, timezone
+
+    from sqlalchemy import text
+
+    from app.core.db import with_tenant
+    from app.workers.tasks.upload_scan import reject_abandoned_uploads
+
+    client = upload_client
+    user, _tokens, team_id = owner_team(client)
+    upload_id, key = _create_upload(app_db, user["id"], team_id, _png())
+    assert _object_exists(key)
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE erik_upload SET created_at = :old WHERE id = :id"
+            ),
+            {"old": datetime.now(timezone.utc) - timedelta(hours=2), "id": upload_id},
+        )
+    with with_tenant(team_id) as session:
+        removed = reject_abandoned_uploads(
+            session,
+            uuid.UUID(team_id),
+            cutoff=datetime.now(timezone.utc) - timedelta(hours=1),
+        )
+    assert removed == 1
+    row = _row(app_db, upload_id)
+    assert (row["status"], row["reject_reason"]) == ("rejected", "expired")
+    assert not _object_exists(key)
+    assert _quota(app_db, team_id) == 0

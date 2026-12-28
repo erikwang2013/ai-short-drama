@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from types import ModuleType
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import pytest
 from captions_test_support import captions_client as captions_client
 from captions_test_support import make_upload, transcribe
+from captions_test_support import run_job as run_caption_job
 from captions_test_support import seed_episode as seed_caption_episode
 from fastapi.testclient import TestClient
 from project_test_support import expect
@@ -187,3 +189,87 @@ def test_caption_idempotent_retry_reenqueues_after_enqueue_failure(
             {"id": task_id},
         ).scalar_one()
     assert status == "queued"
+
+
+def test_superseded_render_claim_does_not_mark_succeeded(
+    render_client: TestClient,
+    sent_tasks: list[dict[str, Any]],
+    app_db: ModuleType,
+    tmp_path: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.modules.v1.render import export_service
+
+    _fx, job_id = _new_job(render_client, app_db, tmp_path, "Supersede")
+
+    def _render_then_reclaim(
+        tenant_id: uuid.UUID, job: dict[str, Any], workdir: Any
+    ) -> tuple[str, dict[str, Any], int]:
+        with app_db.engine.begin() as conn:
+            conn.execute(
+                text(
+                    "UPDATE erik_render_job SET started_at = started_at + interval '1 minute' "
+                    "WHERE id = :id"
+                ),
+                {"id": job_id},
+            )
+        return "tenants/x/final.mp4", {"width": 1080, "height": 1920}, 123
+
+    monkeypatch.setattr(export_service, "_render", _render_then_reclaim)
+    assert export_service.run_export_job(uuid.UUID(job_id)) == "stale"
+    row = job_row(app_db, job_id)
+    assert row.status == "running"
+    assert row.output_url is None and row.finished_at is None
+    assert audit_rows(app_db, _fx["tenant_id"], "render.succeeded") == []
+
+
+def test_caption_duration_cap_fails_before_provider(
+    captions_client: TestClient,
+    app_db: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.workers.tasks import captions as captions_module
+
+    client = captions_client
+    fx = seed_caption_episode(client, app_db, suffix="DurCap")
+    upload = make_upload(app_db, fx, put_object_to_storage=True)
+    real = captions_module.get_settings()
+    monkeypatch.setattr(
+        captions_module,
+        "get_settings",
+        lambda: real.model_copy(update={"ASR_MAX_SOURCE_DURATION_S": 1}),
+    )
+    monkeypatch.setattr(captions_module, "_probe_duration", lambda _src: 2.0)
+    _task_id, task = run_caption_job(client, app_db, fx, upload["id"])
+    assert task["status"] == "failed"
+    assert task["error_code"] == "duration_too_long"
+    assert task["error"] == "Source duration exceeds 1s"
+
+
+def test_caption_audio_size_cap_fails_before_provider(
+    captions_client: TestClient,
+    app_db: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.workers.tasks import captions as captions_module
+
+    client = captions_client
+    fx = seed_caption_episode(client, app_db, suffix="SizeCap")
+    upload = make_upload(app_db, fx, put_object_to_storage=True)
+    real_settings = captions_module.get_settings()
+    monkeypatch.setattr(
+        captions_module,
+        "get_settings",
+        lambda: real_settings.model_copy(update={"ASR_MAX_AUDIO_MB": 1}),
+    )
+    real_getsize = os.path.getsize
+    monkeypatch.setattr(
+        captions_module.os.path,
+        "getsize",
+        lambda path: 2 * 1024 * 1024
+        if str(path).endswith("audio.wav")
+        else real_getsize(path),
+    )
+    _task_id, task = run_caption_job(client, app_db, fx, upload["id"])
+    assert task["status"] == "failed"
+    assert task["error_code"] == "audio_too_large"

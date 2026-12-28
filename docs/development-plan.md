@@ -1,12 +1,13 @@
 # v1.4–v1.6 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.6`（2026-12-28；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固 + v1.3.5 账号恢复 / SMTP / 可复现构建加固 + v1.3.6 大数据分析链路规划（文档发布））
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.7`（2026-12-28；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固 + v1.3.5 账号恢复 / SMTP / 可复现构建加固 + v1.3.6 大数据分析链路规划（文档发布）+ v1.3.7 安全 / 计费 / 可靠性 / 运维加固+ v1.3.7 安全 / 计费 / 可靠性 / 运维加固）
 > 编制日期：2026-12-27（第六轮：125 项/295.0 人日；主线 102 项/≈238.5 人日 + 23 项 P2 backlog/≈56.5 人日）
 > **规划冻结声明（第六轮）**：v1.4–v1.6 规划候选池到此冻结（125 项）；23 项 P2 backlog 标记**未立项/未预算**，不纳入 v1.6 承诺；X2 在 Iter 0 必须把主线削减至 ≤210 人日（保留 20–30% buffer）才允许启动 Iter 1；此后任何新增需求必须等量替换已排期任务，否则仅进入 Phase 3 路线图。 ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
 > 相对上一版的变化：
 > - v1.2.1 已交付 G1 计费核心、全部 P1 修复、`erik_` 前缀与迁移 `0003`/`0004`；S5 会话/令牌项已随 v1.2.1 基本完成（仅 `/me` 返回 `is_platform_admin` 归入 FE10b）；D2 多数 minor 已随 v1.2.1 修复。
 > - v1.3.0 已交付视频导出（单源视频、20 平台预设、1080p–8k、7 比例、fps/帧区间、文字烧录、AI 标识、`render.export`/`worker-render`）与语音字幕/文字叠加（`captions.transcribe`/`worker-audio`、`erik_video_text_overlay`、ASR）。原 R5 拆为 **R5a（已交付）** 与 **R5b（SRT 文件/字幕轨，剩余）**；R6 保留为多镜头合成渲染（单源导出流水线已可复用）；T1 部分交付（`worker-audio`、`worker-render` 已加入，Compose 14 服务）。
 > - v1.3.1 已交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`）。
+> - v1.3.7 为安全 / 计费 / 可靠性与运维加固：关闭 nginx `/upload/` 免签读取旁路（`:8090` 上传代理仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按 usage / cost 结算（`settled_amount`），文本 / 字幕接入 `create_hold` / `settle_hold` / `release_hold`，直接扣费补齐租户冻结 / 每日上限 / 三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502 `EMAIL_SEND_FAILED`，生产配置强制 HTTPS 来源 / 强引导令牌 / 密钥；脚本 / 分镜入队失败补偿与 503，并发脚本导入以 `FOR NO KEY UPDATE` 标记旧任务 stale 不覆盖新剧本，废弃上传定时清理 / 删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖，Compose 重启策略 / 日志轮转 / 资源限制，CI push/PR + 站点 / Compose / shell 校验，移动导航无 JS 与焦点顺序修复，静态站点披露不含前端工作台；无数据库迁移，OpenAPI 91 paths / 120 operations（`info.version` 1.3.7），14 个 Compose 服务不变。。
 > - v1.3.6 为文档 / 规划发布（无运行时变更）：新增大数据分析链路实施计划 [2026-12-28-analytics-warehouse-flink-doris-paimon.md](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)（Flink 直写 Doris `doris_direct` 与 Flink + Paimon + Doris `lakehouse` 两种模式，三层默认关闭，13 项 / ≈14.5 人日），作为 T9 数据仓库/BI/成本预测的 P2 backlog 详细方案；125 项任务清单与人日口径不变。
 > - v1.3.5 已交付账号恢复、邮件投递与可复现构建：`POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复、可选 `SMTP_*` 适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径与引导令牌作用域修正、静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`；任务清单不变。
 > - v1.3.4 已交付安全、就绪与站点无障碍加固：管理员注册令牌（`X-Admin-Bootstrap-Token`）与邮箱验证要求、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查、CI 集成任务启动顺序修复、文档修正及静态站点 axe-core WCAG A/AA 审计；任务清单不变。
@@ -79,7 +80,7 @@
 6. **错误契约**：`{code, message, request_id, details?}`；分页 `{items, next_cursor}`；`Idempotency-Key` 同 key 异 payload → 409 `IDEMPOTENCY_CONFLICT`；422 不泄漏输入；业务关停返回 503 `FEATURE_DISABLED`（`details.switch`）。
 7. **工程约束**：单文件 <500 行；单写者单 worktree；不提交密钥/`.env`；新迁移必须匹配单一 alembic head 并 `GRANT` 给 `app_rls`；新增/变更端点必须重新生成 `docs/openapi.json`。
 8. **测试/CI 门禁**：`ruff`、`mypy app`、`lint-imports`、`pytest tests/unit`、`tests/integration`（compose 测试栈）、`tests/architecture`（import 边界、RLS 覆盖、OpenAPI 确定性、compose、CI workflow）全绿；新增安全相关任务同步更新 `tests/security`。
-9. **文档同步**：功能/架构/接口/数据模型/部署变更 → 同步 `docs/features.md`、`docs/architecture.md`、`docs/deploy/docker.md`、`README*.md`；发布时同步 dev 分支 `site/` 与 `docs/`。
+9. **文档同步**：功能/架构/接口/数据模型/部署变更 → 同步 `docs/features.md`、`docs/architecture.md`、`docs/deploy/docker.md`、`README*.md`；发布时同步 `site/` 与 `docs/`。
 10. **版本与 tag**：SemVer `vX.Y.Z`，tag 只用版本号；release 提交在 `main`，功能提交在任务分支合入集成分支。
 
 ### 1.5 交付节奏（6 个两周迭代 + 春节缓冲）
@@ -102,7 +103,7 @@
 
 ## 2. 当前基线评估
 
-### 2.1 已交付能力（v1.3.6 文档发布后工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）
+### 2.1 已交付能力（v1.3.7 发布后工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）
 
 - **后端生产内核第一阶段（27/67）**：F1–F12、M1–M6、P1–P7、A1–A2 已交付。
 - **v1.2.0 增量**：安全/限流/缓存防护、MinIO/`erikwang2013/oss` 双存储与 `S3_PRESIGN_MODE=post|put`、Anthropic/Gemini/OpenAI 兼容适配器与 10 家国内外预设、管理端配置/探测、SVG 图与 README。
@@ -110,8 +111,8 @@
 - **v1.3.0 增量**：视频导出（单源视频转码/裁剪；20 个国内外平台预设；1080p/2k/4k/5k/8k；7 种比例；fps 1–120 与源帧区间；cover/contain；码率；文字叠加烧录；AI 显式标识 + 隐式元数据；`render.export`/`worker-render`）；语音字幕与文字叠加（`purpose="video"` 上传、`captions.transcribe`/`worker-audio`、`asr_mock`/`asr_openai`、`erik_video_text_overlay` CRUD/PATCH 拖拽）；迁移 `0005_video_export_captions`。
 - **v1.3.1 增量**：8 项平台级业务关停开关（`erik_feature_switch`、迁移 `0006_feature_switches`、`GET/PATCH /admin/switches`、`GET /system/switches`、503 `FEATURE_DISABLED`、worker `feature_disabled`）。
 - **v1.3.5 增量**：已有未验证管理员验证恢复（`POST /api/v1/auth/verify-email/bootstrap`、`X-Admin-Bootstrap-Token`、`auth.admin_bootstrap_verified` 审计）；可选 `SMTP_*` 邮件适配器（`SMTP_HOST` 留空回落 `ConsoleMailer`，失败只记录错误类型）；`/readyz` 失败日志 + 数据库 `connect_timeout=3`；`backend/uv.lock` 入库 + `uv sync --frozen`（CI/Dockerfile）；Dockerfile `/healthz` 与 Compose `api` `/readyz` 健康检查口径对齐、引导令牌仅注入 `api`；静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`。
-- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **91 paths / 120 operations**（`info.version=1.3.6`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
-- **测试**：`pytest --collect-only` 801 tests；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350）；ruff / mypy（138 files）/ lint-imports 全绿。
+- **代码规模事实**：`backend/app/` 139 个 `.py`（约 21.4k 行含空行）；`docs/openapi.json` **91 paths / 120 operations**（`info.version=1.3.7`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、7 个任务模块（含 `upload_cleanup`）；beat 含 `upload-cleanup-pending`；`frontend/` 尚不存在；`site/` 随主分支发布。
+- **测试**：`pytest --collect-only` 827 tests；v1.3.7 发布时 unit+architecture 464 passed、integration 363 passed（v1.3.5 发布时 448 + 353；v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350）；ruff / mypy（139 files）/ lint-imports 全绿。
 
 ### 2.2 未完成项与基线缺口（开工前必须先处理）
 
@@ -189,7 +190,7 @@
 **A3 媒体网关落地** — P0 · 依赖 F4,F1 · 2.0d
 - 目标/范围/文件/接口：新建 `backend/app/core/media.py`（`sign_media_url(storage_key, ttl_s=600)`、`verify_media_token(key, exp, method, token)`、`media_token`）；定稿 `deploy/nginx/nginx.conf` `/media/`（`secure_link`、`secure_link_md5 "$secure_link_expires$uri <secret>"`、Range、`Cache-Control: private, max-age=300`、`X-Content-Type-Options: nosniff`）；token=`base64url_nopad(md5(f"{exp}/media/{key} {secret}"))`；应用层强制 `ttl_s<=600`；将现有 `GET /render-jobs/{id}/download` 302 目标切到统一 `/media/` 签名（保留现有响应码与审计，可配置回退 S3 presign）。
 - 验收：Given 已上传对象 When 生成 URL 经 8080 GET Then 200，带 Range Then 206；篡改 key/exp/method 或过期 → 403；`ttl_s>600` → `ValueError`；`verify_media_token` 常量时间；经 8090 上传后 `/media/` 可读；导出下载 302 到 `/media/...` 且审计。
-- 测试/风险回滚/文档：单测签名向量/篡改/过期/TTL 上限；集成走 nginx 8080+8090；架构测试断言 nginx 含 `secure_link` 与安全头。风险：nginx 配置错误 403/502 → 测试 compose 验证，保留 `/upload/` 旧路由与 S3 回退；回滚回退 nginx.conf+media.py。更新 `docs/architecture.md` §6、`docs/deploy/docker.md`；无新端点。
+- 测试/风险回滚/文档：单测签名向量/篡改/过期/TTL 上限；集成走 nginx 8080+8090；架构测试断言 nginx 含 `secure_link` 与安全头。风险：nginx 配置错误 403/502 → 测试 compose 验证，移除 `/upload/` 旧路由并保留 S3 回退；回滚回退 nginx.conf+media.py。更新 `docs/architecture.md` §6、`docs/deploy/docker.md`；无新端点。
 
 **A4 Asset/AssetVersion CRUD 与引用保护** — P0 · 依赖 A1,F11,F9 · 3.0d
 - 目标/范围/文件/接口：新建 `asset/_asset_service.py`；扩展 `asset/router.py`、`asset/schemas.py`。端点 `GET/POST /api/v1/assets`、`GET/PATCH/DELETE /assets/{id}`、`POST /assets/{id}/restore`、`GET/POST /assets/{id}/versions`、`POST /assets/{id}/versions/{vid}/activate`；`asset_type ∈ {character,scene,prop,costume,style}`；`create_version` 先 `SELECT … FOR UPDATE` 锁 asset 行后 `version_no=max+1`，首版自动 current；`activate_version` 返回 `{affected_shots}`（按 `character_ids/prop_ids/costume_ids/scene_asset_id` 查未删镜头）；`ref_images[].storage_key` 必须同租户且 `erik_upload.status='ready'`，role ∈ {turnaround,front,side,face,layout,key}，否则 422 `REF_IMAGE_NOT_READY`；被未删镜头引用时 DELETE → 409 `ASSET_IN_USE`；软删/恢复写 audit。
@@ -692,7 +693,7 @@
 - 测试/风险回滚/文档：脚本单测/CI；风险：误报阻断 → 允许显式 `docs-skip` 标注+复核；回滚关闭 job。更新 docs/README、site 同步流程。
 
 **Px3 站点同步与发布流水线** — P1 · 依赖 dev `site/`、Px2 · 2.0d
-- 目标/范围/文件/接口：更新 dev 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录）v1.4/v1.5/v1.6 内容：功能状态表、SVG、版本记录、下载/快速开始、API 文档链接；`deploy/site/` 构建部署脚本；`.github/workflows/site.yml`（死链/HTML/Lighthouse 预算、部署至 `package.erik.xyz/ai-short-drama/`）；站点与 README 版本一致性校验。
+- 目标/范围/文件/接口：更新 `site/`（12 页中英文，聚焦已发布能力与版本记录）v1.4/v1.5/v1.6 内容：功能状态表、SVG、版本记录、下载/快速开始、API 文档链接；`deploy/site/` 构建部署脚本；`.github/workflows/site.yml`（死链/HTML/Lighthouse 预算、部署至 `package.erik.xyz/ai-short-drama/`）；站点与 README 版本一致性校验。
 - 验收：Given 构建 Then 无死链、中英页面齐全、版本号一致；Given 静态访问 Then TTFB 达标（<10ms 量级）；Given 发布 tag Then 站点自动更新；Given 移动端/键盘导航 Then 基本可访问性通过。
 - 测试/风险回滚/文档：链接检查/HTML 校验/截图；风险：`site/` 在 dev 分支与发布流程分离 → 发布说明明确合并步骤；回滚保留上一版本静态产物。更新 README 链接。
 
@@ -1016,7 +1017,7 @@ graph LR
 
 ### 5.3 分支、worktree 与合并策略
 
-- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；同步 `dev` 与 `site/`。
+- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）+ v1.3.7 安全 / 计费 / 可靠性 / 运维加固；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；同步 `dev` 与 `site/`。
 - **每任务一 worktree + 一分支**：`feat/v1.4-<taskid>`（如 `feat/v1.4-G4`），基于集成分支；一任务一写者；共享文件（`main.py`、`celery_app.py`、`docker-compose.yml`、`docs/openapi.json`、`pyproject.toml`）由 TL/集成 owner 合并，其他任务通过 PR 提交变更意图。
 - **合并**：PR 到 `feat/v1.4`，需 1 名评审（安全相关需 Security 评审）+ CI 全绿；迭代末 `feat/v1.4` 合入 `main`、打 tag、同步 `dev`（docs/`site/`）。禁止直接推 `main`；tag 只用 `vX.Y.Z`。
 - **SDD 流程**：每任务先写 `task-<ID>-brief.md`（或复用现有 brief）→ 实现→测试→自检→review→修复轮（≤5）→ `task-<ID>-report.md` 更新 `progress.md`；任务报告必须列出偏离、风险、测试命令结果。
@@ -1161,8 +1162,8 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
-- 代码：`docs/openapi.json` 91 paths / 120 operations（`info.version=1.3.6`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 801 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
+- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）+ v1.3.7 安全 / 计费 / 可靠性 / 运维加固；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
+- 代码：`docs/openapi.json` 91 paths / 120 operations（`info.version=1.3.7`）；`backend/app` 139 个 `.py`（约 21.4k 行含空行）；`backend/tests` 827 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 随主分支发布。
 - v1.3.0 增量：`render/export_service.py`、`render/ffmpeg_pipeline.py`、`render/overlay_service.py`、`render/presets.py`、`workers/tasks/render.py`、`workers/tasks/captions.py`、`providers/adapters/asr.py`、迁移 `0005_video_export_captions`；v1.3.1：`core/switches.py`、`modules/v1/system/*`、11 处守卫、迁移 `0006_feature_switches`、`tests/unit/test_switches.py` + `tests/integration/test_feature_switches_*.py`。
 - 未直接核验/受限项：`.env.example` 因权限设置无法读取/修改，其缺键结论沿用历史报告与部署文档；真实供应商外呼、oss 实机、ClamAV 镜像实机未验证。
 

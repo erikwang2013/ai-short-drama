@@ -20,6 +20,7 @@ from upload_scan_test_support import (
     _create_upload,
     _get_object,
     _moderation_records,
+    _object_exists,
     _png,
     _quota,
     _row,
@@ -184,7 +185,7 @@ def test_scan_rejects_disguised_or_incompatible_content(
     assert row["status"] == "rejected" and row["reject_reason"] == expected
     assert int(row["size_bytes"]) == len(payload)
     assert row["content_type"] == declared
-    assert _get_object(key) == payload
+    assert not _object_exists(key)
     assert _quota(app_db, team_id) == 0
     assert _moderation_records(app_db, team_id) == []
     audits = _scan_audits(app_db, team_id)
@@ -274,7 +275,7 @@ def test_scan_rejects_virus_with_fake_scanner_and_clean_scan_passes(
     row = _row(app_db, infected_id)
     assert row["status"] == "rejected" and row["reject_reason"] == "virus"
     assert int(row["size_bytes"]) == len(original)
-    assert _get_object(infected_key) == original
+    assert not _object_exists(infected_key)
     assert _quota(app_db, team_id) == 0
     assert _moderation_records(app_db, team_id) == []
     audits = _scan_audits(app_db, team_id)

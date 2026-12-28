@@ -2,7 +2,7 @@
 
 本文档说明如何用 Docker Compose 启动 AI 短剧生产系统（MVP 基线）。
 
-> **当前状态（2026-12-28，v1.3.6）**：v1.3.6 为文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` / Flink + Paimon + Doris `lakehouse`，默认关闭，P2 backlog；无后端运行时或 Compose 变更）；v1.3.5 完成账号恢复、邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复路径（`X-Admin-Bootstrap-Token`）；可选 `SMTP_*` 邮件投递适配器（`SMTP_HOST` 留空时 `ConsoleMailer` 仅记录主题）；`/readyz` 增加失败日志且数据库连接增加 3 秒超时；`backend/uv.lock` 纳入仓库，CI 与镜像统一 `uv sync --frozen`；Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项 `check_ui.py` 检查；v1.3.4 完成安全、就绪检查与文档加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本、CI 集成任务启动顺序、静态站点无障碍检查）；v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`）与 `:8090` S3 上传代理（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
+> **当前状态（2026-12-28，v1.3.7）**：v1.3.7 为安全 / 计费 / 可靠性与运维加固：关闭 nginx `/upload/` 免签读取旁路（`:8090` 上传代理仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按 usage / cost 结算（`settled_amount`），文本 / 字幕接入 `create_hold` / `settle_hold` / `release_hold`，直接扣费补齐租户冻结 / 每日上限 / 三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502 `EMAIL_SEND_FAILED`，生产配置强制 HTTPS 来源 / 强引导令牌 / 密钥；脚本 / 分镜入队失败补偿与 503，并发脚本导入以 `FOR NO KEY UPDATE` 标记旧任务 stale 不覆盖新剧本，废弃上传定时清理 / 删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖，Compose 重启策略 / 日志轮转 / 资源限制，CI push/PR + 站点 / Compose / shell 校验，移动导航无 JS 与焦点顺序修复，静态站点披露不含前端工作台；无数据库迁移，OpenAPI 91 paths / 120 operations（`info.version` 1.3.7），14 个 Compose 服务不变；此前 v1.3.6 为文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` / Flink + Paimon + Doris `lakehouse`，默认关闭，P2 backlog；无后端运行时或 Compose 变更）；v1.3.5 完成账号恢复、邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复路径（`X-Admin-Bootstrap-Token`）；可选 `SMTP_*` 邮件投递适配器（`SMTP_HOST` 留空时 `ConsoleMailer` 仅记录主题）；`/readyz` 增加失败日志且数据库连接增加 3 秒超时；`backend/uv.lock` 纳入仓库，CI 与镜像统一 `uv sync --frozen`；Dockerfile `/healthz` 存活检查与 Compose `api` `/readyz` 就绪检查口径对齐且 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` 仅注入 `api`；静态站点补充 CSP / HSTS 等安全头与 53 项 `check_ui.py` 检查；v1.3.4 完成安全、就绪检查与文档加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查并接入 api / nginx 健康检查与安装脚本、CI 集成任务启动顺序、静态站点无障碍检查）；v1.3.3 修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理至 `api:8000`）；v1.3.2 新增一键安装脚本 `deploy/scripts/install.sh`（见 2.1）；后端生产内核第一阶段（F1–F12 / M1–M6 / P1–P7 / A1–A2）及 v1.2.0/v1.2.1 加固、v1.3.0 视频导出/语音字幕与 v1.3.1 业务关停开关已交付：数据库迁移（`backend/alembic/`，0001 基线 → 0006 业务关停开关/视频文字叠加表/ASR kind 约束）、默认模型 seed（`backend/scripts/seed_models.py`，含默认 ASR mock 路由）、存储初始化（`backend/scripts/init_storage.py`）、认证/租户/项目/剧本结构化/分镜/上传扫描/模型网关/管理端模型配置/计费预扣与账单/视频导出与语音字幕 API 与 Celery 任务已可用；`nginx` 提供 `:8080` 入口（`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/healthz`）与 `:8090` S3 预签名上传代理（仅 POST/PUT，拒绝匿名读取）（`S3_UPSTREAM` 可指向 `minio:9000` 或 `oss:9000`，保留 URI/Host 以通过 SigV4）。对象存储支持 MinIO 或 `erikwang2013/oss`（`S3_PRESIGN_MODE=post|put`）。`deploy/compose/docker-compose.yml` 包含 `clamav`、`worker-llm`、`worker-moderation`、`worker-audio`、`worker-render` 等 14 个服务；全局 API 限流（IP + 租户 `api_rpm`）与缓存防护默认启用。前端工作台、镜头生成流水线、审片、多镜头渲染与运营后台按 [development-plan.md](../development-plan.md) 的 v1.4–v1.6 计划（125 项任务）推进。
 
 ---
 
@@ -89,7 +89,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 
 **健康检查端点**：
 
-- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/readyz` 代理至 API 并检查数据库依赖（不可用返回 503 并记录告警日志，数据库连接超时 3 秒）；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 与 `/upload/` 由媒体网关处理。
+- `http://localhost:8080/healthz`：由 nginx 直接返回 `ok`；`/readyz` 代理至 API 并检查数据库依赖（不可用返回 503 并记录告警日志，数据库连接超时 3 秒）；`/api/` 反向代理至 `api:8000`（业务接口前缀 `/api/v1`），`/media/` 由签名媒体网关处理；`:8090` 仅接受预签名上传（POST/PUT），不再代理读取。
 - API 自身：`docker compose ... exec api curl -fsS http://127.0.0.1:8000/readyz`（`api` 不发布宿主端口，仅通过 `edge` 网络暴露给 nginx）。镜像内置 `HEALTHCHECK` 探测 `/healthz`（存活检查，镜像同时用于 worker/beat）；Compose 为 `api` 单独覆盖为 `/readyz`（数据库就绪检查），`nginx` 健康检查同样请求 `/readyz`。
 - 本地测试需要从宿主机直连数据服务时，叠加 `deploy/compose/docker-compose.test.yml`（端口只绑定 `127.0.0.1:`）：
 
@@ -119,7 +119,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `worker-llm` | 同上 | Celery worker（`-Q llm`：剧本结构化、分镜生成），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `worker-moderation` | 同上 | Celery worker（`-Q moderation`：`upload.scan`；依赖 `clamav` healthy），非 root `1000:1000` | `app` + `data` | `celery inspect ping` |
 | `beat` | 同上 | Celery beat 定时调度（单实例），非 root `1000:1000` | `app` + `data` | 检查 `/tmp/celerybeat.pid` 存活 |
-| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/upload/` + `/healthz`；`:8090`：S3 API 上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /readyz` |
+| `nginx` | `nginx:1.30-alpine` | 唯一公网入口，挂载 `deploy/nginx/nginx.conf`（`:8080`：`/api/` API 反代 + `/media/` secure_link 媒体网关 + `/healthz`；`:8090`：仅 POST/PUT 的 S3 预签名上传代理 → `${S3_UPSTREAM}`），映射 `${HTTP_PORT:-8080}:80` 与 `${S3_PORT:-8090}:8090` | `edge` + `data` | `wget /readyz` |
 
 说明：
 
@@ -170,7 +170,7 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `SMTP_HOST` / `SMTP_PORT` | 空 / `587` | 可选真实 SMTP 投递；`SMTP_HOST` 为空时使用 `ConsoleMailer`（只记录主题，不输出含 token 的正文） |
 | `SMTP_USER` / `SMTP_PASSWORD` | 空 | SMTP 认证凭据；`SMTP_USER` 为空时不登录 |
 | `SMTP_FROM` | `no-reply@ai-short-drama.local` | 发件人地址 |
-| `SMTP_STARTTLS` / `SMTP_TIMEOUT_S` | `true` / `10` | 是否启用 STARTTLS 与 SMTP 连接超时秒数；发送失败仅记录错误类型，不回显正文/token |
+| `SMTP_STARTTLS` / `SMTP_TIMEOUT_S` | `true` / `10` | 是否启用 STARTTLS 与 SMTP 连接超时秒数；发送失败返回 502 `EMAIL_SEND_FAILED` 并记录错误类型，不回显正文/token |
 | `MAX_UPLOAD_MB_DEFAULT` | `200` | 单文件上传大小默认上限（与套餐 `limits.max_upload_mb` 取较小值） |
 | `MAX_REQUEST_BODY_BYTES` | `1048576` | JSON API 请求体上限（超出 413 `PAYLOAD_TOO_LARGE`；媒体经 nginx 预签名上传，不走 API） |
 | `MODERATION_POLICY_VERSION` | `v1` | 写入 `erik_moderation_record.policy_version` 的审核策略版本 |
@@ -179,8 +179,13 @@ deploy/scripts/deploy.sh down        # 加 -v 会删除数据卷
 | `CLAMAV_ENABLED` | `true` | 关闭时跳过病毒扫描并告警；非 dev/test 环境启动校验强制为 `true`（clamd 不可达时上传 fail-closed 拒绝） |
 | `FFMPEG_BIN` / `FFPROBE_BIN` | `ffmpeg` / `ffprobe` | 视频导出与语音字幕 worker 使用的 FFmpeg/FFprobe 可执行文件（后端镜像已内置） |
 | `RENDER_FONT_PATH` | `/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc` | 文字叠加/字幕烧录字体（后端镜像 `fonts-noto-cjk` 路径） |
+| `RENDER_JOB_LEASE_S` | `2400` | 渲染任务租约秒数；超过后重投递的 worker 可接管，旧 worker 凭 claim token 不会覆盖新结果 |
+| `RENDER_MAX_SOURCE_DURATION_S` | `7200` | 单源视频导出允许的源时长上限（秒，`0` 关闭） |
+| `ASR_MAX_SOURCE_DURATION_S` | `3600` | 字幕转写允许的源视频时长上限（秒，`0` 关闭） |
+| `ASR_MAX_AUDIO_MB` | `128` | 字幕转写抽取音频的最大体积（MB） |
+| `UPLOAD_PENDING_TTL_S` | `3600` | 超过该秒数仍为 pending/scanning 的上传由 `upload.cleanup_pending` 定时清理、删除对象并退还配额 |
 
-> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。非 dev/test 环境启动校验：`JWT_SECRET` ≥32 字节且非占位、`MEDIA_SIGN_SECRET` ≥32 字符且仅 `[A-Za-z0-9._~-]`、`CREDENTIAL_ENC_KEY` 为合法 base64 32 字节、`CLAMAV_ENABLED=true`。
+> 后端 `app/core/config.py` 的 `Settings` 要求上述 `DATABASE_URL`、`REDIS_URL`、`RABBITMQ_URL`、`S3_*`、`MEDIA_SIGN_SECRET`、`JWT_SECRET` 等字段全部非空；由 compose 统一注入，无需在 `.env` 重复填写。非 dev/test 环境启动校验：`JWT_SECRET` ≥32 字节且非占位、`MEDIA_SIGN_SECRET` ≥32 字符且仅 `[A-Za-z0-9._~-]`、`CREDENTIAL_ENC_KEY` 为合法 base64 32 字节、`CLAMAV_ENABLED=true`、`APP_BASE_URL` 与 `S3_PUBLIC_ORIGIN` 必须为 HTTPS 且非 localhost、配置 `PLATFORM_ADMIN_EMAILS` 时 `PLATFORM_ADMIN_BOOTSTRAP_TOKEN` ≥16 字符且非占位。
 
 ---
 
@@ -395,7 +400,7 @@ $DC down -v
 
 ## 7. 静态站点
 
-静态官网源码与站点镜像配置（`site/`、`deploy/site/`）仅在 `dev` 分支维护，主分支不包含；部署说明见 dev 分支。
+静态官网源码与站点镜像配置（`site/`、`deploy/site/`）随主分支发布，部署说明见本文件及 `site/README.md`。
 
 ---
 

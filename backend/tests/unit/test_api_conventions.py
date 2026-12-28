@@ -295,6 +295,8 @@ def test_hsts_enabled_for_production_non_localhost(
     )
     monkeypatch.setenv("MEDIA_SIGN_SECRET", "production-sign-secret-0123456789abcdef")
     monkeypatch.setenv("CLAMAV_ENABLED", "true")
+    monkeypatch.setenv("APP_BASE_URL", "https://app.example.com")
+    monkeypatch.setenv("S3_PUBLIC_ORIGIN", "https://upload.example.com")
     get_settings.cache_clear()
     prod = TestClient(create_app(), base_url="https://api.example.com")
     resp = prod.get("/healthz")

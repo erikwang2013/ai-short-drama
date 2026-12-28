@@ -11,7 +11,15 @@ TEST_COMPOSE = COMPOSE_DIR / "docker-compose.test.yml"
 ENV_EXAMPLE = COMPOSE_DIR / ".env.example"
 
 DATA_SERVICES = {"postgres", "pgbouncer", "rabbitmq", "redis", "minio"}
-BACKEND_SERVICES = {"api", "worker-orch", "beat"}
+BACKEND_SERVICES = {
+    "api",
+    "worker-orch",
+    "worker-llm",
+    "worker-moderation",
+    "worker-audio",
+    "worker-render",
+    "beat",
+}
 ALL_SERVICES = DATA_SERVICES | BACKEND_SERVICES | {"nginx"}
 
 SECRET_ENV_KEYS = {
@@ -253,3 +261,22 @@ def test_clamav_pgbouncer_nginx_wiring() -> None:
     assert "PLATFORM_ADMIN_BOOTSTRAP_TOKEN" not in _env(services["worker-orch"])
     dockerfile = (REPO_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
     assert "http://127.0.0.1:8000/healthz" in dockerfile
+
+
+def test_every_service_restarts_and_rotates_logs() -> None:
+    services = _services(MAIN_COMPOSE)
+    for name, service in services.items():
+        assert service.get("restart") == "unless-stopped", f"{name} must restart on failure"
+        logging = service.get("logging") or {}
+        options = logging.get("options") or {}
+        assert options.get("max-size"), f"{name} must cap log size"
+        assert options.get("max-file"), f"{name} must cap log files"
+    render = services["worker-render"]
+    assert render.get("mem_limit") and render.get("cpus"), "render worker needs resource limits"
+
+
+def test_nginx_removes_unsigned_upload_route_and_restricts_proxy_reads() -> None:
+    nginx_conf = (COMPOSE_DIR.parent / "nginx" / "nginx.conf").read_text(encoding="utf-8")
+    assert "location /upload/" not in nginx_conf
+    assert "if ($request_method !~ ^(POST|PUT)$)" in nginx_conf
+    assert "return 403;" in nginx_conf

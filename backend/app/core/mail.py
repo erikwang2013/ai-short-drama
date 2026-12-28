@@ -22,6 +22,10 @@ class Mailer(Protocol):
     def send(self, to: str, subject: str, html: str) -> None: ...
 
 
+class MailDeliveryError(RuntimeError):
+    """SMTP delivery failed; callers must surface/compensate instead of pretending success."""
+
+
 class ConsoleMailer:
     """Development backend: logs the subject instead of sending the body."""
 
@@ -74,6 +78,7 @@ class SMTPMailer:
                 subject,
                 type(exc).__name__,
             )
+            raise MailDeliveryError("email delivery failed") from exc
 
 
 class CaptureMailer:

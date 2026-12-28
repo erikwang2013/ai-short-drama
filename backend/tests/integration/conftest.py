@@ -47,3 +47,22 @@ def redis_db15() -> Iterator[Redis]:
 def project_client(route_client: TestClient) -> TestClient:
     # Projects share the route_client env, Redis key scope and @example.test cleanup.
     return route_client
+
+
+@pytest.fixture(autouse=True)
+def _clear_register_rate_limit() -> Iterator[None]:
+    """Registration rate limits are keyed by client IP; TestClient shares one bucket."""
+    client = Redis.from_url(REDIS_DB15, decode_responses=True, socket_timeout=1)
+    def _clear() -> None:
+        try:
+            keys = list(client.scan_iter(match="rl:register:*"))
+            if keys:
+                client.delete(*keys)
+        except Exception:
+            pass
+    _clear()
+    try:
+        yield
+    finally:
+        _clear()
+        client.close()

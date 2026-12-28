@@ -7,7 +7,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.core._signature import marker as _integrity_marker
 from app.core.entitlements import tenant_api_rpm
 from app.core.errors import (
     AppError,
@@ -43,8 +42,7 @@ logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="AI Short Drama API", version="1.3.6")
-    app.state.integrity = _integrity_marker()
+    app = FastAPI(title="AI Short Drama API", version="1.3.7")
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)

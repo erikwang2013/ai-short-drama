@@ -22,13 +22,19 @@ from app.core.config import get_settings
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
 from app.core.storage import get_storage
-from app.modules.v1.billing.service import available_credits, consume_direct
+from app.modules.v1.billing.service import (
+    available_credits,
+    consume_direct,
+    create_hold,
+    release_hold,
+    settle_hold,
+)
 from app.modules.v1.generation import credential_service, task_service, text_call
 from app.modules.v1.generation.models import GenerationTask
-from app.modules.v1.generation.pricing import estimate_credits
+from app.modules.v1.generation.pricing import estimate_credits, settled_amount
 from app.modules.v1.render import overlay_service
 from app.providers.base import AsrReq, ProviderError, ProviderResult
-from app.providers.registry import build_adapter, build_runtime
+from app.providers.registry import adapter_is_mock, build_adapter, build_runtime
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -78,6 +84,27 @@ def _audit_failed(
     )
 
 
+_BILLING_BLOCK_CODES = frozenset(
+    {
+        "INSUFFICIENT_AVAILABLE_CREDITS",
+        "SPEND_CAP_REACHED",
+        "BUDGET_EXCEEDED",
+        "TENANT_FROZEN",
+        "FEATURE_DISABLED",
+    }
+)
+
+
+def _release_hold_quietly(
+    session: Session, tenant_id: uuid.UUID, task_id: uuid.UUID
+) -> None:
+    try:
+        release_hold(session, tenant_id=tenant_id, task_id=task_id)
+    except AppError as exc:
+        if exc.code != "NOT_FOUND":
+            raise
+
+
 def _fail_task(
     session: Session,
     tenant_id: uuid.UUID,
@@ -85,6 +112,7 @@ def _fail_task(
     error_code: str,
     error: str,
 ) -> None:
+    _release_hold_quietly(session, tenant_id, task.id)
     task_service.fail_task(session, task, error_code=error_code, error=error)
     _audit_failed(session, tenant_id, task, error_code)
 
@@ -142,6 +170,9 @@ def _extract_audio(src: str, out: str) -> bytes:
         raise AppError("audio_extract_failed", "Audio extraction failed", 502) from exc
     if proc.returncode != 0 or not os.path.exists(out):
         raise AppError("audio_extract_failed", "Audio extraction failed", 502)
+    max_bytes = max(1, int(get_settings().ASR_MAX_AUDIO_MB)) * 1024 * 1024
+    if os.path.getsize(out) > max_bytes:
+        raise AppError("audio_too_large", "Extracted audio exceeds size limit", 502)
     with open(out, "rb") as fh:
         wav_bytes = fh.read()
     if not wav_bytes:
@@ -227,6 +258,7 @@ def _run_provider_loop(
     replace_existing: bool,
 ) -> None:
     last_code, last_error = "transient", "Transcription failed"
+    hold = None
     for entry in candidates[:2]:
         estimate_params = dict(entry.params or {})
         if entry.unit == "second" and duration_s > 0:
@@ -239,6 +271,25 @@ def _run_provider_loop(
                 session, tenant_id, task, "insufficient_credits", "Insufficient credits"
             )
             return
+        if hold is None and estimated > 0:
+            try:
+                hold = create_hold(
+                    session,
+                    tenant_id=tenant_id,
+                    task_id=task.id,
+                    amount=estimated,
+                    project_id=task.project_id,
+                    episode_id=task.episode_id,
+                    shot_id=task.shot_id,
+                    actor_id=task.created_by,
+                )
+            except AppError as exc:
+                if exc.code in _BILLING_BLOCK_CODES:
+                    _fail_task(
+                        session, tenant_id, task, exc.code.lower(), exc.message
+                    )
+                    return
+                raise
         attempt = task_service.start_attempt(
             session,
             task,
@@ -352,7 +403,21 @@ def _run_provider_loop(
             )
             _fail_task(session, tenant_id, task, "invalid", "too many overlays")
             return
-        cost_amount = _amount(result.cost_amount)
+        reported_cost = result.cost_amount
+        if adapter_is_mock(entry.adapter) and reported_cost <= 0:
+            cost_amount = _amount(Decimal("0"))
+        else:
+            cost_amount = _amount(
+                settled_amount(
+                    entry.unit_price,
+                    entry.unit,
+                    params=entry.params,
+                    raw=result.raw,
+                    meta=getattr(result, "meta", None),
+                    duration_s=duration_s,
+                    reported_cost=reported_cost,
+                )
+            )
         cost_credits = _credits(cost_amount * entry.credit_rate)
         task_service.finish_attempt(
             session,
@@ -362,7 +427,19 @@ def _run_provider_loop(
             cost_credits=cost_credits,
             duration_ms=result.duration_ms,
         )
-        if cost_credits > 0:
+        if hold is not None:
+            if cost_credits > 0:
+                available = available_credits(session, tenant_id)
+                if available + _credits(hold.amount) < cost_credits:
+                    raise AppError("INSUFFICIENT_CREDITS", "Insufficient credits", 402)
+            settle_hold(
+                session,
+                tenant_id=task.tenant_id,
+                task_id=task.id,
+                actual_credits=cost_credits,
+                provider_cost=cost_amount,
+            )
+        elif cost_credits > 0:
             consume_direct(
                 session,
                 tenant_id=task.tenant_id,
@@ -439,6 +516,16 @@ def _execute(session: Session, tenant_id: uuid.UUID, task: GenerationTask) -> No
         if not os.path.exists(src) or os.path.getsize(src) == 0:
             raise AppError("audio_extract_failed", "Source video is empty", 502)
         duration_s = _probe_duration(src)
+        max_duration = int(get_settings().ASR_MAX_SOURCE_DURATION_S)
+        if max_duration > 0 and duration_s > max_duration:
+            _fail_task(
+                session,
+                tenant_id,
+                task,
+                "duration_too_long",
+                f"Source duration exceeds {max_duration}s",
+            )
+            return
         wav_bytes = _extract_audio(src, out)
     _run_provider_loop(
         session,

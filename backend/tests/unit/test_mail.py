@@ -7,7 +7,7 @@ from email.message import EmailMessage
 
 import pytest
 
-from app.core.mail import SMTPMailer
+from app.core.mail import MailDeliveryError, SMTPMailer
 
 
 class _FakeSMTP:
@@ -72,7 +72,7 @@ def test_smtp_mailer_sends_html_with_tls_and_login(
     assert "<p>Hello</p>" in message.get_content()
 
 
-def test_smtp_mailer_logs_failure_without_raising(
+def test_smtp_mailer_logs_failure_and_raises(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     class _BrokenSMTP:
@@ -89,7 +89,8 @@ def test_smtp_mailer_logs_failure_without_raising(
         starttls=False,
     )
     with caplog.at_level(logging.ERROR):
-        mailer.send("to@example.test", "Subject", "<p>secret-token</p>")
+        with pytest.raises(MailDeliveryError):
+            mailer.send("to@example.test", "Subject", "<p>secret-token</p>")
     records = [record.getMessage() for record in caplog.records]
     assert any("email delivery failed" in item for item in records)
     assert all("secret-token" not in item for item in records)

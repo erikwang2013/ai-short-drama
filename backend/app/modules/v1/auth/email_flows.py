@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import audit
 from app.core.db import SessionLocal, with_tenant
 from app.core.errors import AppError
-from app.core.mail import get_mailer
+from app.core.mail import MailDeliveryError, get_mailer
 from app.core.security import hash_password, hash_token, verify_password
 from app.modules.v1.auth.emails import (
     render_email_change_confirm,
@@ -76,6 +76,13 @@ def _write_audit_in_session(
     )
 
 
+def _send_mail(to: str, subject: str, html: str) -> None:
+    try:
+        get_mailer().send(to, subject, html)
+    except MailDeliveryError as exc:
+        raise AppError("EMAIL_SEND_FAILED", "Failed to send email", 502) from exc
+
+
 def verify_email(raw_token: str, *, ip: str | None = None) -> None:
     _enforce_rate_limit(
         f"token:verify_email:{ip or 'unknown'}",
@@ -123,7 +130,7 @@ def resend_verification(
             session, tenant_id=tenant_id, user=user, action="auth.verify_email_resent"
         )
     subject, html = render_verify_email(display_name, raw_token)
-    get_mailer().send(email, subject, html)
+    _send_mail(email, subject, html)
 
 
 def forgot_password(email: str, *, ip: str | None = None) -> None:
@@ -155,7 +162,7 @@ def forgot_password(email: str, *, ip: str | None = None) -> None:
             session, tenant_id=tenant_id, user=user, action="auth.password_reset_requested"
         )
     subject, html = render_reset_password(display_name, raw_token)
-    get_mailer().send(user.email, subject, html)
+    _send_mail(user.email, subject, html)
 
 
 def reset_password(
@@ -267,9 +274,12 @@ def request_email_change(
             session, tenant_id=tenant_id, user=user, action="auth.email_change_requested"
         )
     subject, html = render_email_change_notice(display_name, new_email)
-    get_mailer().send(old_email, subject, html)
-    subject, html = render_email_change_confirm(display_name, raw_token)
-    get_mailer().send(new_email, subject, html)
+    try:
+        get_mailer().send(old_email, subject, html)
+        subject, html = render_email_change_confirm(display_name, raw_token)
+        get_mailer().send(new_email, subject, html)
+    except MailDeliveryError as exc:
+        raise AppError("EMAIL_SEND_FAILED", "Failed to send email", 502) from exc
 
 
 def confirm_email_change(raw_token: str, *, ip: str | None = None) -> None:

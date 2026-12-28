@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy import text as sql_text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -266,7 +267,20 @@ def import_script(
     text: str,
     actor_id: uuid.UUID | None,
 ) -> Episode:
-    episode = _alive_episode(session, tenant_id, episode_id)
+    # FOR NO KEY UPDATE serializes concurrent imports and structure requests without
+    # blocking on in-flight tasks' FK KEY SHARE locks (e.g. credit holds on the episode).
+    locked = session.scalar(
+        sql_text(
+            "SELECT id FROM erik_episode WHERE id = :id AND tenant_id = :tid "
+            "AND deleted_at IS NULL FOR NO KEY UPDATE"
+        ),
+        {"id": episode_id, "tid": tenant_id},
+    )
+    if locked is None:
+        raise AppError("NOT_FOUND", "Episode not found", 404)
+    episode = session.get(Episode, episode_id)
+    if episode is None:
+        raise AppError("NOT_FOUND", "Episode not found", 404)
     if not text.strip():
         raise AppError("VALIDATION_ERROR", "text must not be blank", 422)
     max_chars = resolve_entitlements(session, tenant_id).limits.max_script_chars

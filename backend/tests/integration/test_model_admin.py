@@ -719,7 +719,9 @@ def test_model_prices_versioning_effective_price_and_audit(
     assert update_audits[0].meta["fields"] == ["effective_from", "unit_price"]
     _assert_meta_clean(create_audits + update_audits)
 
-def test_admin_bootstrap_token_is_required_for_allowlisted_email(model_client: TestClient) -> None:
+def test_admin_bootstrap_token_is_required_for_allowlisted_email(
+    model_client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     other_admin = "other-admin@example.test"
     payload = {"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"}
     missing = model_client.post("/api/v1/auth/register", json=payload)
@@ -729,6 +731,18 @@ def test_admin_bootstrap_token_is_required_for_allowlisted_email(model_client: T
         "/api/v1/auth/register", json=payload, headers={"X-Admin-Bootstrap-Token": "wrong"}
     )
     assert wrong.status_code == 403
+    # With the token unconfigured, allowlisted admin emails cannot be registered at all.
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
+    get_settings.cache_clear()
+    unconfigured = model_client.post(
+        "/api/v1/auth/register",
+        json=payload,
+        headers={"X-Admin-Bootstrap-Token": "anything"},
+    )
+    assert unconfigured.status_code == 403
+    assert unconfigured.json()["code"] == "INVALID_ADMIN_BOOTSTRAP_TOKEN"
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "test-admin-bootstrap-token")
+    get_settings.cache_clear()
     created = model_client.post(
         "/api/v1/auth/register",
         json=payload,
@@ -746,14 +760,21 @@ def test_admin_bootstrap_token_is_required_for_allowlisted_email(model_client: T
 def test_unverified_admin_cannot_access_admin_endpoints(
     model_client: TestClient, app_db: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
-    get_settings.cache_clear()
     other_admin = "other-admin@example.test"
     created = model_client.post(
         "/api/v1/auth/register",
         json={"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"},
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
     )
     assert created.status_code == 201, created.text
+    # Simulate a legacy account registered before v1.3.4 (email not verified).
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE erik_app_user SET email_verified_at = NULL WHERE email = :e"),
+            {"e": other_admin},
+        )
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
+    get_settings.cache_clear()
     login_resp = model_client.post(
         "/api/v1/auth/login", json={"email": other_admin, "password": PASSWORD}
     )
@@ -769,16 +790,24 @@ def test_unverified_admin_cannot_access_admin_endpoints(
 
 
 def test_existing_unverified_admin_can_verify_with_bootstrap_token(
-    model_client: TestClient, monkeypatch: pytest.MonkeyPatch
+    model_client: TestClient,
+    app_db: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     other_admin = "other-admin@example.test"
-    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
-    get_settings.cache_clear()
     created = model_client.post(
         "/api/v1/auth/register",
         json={"email": other_admin, "password": PASSWORD, "display_name": "Other Admin"},
+        headers={"X-Admin-Bootstrap-Token": "test-admin-bootstrap-token"},
     )
     assert created.status_code == 201, created.text
+    with app_db.engine.begin() as conn:
+        conn.execute(
+            text("UPDATE erik_app_user SET email_verified_at = NULL WHERE email = :e"),
+            {"e": other_admin},
+        )
+    monkeypatch.setenv("PLATFORM_ADMIN_BOOTSTRAP_TOKEN", "")
+    get_settings.cache_clear()
     tokens = _login(model_client, other_admin)
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
     assert model_client.get("/api/v1/admin/providers", headers=headers).status_code == 403

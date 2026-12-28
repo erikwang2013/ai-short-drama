@@ -447,6 +447,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
   margin-bottom: 26px;
 }
 .hero-tagline strong { color: var(--cream); }
+.hero-note { color: var(--dim); font-size: 0.84rem; margin: 0 0 12px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 26px; }
 .hero-stats {
   display: flex; flex-wrap: wrap; gap: 8px 28px;
@@ -1376,7 +1377,8 @@ code {
 
 @media (max-width: 960px) {
   :root { --nav-h: 64px; }
-  .nav-toggle { display: inline-flex; }
+  html.nav-js .nav-toggle { display: inline-flex; }
+  html:not(.nav-js) .nav-toggle { display: none; }
   .nav-links {
     position: absolute;
     top: calc(100% + 1px);
@@ -1394,8 +1396,25 @@ code {
     max-height: calc(100svh - var(--nav-h));
     overflow-y: auto;
   }
-  .nav-open .nav-links { display: flex; }
-  .nav-links a { min-height: 48px; padding: 12px 14px; font-size: 1rem; border-radius: 12px; }
+  html.nav-js.nav-open .nav-links { display: flex; }
+  html:not(.nav-js) .nav-bar { flex-wrap: wrap; row-gap: 8px; }
+  html:not(.nav-js) nav { order: 3; flex-basis: 100%; }
+  html:not(.nav-js) .nav-links {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-height: none;
+    overflow: visible;
+  }
+  html:not(.nav-js) .nav-links a { min-height: 40px; padding: 8px 10px; font-size: 0.9rem; }
+  html.nav-js .nav-links a { min-height: 48px; padding: 12px 14px; font-size: 1rem; border-radius: 12px; }
   .nav-bar { position: relative; width: calc(100% - 32px); gap: 10px; }
   .nav-actions { margin-left: auto; }
   .nav-search-label { display: none; }
