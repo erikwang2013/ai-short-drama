@@ -7,8 +7,8 @@ Stdlib only. Verifies pages, relative links/anchors, localized assets, meta/SEO 
 busuanzi snippet, language switches, search index, sitemap/robots and SVG constraints.
 
 Usage:
-    python3 site/tools/check_site.py          # static checks
-    python3 site/tools/check_site.py --http   # also serve the site and fetch every page
+    python3 deploy/site/tools/check_site.py          # static checks
+    python3 deploy/site/tools/check_site.py --http   # also serve the site and fetch every page
 """
 import argparse
 import functools
@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3] / "site"
 SITE_URL = "https://package.erik.xyz/ai-short-drama/"
 ERIK_URL = "https://erik.xyz"
 GITHUB_URL = "https://github.com/erikwang2013/ai-short-drama"
@@ -532,24 +532,14 @@ def check_search_data(res):
 
 
 def check_static(res):
-    for rel in ("README.md", "README.project.md", "robots.txt", "sitemap.xml", "favicon.svg",
+    for rel in ("robots.txt", "sitemap.xml", "favicon.svg",
                 "assets/css/main.css", "assets/js/main.js", "assets/js/hero3d.js", "assets/js/search-data.js",
                 "assets/vendor/three.min.js", "assets/img/og-zh.svg", "assets/img/og-en.svg", "assets/img/og-zh.png", "assets/img/og-en.png"):
         if not (ROOT / rel).exists():
             res.err(rel, "required file missing")
-    # README.project.md matches repo README.md
-    repo_readme = ROOT.parent / "README.md"
-    if repo_readme.exists() and (ROOT / "README.project.md").exists():
-        if repo_readme.read_bytes() != (ROOT / "README.project.md").read_bytes():
-            res.err("README.project.md", "differs from repository README.md — re-copy it")
-        else:
-            res.ok("README.project.md mirrors repository README.md")
     three = ROOT / "assets/vendor/three.min.js"
     if three.exists() and three.stat().st_size < 100 * 1024:
         res.err("three.min.js", "vendor file looks truncated")
-    # tools dir
-    if not (ROOT / "tools/check_site.py").exists():
-        res.err("tools/check_site.py", "missing")
 
     # launch film media (poster + mp4 copied from docs/media/cinetic/out/)
     mp4 = ROOT / "assets/media/cinetic-launch.mp4"
@@ -622,10 +612,17 @@ def check_static(res):
         enames = {p.name for p in en_dir.glob("*.svg")}
         if znames != enames:
             res.err("assets/img", f"zh/en image sets differ: {sorted(znames ^ enames)}")
-        for need in SVG_DIAGRAMS + ["donate-wechat", "donate-alipay"]:
+        for need in SVG_DIAGRAMS:
             for d, lab in ((zh_dir, "zh"), (en_dir, "en")):
                 if f"{need}.svg" not in {p.name for p in d.glob("*.svg")}:
                     res.err(f"assets/img/{lab}", f"missing {need}.svg")
+        for need in ("donate-wechat", "donate-alipay"):
+            for d, lab in ((zh_dir, "zh"), (en_dir, "en")):
+                fp = d / f"{need}.png"
+                if not fp.exists():
+                    res.err(f"assets/img/{lab}", f"missing {need}.png")
+                elif fp.read_bytes()[:8] != b"\x89PNG\r\n\x1a\n":
+                    res.err(f"assets/img/{lab}", f"{need}.png is not a PNG file")
     svgs = list((ROOT / "assets/img").rglob("*.svg"))
     for svg in svgs:
         sz = svg.stat().st_size
@@ -689,9 +686,6 @@ def run_static():
             check_404_extra(rel, pg, res)
         if rel in ("usage.html", "en/usage.html"):
             raw = (ROOT / rel).read_text(encoding="utf-8")
-            want = "../README.project.md" if rel.startswith("en/") else "README.project.md"
-            if f'href="{want}"' not in raw:
-                res.err(rel, f"usage page must link {want}")
             for phrase in ("/api/v1", "/api/v2", "X-API-Version", "/healthz", "/readyz"):
                 if phrase not in raw:
                     res.err(rel, f"API versioning callout missing phrase {phrase!r}")
@@ -737,7 +731,6 @@ def run_http(sizes, res):
             ("assets/img/en/pipeline.svg", (ROOT / "assets/img/en/pipeline.svg").stat().st_size),
             ("assets/media/cinetic-poster.png", (ROOT / "assets/media/cinetic-poster.png").stat().st_size),
             ("assets/media/cinetic-launch.mp4", (ROOT / "assets/media/cinetic-launch.mp4").stat().st_size),
-            ("README.project.md", (ROOT / "README.project.md").stat().st_size),
         ]
         for rel, size in targets:
             label = rel or "(root)"
@@ -769,7 +762,7 @@ def main():
     for rel, n in sizes:
         print(f"  {n:7d}  {rel}")
     for f in ("assets/css/main.css", "assets/js/main.js", "assets/js/hero3d.js", "assets/js/search-data.js",
-              "assets/vendor/three.min.js", "sitemap.xml", "robots.txt", "README.project.md", "README.md"):
+              "assets/vendor/three.min.js", "sitemap.xml", "robots.txt"):
         p = ROOT / f
         if p.exists():
             print(f"  {p.stat().st_size:7d}  {f}")

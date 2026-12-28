@@ -400,7 +400,7 @@ $DC down -v
 
 ## 7. 静态站点
 
-静态官网源码与站点镜像配置（`site/`、`deploy/site/`）随主分支发布，部署说明见本文件及 `site/README.md`。
+静态官网源码与站点镜像配置（`site/`、`deploy/site/`）随主分支发布，部署说明见本文件及 `deploy/site/README.md`。
 
 ---
 

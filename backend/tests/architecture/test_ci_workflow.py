@@ -188,5 +188,5 @@ def test_architecture_job_validates_compose_and_shell_syntax() -> None:
 
 def test_site_job_runs_static_and_browser_checks() -> None:
     text = _step_text(_jobs()["site"])
-    assert "site/tools/check_site.py" in text
-    assert "site/tools/check_ui.py --require-browser" in text
+    assert "deploy/site/tools/check_site.py" in text
+    assert "deploy/site/tools/check_ui.py --require-browser" in text

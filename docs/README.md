@@ -32,7 +32,7 @@
 | 模型网关（dev） | [model-gateway.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/model-gateway.md) | 多模型接入配置、路由解析、BYOK、计价 |
 | 架构评审 / 决策（dev） | [architecture-review.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review.md)、[architecture-review-r2.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-review-r2.md)、[architecture-readiness.md](https://github.com/erikwang2013/ai-short-drama/blob/dev/docs/architecture-readiness.md)、[adr/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/adr) | 两轮架构评审、就绪清单（PoC/阈值/CI 护栏）、ADR-0001..0006 |
 | 开发任务（dev） | [superpowers/plans/](https://github.com/erikwang2013/ai-short-drama/tree/dev/docs/superpowers/plans) | 历史 67 项基线计划（W1–W10）与大数据分析链路实施计划（2026-12-28）；当前剩余任务见 [development-plan.md](development-plan.md) |
-| 静态官网 | [site/README.md](../site/README.md) | 中英文官网（12 页、独立语言图片、three.js、搜索、灯箱、404、SEO，聚焦已发布能力与版本记录） |
+| 静态官网 | [deploy/site/README.md](../deploy/site/README.md) | 中英文官网（12 页、独立语言图片、three.js、搜索、灯箱、404、SEO，聚焦已发布能力与版本记录） |
 | 图片素材 | [assets/](assets/)、[../assets/pet/](../assets/pet/) | 中英文章节图：架构设计、功能设计、请求周期、生命周期、流水线、模型网关；项目宠物「小剧灵」7 形态 |
 
 ## 当前交付状态（2026-12-28，v1.3.7）
@@ -61,7 +61,7 @@
 | **v1.3.1 业务关停开关**（迁移 `0006_feature_switches` 新增 `erik_feature_switch`（全局配置，无 RLS，`app_rls` 仅 SELECT）；8 项开关：`registration`/`tenant_creation`/`member_invite`/`file_upload`/`llm_generation`/`asr_captions`/`video_export`/`billing_hold`；`GET/PATCH /admin/switches`、`GET /system/switches`；关闭返回 503 `FEATURE_DISABLED`；覆盖 API 与目录/worker 路径并写审计） | ✅ 已交付 |
 | 剩余任务（A3–A12 资产/大文件/批量/搜索/导入迁移；G2–G12 生成/计费/回调；R1–R15 审片/多镜头渲染/通知/视觉一致性/多候选/时间线/协作/通知渠道/实时协作；O1–O15 运营/运维/数据治理/告警/模板/客户成功/试点运营/审批流；FE1–FE11 前端；S1–S11 安全/服务账号/AI 合规/SSO与数据驻留；L1–L8 适配器/真实审核/模型评估/生命周期；T1–T9 基础设施/HA/媒体分发/公平调度/BI；Px1–Px13 文档/前端基座/分析/设计系统/法务/多语言/白标/开发者门户；D1–D9 债务/幂等 outbox/渐进发布/质量与发布工程；B1–B5 商业化/商业运营/财务自动化；X1–X3 Walking Skeleton/Iter0 治理/客户验证与成本定价） | ⏳ 按 [development-plan.md](development-plan.md)（v1.4–v1.6，125 项任务）实施 |
 | Docker 部署（`backend/Dockerfile`、`deploy/scripts/install.sh`、`deploy/scripts/deploy.sh`、`docs/deploy/docker.md`；静态站镜像 `deploy/site/` 随主分支发布） | ✅ 已交付 |
-| 静态官网（中英文 12 页、独立语言图片、three.js、搜索、灯箱、打赏二维码占位、404、SEO） | ✅ 已交付（`site/`，随主分支发布；已同步 v1.3.7，聚焦已发布能力与版本记录） |
+| 静态官网（中英文 12 页、独立语言图片、three.js、搜索、灯箱、打赏二维码、404、SEO） | ✅ 已交付（`site/`，随主分支发布；已同步 v1.3.7，聚焦已发布能力与版本记录） |
 | 项目宠物「小剧灵」7 形态 + README 横排 + 中英文 README 互链 + Apache-2.0 | ✅ 已交付 |
 | 发布影片（Cinetic Studio 方案 A：21.5s 1080p30 原创合成配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 | OpenAPI 快照与文档同步（`docs/openapi.json`、架构/功能/部署文档、README 中英文） | ✅ 已交付 |

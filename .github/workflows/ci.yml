@@ -146,11 +146,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Check static site (dev branch only)
-        if: hashFiles('site/tools/check_site.py') != ''
-        run: python3 site/tools/check_site.py
+        if: hashFiles('deploy/site/tools/check_site.py') != ''
+        run: python3 deploy/site/tools/check_site.py
       - name: Browser UI/accessibility checks (dev branch only)
-        if: hashFiles('site/tools/check_ui.py') != ''
+        if: hashFiles('deploy/site/tools/check_ui.py') != ''
         run: |
           python3 -m pip install playwright
           python3 -m playwright install --with-deps chromium
-          python3 site/tools/check_ui.py --require-browser
+          python3 deploy/site/tools/check_ui.py --require-browser

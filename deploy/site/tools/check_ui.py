@@ -6,9 +6,9 @@
 Requires Python Playwright with a Chromium browser available (optional dev tool;
 not needed for the static site itself). Run from the repository root:
 
-    python3 site/tools/check_ui.py
-    PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 site/tools/check_ui.py
-    python3 site/tools/check_ui.py --require-browser   # fail if browser is missing
+    python3 deploy/site/tools/check_ui.py
+    PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 deploy/site/tools/check_ui.py
+    python3 deploy/site/tools/check_ui.py --require-browser   # fail if browser is missing
 """
 from __future__ import annotations
 
@@ -20,8 +20,9 @@ import sys
 import threading
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-AXE_CORE = ROOT / "tools" / "axe.min.js"
+TOOLS = Path(__file__).resolve().parent
+ROOT = TOOLS.parents[2] / "site"
+AXE_CORE = TOOLS / "axe.min.js"
 PAGES = [
     "index.html", "about.html", "changelog.html", "install.html", "usage.html", "404.html",
     "en/index.html", "en/about.html", "en/changelog.html", "en/install.html", "en/usage.html", "en/404.html",
@@ -202,10 +203,14 @@ def _check_modal_focus(page: object, checks: Checks, lang: str) -> None:
         checks.err(f"{lang}: donate modal did not open")
         return
     body_text = modal.inner_text()  # type: ignore[attr-defined]
-    if "erik@erik.xyz" in body_text and "示意二维码" not in body_text:
-        checks.ok(f"{lang}: donate modal shows contact instead of placeholder QR")
+    qr_srcs = page.evaluate(  # type: ignore[attr-defined]
+        "() => Array.from(document.querySelectorAll('#donate-modal .donate-item img')).map(i => i.getAttribute('src') || '')"
+    )
+    has_qr = (len(qr_srcs) == 2 and all(s.startswith(("assets/img/", "../assets/img/")) and "donate-" in s and s.endswith(".png") for s in qr_srcs))
+    if has_qr and "示意二维码" not in body_text and "placeholder" not in body_text.lower():
+        checks.ok(f"{lang}: donate modal shows real QR codes")
     else:
-        checks.err(f"{lang}: donate modal still shows placeholder QR or misses contact")
+        checks.err(f"{lang}: donate modal missing real QR codes or still shows placeholder")
     _check_axe_state(page, checks, f"{lang}: donate modal open")
     for _ in range(4):
         page.keyboard.press("Tab")  # type: ignore[attr-defined]

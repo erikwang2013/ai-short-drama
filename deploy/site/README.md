@@ -19,11 +19,6 @@ site/
 ├── favicon.svg
 ├── robots.txt                                 # 含 Sitemap 绝对地址
 ├── sitemap.xml                                # 10 个 URL（zh + en），含 xhtml:link 语言替代
-├── README.md                                  # 本文件：部署与维护说明
-├── README.project.md                          # 项目仓库 README.md 的副本（站内“参考 README”）
-├── tools/check_site.py                        # 静态站点自检脚本（仅依赖 Python 3 标准库）
-├── tools/check_ui.py                          # 浏览器交互 / 无障碍冒烟测试（可选，需 Playwright）
-├── tools/axe.min.js                           # vendored axe-core 4.10.2（MPL-2.0，WCAG A/AA 审计）
 └── assets/
     ├── css/main.css                           # 全部样式（设计变量、响应式、深色电影感主题）
     ├── js/main.js                             # i18n、搜索、灯箱缩放、弹窗与焦点管理、返回顶部等
@@ -40,6 +35,19 @@ site/
         └── en/                                # 英文图表与赞赏码（与 zh/ 独立）
 ```
 
+不属于静态站点的部署配置、维护说明与校验工具统一放在 `deploy/site/`（不在 `site/` 内）：
+
+```
+deploy/site/
+├── README.md                                  # 本文件：部署与维护说明
+├── Dockerfile                                 # 站点镜像（nginx，仅 COPY 页面 / en/ / assets/）
+├── nginx.conf                                 # 子路径托管配置
+└── tools/
+    ├── check_site.py                          # 静态站点自检脚本（仅依赖 Python 3 标准库）
+    ├── check_ui.py                            # 浏览器交互 / 无障碍冒烟测试（可选，需 Playwright）
+    └── axe.min.js                             # vendored axe-core 4.10.2（MPL-2.0，WCAG A/AA 审计）
+```
+
 ## 本地预览
 
 ```bash
@@ -54,13 +62,13 @@ python3 -m http.server 8765
 运行自检（页面存在性、链接/资源解析、图片 alt/本地化、语言切换、busuanzi、搜索索引锚点、sitemap 等）：
 
 ```bash
-python3 site/tools/check_site.py
+python3 deploy/site/tools/check_site.py
 # 带本地 HTTP 验证（可选）：
-python3 site/tools/check_site.py --http
-# 浏览器交互 / 无障碍冒烟（可选，需要 Python Playwright 与 Chromium；使用 vendored axe-core 4.10.2（MPL-2.0，见 site/tools/axe.min.js 文件头）做 WCAG A/AA 审计）
-PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 site/tools/check_ui.py
+python3 deploy/site/tools/check_site.py --http
+# 浏览器交互 / 无障碍冒烟（可选，需要 Python Playwright 与 Chromium；使用 vendored axe-core 4.10.2（MPL-2.0，见 deploy/site/tools/axe.min.js 文件头）做 WCAG A/AA 审计）
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome python3 deploy/site/tools/check_ui.py
 # CI / 发布前使用严格模式：缺少 Playwright 或 Chromium 时返回非零，不再静默跳过
-python3 site/tools/check_ui.py --require-browser
+python3 deploy/site/tools/check_ui.py --require-browser
 ```
 
 ## 部署到子路径 `/ai-short-drama/`
@@ -134,23 +142,18 @@ server {
   - 项目介绍：`#positioning #principles #objects #modes #architecture #consistency #gateway #security #stack`
   - 版本日志：`#v136 #v135 #v134 #v133 #v132 #v131 #v130 #v121 #v120 #v110 #v100`
   - 安装文档：`#prerequisites #oneclick #quickstart #env #storage #providers #structure #troubleshooting`
-  - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq #readme`
+  - 使用说明：`#workflow #modes #roles #billing #export #captions #switches #endpoints #api #faq`
 - **搜索索引**：`assets/js/search-data.js` 导出 `window.SITE_SEARCH = { zh: [...], en: [...] }`。每条为 `{ title, url, section, text, keywords }`；`url` 为相对站点根的路径加锚点（英文条目前缀 `en/`）。新增/删除页面或锚点时请同步更新，并运行 `check_site.py` 校验锚点存在；当前每个语言 42 条，`check_site.py` 上限已调整为 60 条，后续发版请定期裁剪过旧 changelog 条目。
 - **i18n**：页脚阅读数文案通过 `data-i18n="post.readA"` / `"post.readB"` 由 `main.js` 翻译（中文：阅读 / 次 👀；英文：Read / views 👀）。其余页面文案为静态双语。
-- **参考 README**：`README.project.md` 是仓库根 `README.md` 的完整副本（中文原文），供站内 [usage.html](usage.html#readme) 的“参考 README”链接离线查阅；仓库 README 更新后请同步复制：
-
-  ```bash
-  cp README.md site/README.project.md
-  ```
 - **发布影片**：首页 `#film` 使用 `assets/media/cinetic-launch.mp4` 与 `cinetic-poster.png`；更新影片时从仓库 `docs/media/cinetic/out/` 重新复制同名文件即可，保持 `<video>` 的 `controls preload="none" playsinline poster="..." width="1280" height="720"`（无 `autoplay`）。
 - **sitemap.xml / robots.txt**：域名或页面增减时同步更新；`robots.txt` 中的 Sitemap 为绝对地址 `https://package.erik.xyz/ai-short-drama/sitemap.xml`。
 - **OG 图**：全部页面 `<meta property="og:image">` / `twitter:image` 使用 `assets/img/og-zh.png` / `og-en.png`（1200×630 PNG，兼容主流社交平台）；同名 SVG 作为可编辑源文件保留，`check_site.py` 校验 PNG 尺寸与 SVG viewBox。
 
-## 上线前必须替换的占位内容
+## 占位内容与版本说明
 
-- **赞赏二维码尚未配置真实收款码**：中文 `assets/img/zh/donate-{wechat,alipay}.svg` 与英文 `assets/img/en/donate-{wechat,alipay}.svg` 仍为示意占位文件（校验脚本要求这些文件存在），但各页面赞赏弹窗已移除占位二维码展示，改为联系 `erik@erik.xyz`。获得真实收款码后：用真实图片覆盖同名文件（保持约 420×500 比例），再把各页 `#donate-modal` 的 `.donate-body` 恢复为二维码网格（`class="zoomable"`、`alt` 使用真实描述，移除“示意占位”文案）。中英文图片集相互独立，可分别放置不同收款码。
+- **赞赏二维码**：真实收款码来自仓库 `docs/weixinpay.png`（微信支付）与 `docs/alipay.png`（支付宝），已复制为中文 `assets/img/zh/donate-{wechat,alipay}.png` 与英文 `assets/img/en/donate-{wechat,alipay}.png`（`zh/` 与 `en/` 各自独立，可分别替换）；各页 `#donate-modal` 的 `.donate-body` 使用二维码网格（`class="zoomable"`、可点击放大）。更换收款码时重新复制并同步页面中的 `width` / `height`（当前微信 386×423、支付宝 412×450）。
 - 其余图表（pipeline、architecture、modes、consistency、model-gateway、security）均为产品与架构信息图，中英文各自独立；内容若随文档更新，请同步更新对应 SVG 的 `<title>` / `<desc>` 与页面 `alt`。
-- 站点当前描述的是 **v1.3.7（2026-12-28）**：v1.3.7 为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变；此前 v1.3.6 为文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` 与 Flink + Paimon + Doris `lakehouse` 两种模式，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9；三层默认关闭：`ANALYTICS_MODE=off`、平台开关 `analytics_warehouse` `default_enabled=False`、独立 Compose `analytics` profile；只读 `erik_ro`、租户隔离、导出审计、不落 PII），同步文档、OpenAPI 版本 1.3.6 与静态站点；无后端运行时 / 迁移 / API 契约变更。此前 **v1.3.5（2026-12-27）**：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 适配器（未配置时 `ConsoleMailer` 仅记录主题）、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径对齐；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 inert、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`site/tools/check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；v1.3.4 的安全与就绪加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录；首页 / 项目介绍 / 使用说明另含 AI 视频生成规划（v1.4–v1.6：图生视频 G5a–G5c / G7 / G12 / L3，当前仅 mock / 默认视频适配器）说明。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明、搜索索引与 `README.project.md`。
+- 站点当前描述的是 **v1.3.7（2026-12-28）**：v1.3.7 为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变；此前 v1.3.6 为文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` 与 Flink + Paimon + Doris `lakehouse` 两种模式，默认关闭，13 项 / ≈14.5 人日，P2 backlog 扩展 T9；三层默认关闭：`ANALYTICS_MODE=off`、平台开关 `analytics_warehouse` `default_enabled=False`、独立 Compose `analytics` profile；只读 `erik_ro`、租户隔离、导出审计、不落 PII），同步文档、OpenAPI 版本 1.3.6 与静态站点；无后端运行时 / 迁移 / API 契约变更。此前 **v1.3.5（2026-12-27）**：完成账号恢复、SMTP 邮件投递与可复现构建加固——新增 `POST /api/v1/auth/verify-email/bootstrap`（`X-Admin-Bootstrap-Token`，写入 `auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 适配器（未配置时 `ConsoleMailer` 仅记录主题）、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径对齐；静态站点补充 CSP / HSTS / X-Frame-Options / Permissions-Policy 安全头、搜索弹窗 ARIA 与背景 inert、移动导航 Esc 与焦点归还、灯箱焦点归还、影片文字稿，`deploy/site/tools/check_ui.py` 扩展至 53 项通过并支持 `--require-browser`，生产镜像排除测试工具；v1.3.4 的安全与就绪加固、v1.3.3 的一键安装运行链路修复与手动触发 CI、v1.3.2 的一键安装脚本（`./deploy/scripts/install.sh`）、v1.3.1 的 8 个运行时业务开关、v1.3.0 的视频导出与语音字幕 / 文字叠加、v1.2.x 的计费核心、限流与双对象存储继续可用。静态站点聚焦已发布能力与版本记录；首页 / 项目介绍 / 使用说明另含 AI 视频生成规划（v1.4–v1.6：图生视频 G5a–G5c / G7 / G12 / L3，当前仅 mock / 默认视频适配器）说明。发版时请同步更新首页首屏徽标、版本日志、安装 / 使用文档说明与搜索索引。
 
 ## 交互与可访问性要点
 

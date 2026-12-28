@@ -204,7 +204,7 @@
     pushLayer(modal, doc.activeElement, { trap: modal.querySelector('.modal__dialog') || modal });
     var target = focusTarget || modal.querySelector('.modal__dialog');
     if (target && target.focus) {
-      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      if (!target.matches('a[href], button, input, select, textarea') && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
     }
   }

@@ -153,6 +153,8 @@ ai-short-drama/
 │   ├── architecture.md          # 架构与技术文档
 │   ├── deploy/docker.md         # Docker 部署与使用说明（含 MinIO/oss 切换）
 │   ├── openapi.json             # OpenAPI 快照（scripts/export_openapi.py 生成）
+│   ├── weixinpay.png            # 微信支付赞赏码
+│   ├── alipay.png               # 支付宝赞赏码
 │   ├── media/cinetic/           # 发布影片源码、分镜与成片
 │   └── assets/{zh,en}/          # 架构/功能/请求周期/生命周期/流水线/模型网关等 SVG 图（中英）
 └── docker-compose 见 deploy/compose/
@@ -307,6 +309,14 @@ cd backend && uv sync --frozen && uv run alembic upgrade head && uv run pytest -
 ![小剧灵·挥手](assets/pet/readme/pet-wave.svg) ![小剧灵·待机](assets/pet/readme/pet-idle.svg) ![小剧灵·思考](assets/pet/readme/pet-think.svg) ![小剧灵·写码](assets/pet/readme/pet-code.svg) ![小剧灵·奔跑](assets/pet/readme/pet-run.svg) ![小剧灵·庆祝](assets/pet/readme/pet-celebrate.svg) ![小剧灵·睡觉](assets/pet/readme/pet-sleep.svg)
 
 挥手（README 顶部 / 官网首页）· 待机（页面点缀）· 思考（项目介绍）· 写码（安装文档）· 奔跑（官网返回顶部，无文字）· 庆祝（版本发布）· 睡觉（404 页面）
+
+## 赞赏支持
+
+如果这个项目对你有帮助，欢迎扫码赞赏支持作者：
+
+| 微信支付 | 支付宝 |
+|---|---|
+| ![微信支付赞赏码](docs/weixinpay.png) | ![支付宝赞赏码](docs/alipay.png) |
 
 ## 开源协议
 
