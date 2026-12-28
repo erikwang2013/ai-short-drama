@@ -22,7 +22,7 @@
 | 架构 / 技术 | [architecture.md](architecture.md) | 架构总览、模块化单体、数据架构、异步任务、模型网关、媒体/渲染链路、安全、部署、技术选型、演进阈值 |
 | 接口契约 | [openapi.json](openapi.json) | OpenAPI 快照（由 `backend/scripts/export_openapi.py` 确定性生成；CI 校验与提交一致） |
 | 功能深拆 | [feature-breakdown.md](feature-breakdown.md) | 当前项目功能全景深拆：领域能力/API/数据模型/状态机/缺口与质量现状 |
-| 开发任务规划 | [development-plan.md](development-plan.md) | v1.4–v1.6 详细开发任务规划：125 项可执行任务、依赖/并行/里程碑/分工/验收门禁与近期启动清单 |
+| 开发任务规划 | [development-plan.md](development-plan.md) | v1.4–v1.6 详细开发任务规划：125 项可执行任务、依赖/并行/里程碑/分工/验收门禁与近期启动清单；AI 视频生成（图生视频）G5a–G5c / G7 / G12 / L3 为 v1.4–v1.6 主线（当前仅 mock / 默认视频适配器） |
 | 大数据分析链路规划 | [superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md) | Flink 直写 Doris（`doris_direct`）/ Flink + Paimon + Doris（`lakehouse`）两种模式：默认关闭三层机制、启用阈值、13 项任务 / ≈14.5 人日（P2 backlog，扩展 T9） |
 | 部署运维 | [deploy/docker.md](deploy/docker.md) | Docker Compose、环境变量、MinIO/oss、备份恢复、排障 |
 | 发布影片 | [media/cinetic/README.md](media/cinetic/README.md) | Cinetic 发布影片（21.5s · 1920×1080 · 30fps）：分镜、源码、原创配乐、重建说明 |

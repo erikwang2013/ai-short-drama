@@ -122,6 +122,7 @@
   <ul class="ticks ticks--violet">
     <li><strong>Tasks and attempts</strong>: every model call lands in <code>generation_attempt</code>; <code>generation_task</code> keeps totals only. Stale results are dropped by <code>shot_rev</code>.</li>
     <li><strong>Two-phase video</strong>: <code>video.submit → providers.poll_jobs (beat 10s) → video.finalize</code>; workers never sleep on long jobs.</li>
+    <li><strong>AI video generation plan</strong>: image-to-video (shot keyframe as the first frame) with G5a–G5c two-phase tasks, G7 generation endpoints / rerun / batch, G12 callback webhooks and the L3 real video adapter on the v1.4–v1.6 mainline; only mock / default video adapters exist today, and real video generation is not delivered yet.</li>
     <li><strong>Render snapshot</strong>: <code>render_job.shot_versions</code> reads approved versions only; editing shots during a render never touches queued jobs.</li>
     <li><strong>9 Celery queues</strong>: <code>orchestration</code> · <code>llm</code> · <code>image</code> · <code>video</code> · <code>audio</code> · <code>moderation</code> · <code>check</code> · <code>render</code> · <code>media</code>.</li>
     <li><strong>Rerun failures only</strong>: failed tasks can be retried without overwriting approved versions; batch reruns respect <code>locked</code>.</li>

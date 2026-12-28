@@ -191,6 +191,7 @@
   <figcaption><span><b>Six-stage production pipeline</b> Script → Storyboard → Assets → Generate → Review → Render, with moderation, consent, credit holds and AI labels running across every stage.</span><span class="zoom-hint">Click image to zoom</span></figcaption>
 </figure>
     <div class="pet-tip"><img src="../assets/img/pet/pet-think.svg" alt="Drama Sprite thinking" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>Drama Sprite:</b> Human review is a feature, not a patch — rule checks (<code>continuity_check</code>) go first, and a reviewer makes the final call. <a href="usage.html#workflow">See the full workflow →</a></div></div>
+    <div class="callout callout--amber mt-2"><div class="callout-title">AI video generation plan (v1.4–v1.6)</div><p>Image-to-video with the two-phase <code>video.submit → providers.poll_jobs → video.finalize</code> flow (G5a–G5c), generation endpoints / rerun / batch (G7), provider callback webhooks (G12) and a real video adapter (L3, at least one commercially selected vendor) are on the v1.4–v1.6 mainline; only <code>video_mock</code> / <code>video_default</code> adapters exist today, and real video generation is not delivered yet. <a href="usage.html#workflow">See the usage guide →</a></p></div>
   </div>
 </section><section class="section" id="modes">
   <div class="wrap">

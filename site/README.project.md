@@ -10,7 +10,7 @@
 
 ## 项目简介
 
-AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产状态管理系统**：
+AI 短剧生产系统是支持 AI 视频生成的**短剧生产状态管理系统**：
 
 - **结构化镜头（Shot）是核心聚合根**：景别、机位、运镜、动作、对白、情绪、时长、资产绑定、连续性锚点全部落库，由状态机驱动。
 - **资产库保障一致性**：角色 / 场景 / 道具 / 服装 / 风格统一为 `erik_asset + erik_asset_version`；参考图注入 + 轴线/站位约束 + 生成后规则校验 + 人工审片，四层保障。
@@ -18,6 +18,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 - **审片与版本保障可交付**：审片队列、版本快照与恢复、FFmpeg 分阶段合成导出、AI 生成显式 + 隐式标识。
 - **多租户与计费支撑三类客户**：同一内核，通过 `erik_plan + erik_tenant.settings` 配置化出三种模式与计费。
 - **模型网关隔离供应商**：`erik_provider → erik_provider_model → erik_model_route → erik_model_price` 全部 DB 驱动，多模型接入、按用途路由、transient fallback、租户 BYOK。
+- **AI 视频生成是 v1.4–v1.6 规划主线**：图生视频两段式 `video.submit → providers.poll_jobs → video.finalize`、生成端点 / 重跑 / 批量（G5a–G5c、G7）、供应商回调 Webhook（G12）与真实视频适配器（L3）列入 v1.4.0「可生成」与 v1.6.0「可试点」；当前仅内置 mock / 默认视频适配器，真实视频生成尚未交付。
 - **安全是默认值**：PostgreSQL RLS + 对象级授权、上传扫描、审核门禁、授权留痕、计费预扣、审计留痕、SSRF/沙箱等安全基线。
 
 当前版本 **v1.3.7**：安全、计费、可靠性与运维加固发布——关闭 nginx `/upload/` 免签读取旁路，上传代理 `:8090` 仅接受 POST/PUT 并拒绝匿名读取；真实 LLM/ASR 适配器按实际用量 / 成本结算（单位感知 `settled_amount`，缺省回退估算），文本 / 字幕任务接入 `create_hold` / `settle_hold` / `release_hold`，直接扣费补齐租户冻结、每日上限、项目 / 剧集 / 镜头预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册接口新增独立限流（20 次 / 15 分钟 / IP），平台管理员白名单邮箱始终要求引导令牌，SMTP 投递失败返回 502 `EMAIL_SEND_FAILED`；生产配置校验强制 HTTPS 来源、强引导令牌与密钥；脚本 / 分镜入队失败补偿与 503 错误码，脚本并发导入以 `FOR NO KEY UPDATE` 标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕增加时长与音频大小上限，渲染租约提升至 2400s 并按 claim token 防止旧 worker 覆盖，Compose 增加重启策略 / 日志轮转 / 资源限制，CI 在 push / PR 触发并纳入静态站点与 Compose / shell 校验，静态站点修复无 JS 移动导航 / 焦点顺序并明确披露不含前端工作台。本版本 OpenAPI 仍为 91 paths / 120 operations（`info.version` 更新为 1.3.7），无数据库迁移、14 个 Compose 服务不变；包含 v1.3.6 大数据分析链路规划、v1.3.5 账号恢复 / SMTP / 可复现构建、v1.3.4 安全与就绪加固、v1.3.3 一键安装修复、v1.3.2 一键安装脚本、v1.3.1 业务开关、v1.3.0 视频导出与字幕 / 文字叠加及 v1.2.x 计费与双存储能力。静态官网（已同步 v1.3.7，位于 `site/`）与开发文档随主分支发布。
@@ -64,7 +65,7 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 分镜 | 场景/镜头 CRUD、`rev` 乐观锁、锁定、排序、复制、批量更新、对白行、按场景分镜生成与整集 fan-out、Preflight | ✅ 已交付 |
 | 模型网关 | Provider/Model/Route/Price 配置、加密凭据与 BYOK、参数合并与能力校验、transient fallback、直接扣费、模型目录与默认 seed、国内外主流大模型预设 | ✅ 已交付（真实图像/视频/语音供应商实现按商务接入） |
 | 上传与资产 | 预签名上传（MinIO / oss，POST/PUT）、完成确认与配额、Magic bytes/ClamAV/去 EXIF/媒体审核 | 🟡 已交付上传与扫描；资产版本 / 授权 / 绑定 / 派生尚未提供 |
-| 生成与导出 | 关键帧、视频（两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | 🟡 已交付视频导出（20 平台预设 / 5 分辨率 / 7 比例 / 帧调整 / 文字烧录 / AI 标识）与 ASR 语音字幕 / 文字叠加；其余媒体生成与审片流程尚未提供 |
+| 生成与导出 | 关键帧、视频（AI 图生视频，两段式）、配音、字幕、连续性校验、审片、FFmpeg 分阶段渲染导出 | 🟡 已交付视频导出（20 平台预设 / 5 分辨率 / 7 比例 / 帧调整 / 文字烧录 / AI 标识）与 ASR 语音字幕 / 文字叠加；关键帧 / 视频 / 配音 / 审片按 v1.4–v1.6 规划（G2–G12、L3），当前仅 mock / 默认视频适配器 |
 | 计费与成本 | credits 直接扣费 / 可用额度、`erik_credit_hold` 预扣 / 结算 / 释放、三级预算、每日上限、告警与成本用量端点 | ✅ 已交付 |
 | 平台能力 | 多租户 RLS、审计只追加、软删、统一 API 约定/OpenAPI、全局 API 限流与缓存防护、CI 架构护栏、后台管理 API | ✅ 已交付（前端工作台尚未包含在仓库中） |
 | 运维与关停开关 | 8 项平台级业务关停开关（注册/租户创建/成员邀请/上传/LLM 生成/ASR 字幕/视频导出/计费预扣），管理端运行时开关、审计、租户状态查询 | ✅ 已交付 |
@@ -72,6 +73,24 @@ AI 短剧生产系统的核心不是「AI 生成视频」，而是**短剧生产
 | 模式 | 用户 | 核心诉求 | 形态 |
 |---|---|---|---|
 | 快速创作 | C 端个人创作者 | 低门槛、快出片、便宜 | 向导式、模板化、一键生成、少量替换 |
+
+## AI 视频生成规划（v1.4–v1.6）
+
+AI 视频生成是 v1.4.0「可生成」主线的核心，规划为**图生视频**（以镜头关键帧为首帧，要求镜头处于 `keyframe_ready`）：
+
+| 任务 | 版本 | 内容 |
+|---|---|---|
+| G5a 视频提交 | v1.4.0 | `video.submit`：校验 → 输入审核 → `adapter.submit_video` → 写 `provider_job_id` / `next_poll_at` / `deadline_at`；transient 失败按候选链 fallback |
+| G5b 轮询与超时 | v1.4.0 | `providers.poll_jobs`（beat 每 10s，Redis 单实例锁，`FOR UPDATE SKIP LOCKED`）轮询到期作业，完成后入队 `video.finalize`；超时 / 取消按规则回退 |
+| G5c 视频收尾 | v1.4.0 | `video.finalize`：下载 → 输出审核 → `shot_version` → `video_ready` → 结算 hold → 派生 preview / poster |
+| G7 生成与重跑 | v1.4.0 | `POST /api/v1/shots/{id}/video/generate`、单镜头重跑、批量重跑与整集 fan-out |
+| G12 回调 Webhook | v1.5.0 | 供应商异步回调（验签、去重，与轮询幂等协调） |
+| L3 真实视频适配器 | v1.4.0 | 两段式 `submit_video / poll / fetch / cancel` 与能力声明，按商务选定至少 1 家（如 Sora 兼容 / Kling / Runway）；v1.6.0 验收至少 1 家真实视频供应商契约测试通过 |
+
+- **当前状态**：仅内置 `video_mock` / `video_default` 适配器；`generation/video_service.py` 与 `video.submit` / `video.finalize` worker 尚未实现（v1.4.0 先用 mock 适配器打通全链路）。
+- **范围边界**：规划范围是图生视频；文生视频、首尾帧、视频续写 / 延长不在 v1.4–v1.6 主线，对口型 Lip-sync 列入 Phase 2/3 backlog；候选池已冻结，新增需求需替换已排期项或进入 backlog。
+- **合规与计费**：视频输入 / 输出均过审核门禁并写 `erik_moderation_record`；独立产物写隐式 AI 元数据；任务走预扣 / 结算 / 释放。
+
 ## 项目架构
 
 ![系统架构设计](docs/assets/zh/architecture.svg)
@@ -237,7 +256,7 @@ cd backend && uv sync --frozen && uv run alembic upgrade head && uv run pytest -
 2. **结构化确认**：异步 LLM 提取场景、角色、动作、对白 → 人工确认生成场景。
 3. **分镜表**：按场景生成分镜（不整集一次输出），人工编辑 / 排序 / 复制 / 锁定。
 4. **资产绑定**：角色 / 场景 / 道具 / 服装资产 + 参考图 + 授权记录绑定到镜头。
-5. **生成**：估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）；全程审核门禁与失败可重跑。
+5. **生成**：估费确认 → 关键帧 → 视频（两段式）→ 配音（按对白行）；全程审核门禁与失败可重跑。当前已交付视频导出与字幕，关键帧 / 视频 / 配音等媒体生成按 v1.4–v1.6 规划实施（见上文「AI 视频生成规划」）。
 6. **连续性 / 审片**：规则校验 → 审片队列（通过 / 驳回 / 需修改）→ 版本对比与恢复。
 7. **合成导出**：FFmpeg 分阶段合成（9:16 默认、字幕、响度归一、AI 显式水印 + 隐式元数据）→ 下载成片。
 
@@ -253,6 +272,7 @@ cd backend && uv sync --frozen && uv run alembic upgrade head && uv run pytest -
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker 部署与使用说明（含 MinIO / oss 切换） |
 | [docs/media/cinetic/](docs/media/cinetic/) | 发布影片（21.5s · 1920×1080 · 30fps）：Cinetic 源码、分镜、配乐与重建说明 |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | 功能深拆：领域能力、API、数据模型、状态机、缺口与质量现状 |
+| [docs/development-plan.md](docs/development-plan.md) | v1.4–v1.6 详细开发任务规划（125 项）：AI 视频生成 G5a–G5c / G7 / G12 / L3、生成流水线、审片渲染、前端与基础设施等 |
 | [docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md](docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md) | 大数据分析链路实施计划：Flink 直写 Doris / Flink + Paimon + Doris 两种模式、默认关闭机制、13 项任务与验收 |
 | [dev 分支](https://github.com/erikwang2013/ai-short-drama/tree/dev) | 静态官网源码 `site/` 与设计资料：DDL、API、模型网关、架构评审、ADR 等 |
 

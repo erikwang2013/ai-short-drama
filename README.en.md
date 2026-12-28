@@ -10,7 +10,7 @@
 
 ## Project Overview
 
-The core of this system is not "AI video generation" — it is a **short-drama production state management system**:
+This system is a **short-drama production state management system** that supports AI video generation:
 
 - **The structured Shot is the aggregate root**: shot size, camera angle, camera movement, action, dialogue, emotion, duration, asset bindings and continuity anchors are all persisted and driven by a state machine.
 - **Asset library guarantees consistency**: characters / scenes / props / costumes / styles share `erik_asset + erik_asset_version`; four layers of protection — reference-image injection, axis/blocking constraints, post-generation rule checks and human review.
@@ -18,6 +18,7 @@ The core of this system is not "AI video generation" — it is a **short-drama p
 - **Review & versions make output deliverable**: review queue, version snapshots and restore, staged FFmpeg composition/export, explicit + implicit AI labeling.
 - **Multi-tenancy & billing serve three customer types**: one core configured into three modes and billing models via `erik_plan + erik_tenant.settings`.
 - **Model gateway isolates providers**: `erik_provider → erik_provider_model → erik_model_route → erik_model_price`, fully DB-driven — multi-model onboarding, purpose-based routing, transient fallback, tenant BYOK.
+- **AI video generation is the v1.4–v1.6 mainline**: image-to-video with the two-phase `video.submit → providers.poll_jobs → video.finalize` flow, generation endpoints / rerun / batch (G5a–G5c, G7), provider callback webhooks (G12) and a real video adapter (L3) are on the v1.4.0 "generable" and v1.6.0 "pilot-ready" milestones; only mock / default video adapters exist today, and real video generation is not delivered yet.
 - **Security by default**: PostgreSQL RLS + object-level authorization, upload scanning, moderation gates, consent records, credit holds, immutable audit trail, SSRF/sandbox protections.
 
 Current version **v1.3.7**: security, billing, reliability and operations hardening — closes the unsigned nginx `/upload/` media bypass (the `:8090` upload proxy accepts only POST/PUT and rejects anonymous reads); real LLM/ASR adapters settle from reported usage / cost (unit-aware `settled_amount`, falling back to the estimate), text and ASR tasks use `create_hold` / `settle_hold` / `release_hold`, direct charges enforce tenant status, daily caps, project/episode/shot budgets and alerts, exports reject frozen tenants, and insufficient credits roll back and fail the task; `/auth/register` gets a dedicated rate limit (20 attempts / 15 minutes / IP), allowlisted platform-admin emails always require the bootstrap token, and SMTP delivery failures return 502 `EMAIL_SEND_FAILED`; production config validation requires HTTPS origins, a strong admin token and secrets; script/storyboard enqueue failures compensate and return 503, concurrent script import marks the old task stale via `FOR NO KEY UPDATE` without overwriting the new script, abandoned uploads are cleaned up with object deletion / quota refund, captions cap source duration and audio size, render leases are 2400s with claim-token stale protection, Compose adds restart policies / log rotation / resource limits, CI runs on push / PR with static-site plus Compose / shell checks, and the static site fixes no-JS mobile navigation / focus order with a clear no-frontend-workbench disclosure. OpenAPI stays at 91 paths / 120 operations (`info.version` 1.3.7); no database migration and still 14 Compose services. Includes v1.3.6 analytics warehouse planning, v1.3.5 account recovery / SMTP / reproducible builds, v1.3.4 security & readiness hardening, v1.3.3 install-path fixes, v1.3.2 installer, v1.3.1 runtime business switches, v1.3.0 video export & captions / text overlays and v1.2.x billing / dual storage. The static site (synced to v1.3.7, under `site/`) and development docs ship with the main branch.
@@ -64,10 +65,27 @@ A 21.5 s launch film (1920×1080 · 30 fps · original synthesized score, code-r
 | Storyboard | Scene/shot CRUD, `rev` optimistic lock, lock, reorder, duplicate, batch update, dialogue lines, per-scene storyboard generation + episode fan-out, preflight | ✅ Delivered |
 | Model Gateway | Provider/Model/Route/Price config, encrypted credentials & BYOK, params merge & capability checks, transient fallback, direct billing, model catalog & seed, domestic/international LLM presets | ✅ Delivered (real image/video/TTS providers pending vendor onboarding) |
 | Uploads & Assets | Presigned uploads (MinIO/oss POST/PUT), completion & quota, magic bytes/ClamAV/EXIF stripping/media moderation | 🟡 Uploads & scan delivered; asset versions / consents / binding / derivation are not available yet |
-| Generation & Export | Keyframes, video (two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | 🟡 Video export (20 platform presets / 5 resolutions / 7 ratios / frame adjustment / burned text / AI label) and ASR captions + text overlays delivered; other media generation and review flows are not available yet |
+| Generation & Export | Keyframes, video (AI image-to-video, two-phase), TTS, subtitles, continuity checks, review, staged FFmpeg render/export | 🟡 Video export (20 platform presets / 5 resolutions / 7 ratios / frame adjustment / burned text / AI label) and ASR captions + text overlays delivered; keyframe / video / TTS / review flows are planned for v1.4–v1.6 (G2–G12, L3), with only mock / default video adapters today |
 | Billing & Cost | Direct credit billing / available credits, `erik_credit_hold` hold / settle / release, three-level budgets, daily cap, alerts and cost/usage endpoints | ✅ Delivered |
 | Platform | Multi-tenant RLS, append-only audit, soft delete, API conventions/OpenAPI, global API rate limit & cache hardening, CI guardrails, admin APIs | ✅ Delivered (frontend workbench not included in this repository yet) |
 | Ops & Kill Switches | 8 platform-level business kill switches (registration / tenant creation / member invites / file uploads / LLM generation / ASR captions / video export / billing holds), runtime admin toggle, audit and tenant status API | ✅ Delivered |
+
+## AI Video Generation Plan (v1.4–v1.6)
+
+AI video generation is the core of the v1.4.0 "generable" milestone. The scope is **image-to-video**: the shot keyframe is the first frame and the shot must be `keyframe_ready`.
+
+| Task | Release | Scope |
+|---|---|---|
+| G5a Video submit | v1.4.0 | `video.submit`: validate → input moderation → `adapter.submit_video` → store `provider_job_id` / `next_poll_at` / `deadline_at`; transient failures fall back along the candidate chain |
+| G5b Polling & timeout | v1.4.0 | `providers.poll_jobs` (beat every 10s, Redis single-instance lock, `FOR UPDATE SKIP LOCKED`) polls due jobs and enqueues `video.finalize`; timeouts / cancellations roll back by rule |
+| G5c Video finalize | v1.4.0 | `video.finalize`: fetch → output moderation → `shot_version` → `video_ready` → settle hold → derive preview / poster |
+| G7 Generate & rerun | v1.4.0 | `POST /api/v1/shots/{id}/video/generate`, single-shot rerun, batch rerun and episode fan-out |
+| G12 Callback webhook | v1.5.0 | Provider async callbacks (signature verification, deduplication, idempotent coordination with polling) |
+| L3 Real video adapter | v1.4.0 | Two-phase `submit_video / poll / fetch / cancel` with capability declarations, at least one vendor chosen commercially (e.g. Sora-compatible / Kling / Runway); v1.6.0 acceptance requires at least one real video provider contract test |
+
+- **Current status**: only the `video_mock` / `video_default` adapters exist; `generation/video_service.py` and the `video.submit` / `video.finalize` workers are not implemented yet (v1.4.0 first proves the full chain with the mock adapter).
+- **Scope boundary**: the plan covers image-to-video only; text-to-video, first/last-frame and video extension are not on the v1.4–v1.6 mainline, and lip-sync is Phase 2/3 backlog; the candidate pool is frozen, so new asks must replace a scheduled item or go to backlog.
+- **Compliance & billing**: video inputs / outputs pass moderation gates and write `erik_moderation_record`; standalone outputs carry implicit AI metadata; tasks use credit hold / settle / release.
 
 ## Architecture
 
@@ -234,7 +252,7 @@ Full deployment guide, environment variable table, backup/restore and troublesho
 2. **Structure confirmation**: async LLM extracts scenes, characters, actions and dialogue → human confirms to create scenes.
 3. **Storyboard**: generate shots per scene (never the whole episode in one shot), edit / reorder / duplicate / lock manually.
 4. **Asset binding**: bind character / scene / prop / costume assets + reference images + consent records to shots.
-5. **Generation**: confirm cost estimate → keyframes → video (two-phase) → TTS (per dialogue line); moderation gates throughout and rerunnable on failure.
+5. **Generation**: confirm cost estimate → keyframes → video (two-phase) → TTS (per dialogue line); moderation gates throughout and rerunnable on failure. Video export and captions are delivered today; keyframe / video / TTS media generation follows the v1.4–v1.6 plan (see "AI Video Generation Plan" above).
 6. **Continuity / Review**: rule checks → review queue (approve / reject / request changes) → version compare and restore.
 7. **Compose & Export**: staged FFmpeg composition (9:16 default, subtitles, loudness normalization, explicit AI watermark + implicit metadata) → download the final cut.
 
@@ -250,6 +268,7 @@ The API follows `/api/v1` (`v1` accepts additive changes only, breaking changes 
 | [docs/deploy/docker.md](docs/deploy/docker.md) | Docker deployment guide (incl. MinIO / oss switching) |
 | [docs/media/cinetic/](docs/media/cinetic/) | Launch film (21.5s · 1920×1080 · 30fps): Cinetic source, storyboard, score and rebuild notes |
 | [docs/feature-breakdown.md](docs/feature-breakdown.md) | Deep feature breakdown: domain capabilities, APIs, data model, state machines, gaps and quality status |
+| [docs/development-plan.md](docs/development-plan.md) | v1.4–v1.6 detailed development plan (125 tasks): AI video generation G5a–G5c / G7 / G12 / L3, generation pipeline, review/render, frontend and infrastructure |
 | [docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md](docs/superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md) | Analytics warehouse implementation plan: Flink direct to Doris / Flink + Paimon + Doris modes, default-off design, 13 tasks and acceptance |
 | [dev branch](https://github.com/erikwang2013/ai-short-drama/tree/dev) | Static website source `site/` and design references: DDL, API, model gateway, architecture reviews, ADRs and more |
 

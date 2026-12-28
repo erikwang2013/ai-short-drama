@@ -191,6 +191,7 @@
   <figcaption><span><b>六段生产流水线</b> 剧本 → 分镜 → 资产 → 生成 → 审片 → 导出；贯穿全链路的是内容审核、授权留痕、预扣结算与 AI 标识。</span><span class="zoom-hint">点击图片放大查看</span></figcaption>
 </figure>
     <div class="pet-tip"><img src="assets/img/pet/pet-think.svg" alt="小剧灵在思考" width="84" height="84" loading="lazy" decoding="async"><div class="pet-tip__bubble"><b>小剧灵：</b>人工审片是特性，不是补丁 —— 规则校验（<code>continuity_check</code>）先兜底，最终由审片人按下通过。<a href="usage.html#workflow">看完整生产流程 →</a></div></div>
+    <div class="callout callout--amber mt-2"><div class="callout-title">AI 视频生成规划（v1.4–v1.6）</div><p>图生视频两段式 <code>video.submit → providers.poll_jobs → video.finalize</code>（G5a–G5c）、生成端点 / 重跑 / 批量（G7）、供应商回调 Webhook（G12）与真实视频适配器（L3，按商务选定至少 1 家）列入 v1.4–v1.6 主线；当前仅内置 <code>video_mock</code> / <code>video_default</code> 适配器，真实视频生成尚未交付。<a href="usage.html#workflow">查看使用说明 →</a></p></div>
   </div>
 </section><section class="section" id="modes">
   <div class="wrap">

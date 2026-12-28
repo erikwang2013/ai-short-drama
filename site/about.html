@@ -122,6 +122,7 @@
   <ul class="ticks ticks--violet">
     <li><strong>任务与尝试</strong>：每次模型调用落 <code>generation_attempt</code>，<code>generation_task</code> 只留汇总；过期（stale）结果按 <code>shot_rev</code> 丢弃。</li>
     <li><strong>两段式视频</strong>：<code>video.submit → providers.poll_jobs（beat 10s）→ video.finalize</code>；worker 不 sleep 等长任务。</li>
+    <li><strong>AI 视频生成规划</strong>：图生视频（镜头关键帧为首帧）的 G5a–G5c 两段式、G7 生成端点 / 重跑 / 批量、G12 回调 Webhook 与 L3 真实视频适配器列入 v1.4–v1.6 主线；当前仅 mock / 默认视频适配器，真实视频生成尚未交付。</li>
     <li><strong>渲染快照</strong>：<code>render_job.shot_versions</code> 只读 approved 版本，渲染期间改镜头不影响已排队任务。</li>
     <li><strong>9 条 Celery 队列</strong>：<code>orchestration</code> · <code>llm</code> · <code>image</code> · <code>video</code> · <code>audio</code> · <code>moderation</code> · <code>check</code> · <code>render</code> · <code>media</code>。</li>
     <li><strong>只重跑失败镜头</strong>：失败任务可重试，approved 版本不被覆盖；批量重跑受 <code>locked</code> 保护。</li>

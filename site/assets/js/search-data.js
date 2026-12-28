@@ -11,8 +11,8 @@ window.SITE_SEARCH = {
       "title": "六段生产流水线",
       "url": "index.html#pipeline",
       "section": "首页",
-      "text": "剧本 → 分镜 → 资产 → 生成 → 审片 → 导出：结构化镜头为核心聚合根，输入快照、版本与状态机保障可重跑和可交付。",
-      "keywords": "流水线 pipeline 剧本 分镜 资产 生成 审片 导出 状态机 输入快照"
+      "text": "剧本 → 分镜 → 资产 → 生成 → 审片 → 导出：结构化镜头为核心聚合根，输入快照、版本与状态机保障可重跑和可交付。AI 视频生成（图生视频两段式、生成端点 / 重跑 / 批量、回调 Webhook、真实视频适配器）列入 v1.4–v1.6 主线，当前仅 mock / 默认视频适配器。",
+      "keywords": "流水线 pipeline 剧本 分镜 资产 生成 审片 导出 状态机 输入快照 AI 视频生成 图生视频 两段式 video.submit video.finalize G5a G5b G5c G7 G12 L3"
     },
     {
       "title": "三种工作台模式",
@@ -53,8 +53,8 @@ window.SITE_SEARCH = {
       "title": "核心生产对象与数据模型",
       "url": "about.html#objects",
       "section": "项目介绍",
-      "text": "以 Shot 为聚合根：Tenant / Project / Episode / Scene / Shot / Asset / generation_task / shot_version / review / render_job；38 张核心逻辑表（erik_ 前缀，另有 2 个审计分区），所有租户表启用 RLS。",
-      "keywords": "生产对象 数据模型 Shot Tenant Project Episode Scene Asset 聚合根 erik_ RLS 38 张表"
+      "text": "以 Shot 为聚合根：Tenant / Project / Episode / Scene / Shot / Asset / generation_task / shot_version / review / render_job；38 张核心逻辑表（erik_ 前缀，另有 2 个审计分区），所有租户表启用 RLS。两段式视频（video.submit → providers.poll_jobs → video.finalize）与 AI 视频生成规划（G5a–G5c / G7 / G12 / L3，当前仅 mock / 默认视频适配器）。",
+      "keywords": "生产对象 数据模型 Shot Tenant Project Episode Scene Asset 聚合根 erik_ RLS 38 张表 两段式视频 AI 视频生成 图生视频"
     },
     {
       "title": "三种模式对比",
@@ -235,8 +235,8 @@ window.SITE_SEARCH = {
       "title": "生产流程总览",
       "url": "usage.html#workflow",
       "section": "使用说明",
-      "text": "已交付的后端生产流程：建租户与项目、导入剧本并结构化分镜、上传素材与配置模型网关、视频导出 / 语音字幕 / 文字叠加；接口统一位于 /api/v1。",
-      "keywords": "使用 流程 workflow 建项目 剧本 分镜 上传 模型网关 视频导出 字幕 文字叠加"
+      "text": "已交付的后端生产流程：建租户与项目、导入剧本并结构化分镜、上传素材与配置模型网关、视频导出 / 语音字幕 / 文字叠加；接口统一位于 /api/v1。AI 视频生成（图生视频）为 v1.4–v1.6 规划主线（G5a–G5c、G7、G12、L3），当前仅视频导出与字幕已交付。",
+      "keywords": "使用 流程 workflow 建项目 剧本 分镜 上传 模型网关 视频导出 字幕 文字叠加 AI 视频生成 图生视频 G5a G5b G5c G7 G12 L3"
     },
     {
       "title": "角色与权限",
@@ -307,8 +307,8 @@ window.SITE_SEARCH = {
       "title": "Six-stage production pipeline",
       "url": "en/index.html#pipeline",
       "section": "Home",
-      "text": "Script → storyboard → assets → generate → review → render: structured shots are the aggregate root, with input snapshots, versions and state machines keeping runs retryable and deliverable.",
-      "keywords": "pipeline workflow script storyboard assets generate review render state machine input snapshot"
+      "text": "Script → storyboard → assets → generate → review → render: structured shots are the aggregate root, with input snapshots, versions and state machines keeping runs retryable and deliverable. AI video generation (two-phase image-to-video, generation endpoints / rerun / batch, callback webhooks, real video adapter) is on the v1.4–v1.6 mainline; only mock / default video adapters exist today.",
+      "keywords": "pipeline workflow script storyboard assets generate review render state machine input snapshot AI video generation image-to-video two-phase video.submit video.finalize G5a G5b G5c G7 G12 L3"
     },
     {
       "title": "Three workbench modes",
@@ -349,8 +349,8 @@ window.SITE_SEARCH = {
       "title": "Core production objects & data model",
       "url": "en/about.html#objects",
       "section": "About",
-      "text": "Shot as the aggregate root: Tenant / Project / Episode / Scene / Shot / Asset / generation_task / shot_version / review / render_job; 38 core logical tables (erik_ prefix, plus 2 audit partitions) with RLS enabled on all tenant tables.",
-      "keywords": "production objects data model shot tenant project episode scene asset aggregate root erik_ RLS 38 tables"
+      "text": "Shot as the aggregate root: Tenant / Project / Episode / Scene / Shot / Asset / generation_task / shot_version / review / render_job; 38 core logical tables (erik_ prefix, plus 2 audit partitions) with RLS enabled on all tenant tables. Two-phase video (video.submit → providers.poll_jobs → video.finalize) and the AI video generation plan (G5a–G5c / G7 / G12 / L3, mock / default video adapters only today).",
+      "keywords": "production objects data model shot tenant project episode scene asset aggregate root erik_ RLS 38 tables two-phase video AI video generation image-to-video"
     },
     {
       "title": "Compare the three modes",
@@ -531,8 +531,8 @@ window.SITE_SEARCH = {
       "title": "Production workflow",
       "url": "en/usage.html#workflow",
       "section": "Usage",
-      "text": "Delivered backend production flow: create tenant and project, import and structure scripts and storyboards, upload media and configure the model gateway, video export / speech captions / text overlays; all APIs live under /api/v1.",
-      "keywords": "usage workflow create project script storyboard upload model gateway video export captions text overlays"
+      "text": "Delivered backend production flow: create tenant and project, import and structure scripts and storyboards, upload media and configure the model gateway, video export / speech captions / text overlays; all APIs live under /api/v1. AI video generation (image-to-video) is on the v1.4–v1.6 plan (G5a–G5c, G7, G12, L3); only video export and captions are delivered today.",
+      "keywords": "usage workflow create project script storyboard upload model gateway video export captions text overlays AI video generation image-to-video G5a G5b G5c G7 G12 L3"
     },
     {
       "title": "Roles & permissions",
