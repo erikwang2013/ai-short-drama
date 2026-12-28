@@ -1,12 +1,13 @@
 # v1.4–v1.6 详细开发任务规划（Detailed Development Task Plan）
 
-> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.5`（2026-12-27；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固 + v1.3.5 账号恢复 / SMTP / 可复现构建加固）
+> 项目：`/home/wwwroot/open-project/ai-short-drama` ｜ 基线：`main` / tag `v1.3.6`（2026-12-28；v1.3.1 功能基线 `5b62f08` + v1.3.2 一键安装 / 文档 / 站点更新 + v1.3.3 安装链路与 CI 修复 + v1.3.4 安全 / 就绪 / 站点无障碍加固 + v1.3.5 账号恢复 / SMTP / 可复现构建加固 + v1.3.6 大数据分析链路规划（文档发布））
 > 编制日期：2026-12-27（第六轮：125 项/295.0 人日；主线 102 项/≈238.5 人日 + 23 项 P2 backlog/≈56.5 人日）
 > **规划冻结声明（第六轮）**：v1.4–v1.6 规划候选池到此冻结（125 项）；23 项 P2 backlog 标记**未立项/未预算**，不纳入 v1.6 承诺；X2 在 Iter 0 必须把主线削减至 ≤210 人日（保留 20–30% buffer）才允许启动 Iter 1；此后任何新增需求必须等量替换已排期任务，否则仅进入 Phase 3 路线图。 ｜ 性质：基于 v1.3.1 代码/测试/OpenAPI/Compose 核查的规划更新，替代 2026-12-26 v1.2.0 基线版本
 > 相对上一版的变化：
 > - v1.2.1 已交付 G1 计费核心、全部 P1 修复、`erik_` 前缀与迁移 `0003`/`0004`；S5 会话/令牌项已随 v1.2.1 基本完成（仅 `/me` 返回 `is_platform_admin` 归入 FE10b）；D2 多数 minor 已随 v1.2.1 修复。
 > - v1.3.0 已交付视频导出（单源视频、20 平台预设、1080p–8k、7 比例、fps/帧区间、文字烧录、AI 标识、`render.export`/`worker-render`）与语音字幕/文字叠加（`captions.transcribe`/`worker-audio`、`erik_video_text_overlay`、ASR）。原 R5 拆为 **R5a（已交付）** 与 **R5b（SRT 文件/字幕轨，剩余）**；R6 保留为多镜头合成渲染（单源导出流水线已可复用）；T1 部分交付（`worker-audio`、`worker-render` 已加入，Compose 14 服务）。
 > - v1.3.1 已交付 8 项平台级业务关停开关（迁移 `0006_feature_switches`）。
+> - v1.3.6 为文档 / 规划发布（无运行时变更）：新增大数据分析链路实施计划 [2026-12-28-analytics-warehouse-flink-doris-paimon.md](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)（Flink 直写 Doris `doris_direct` 与 Flink + Paimon + Doris `lakehouse` 两种模式，三层默认关闭，13 项 / ≈14.5 人日），作为 T9 数据仓库/BI/成本预测的 P2 backlog 详细方案；125 项任务清单与人日口径不变。
 > - v1.3.5 已交付账号恢复、邮件投递与可复现构建：`POST /api/v1/auth/verify-email/bootstrap` 已有未验证管理员恢复、可选 `SMTP_*` 适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径与引导令牌作用域修正、静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`；任务清单不变。
 > - v1.3.4 已交付安全、就绪与站点无障碍加固：管理员注册令牌（`X-Admin-Bootstrap-Token`）与邮箱验证要求、`TRUSTED_PROXIES` 默认与 nginx `X-Forwarded-For` 覆写、`/readyz` 数据库就绪检查、CI 集成任务启动顺序修复、文档修正及静态站点 axe-core WCAG A/AA 审计；任务清单不变。
 > - v1.3.3 已交付一键安装运行链路修复（ClamAV 病毒库网络与健康检查、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）、手动触发 CI 与架构回归测试；真实一键安装验证通过；任务清单不变。
@@ -101,7 +102,7 @@
 
 ## 2. 当前基线评估
 
-### 2.1 已交付能力（核验于 v1.3.5 工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）
+### 2.1 已交付能力（v1.3.6 文档发布后工作树；后端指标沿用 v1.3.1 代码基线并补充 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）
 
 - **后端生产内核第一阶段（27/67）**：F1–F12、M1–M6、P1–P7、A1–A2 已交付。
 - **v1.2.0 增量**：安全/限流/缓存防护、MinIO/`erikwang2013/oss` 双存储与 `S3_PRESIGN_MODE=post|put`、Anthropic/Gemini/OpenAI 兼容适配器与 10 家国内外预设、管理端配置/探测、SVG 图与 README。
@@ -109,7 +110,7 @@
 - **v1.3.0 增量**：视频导出（单源视频转码/裁剪；20 个国内外平台预设；1080p/2k/4k/5k/8k；7 种比例；fps 1–120 与源帧区间；cover/contain；码率；文字叠加烧录；AI 显式标识 + 隐式元数据；`render.export`/`worker-render`）；语音字幕与文字叠加（`purpose="video"` 上传、`captions.transcribe`/`worker-audio`、`asr_mock`/`asr_openai`、`erik_video_text_overlay` CRUD/PATCH 拖拽）；迁移 `0005_video_export_captions`。
 - **v1.3.1 增量**：8 项平台级业务关停开关（`erik_feature_switch`、迁移 `0006_feature_switches`、`GET/PATCH /admin/switches`、`GET /system/switches`、503 `FEATURE_DISABLED`、worker `feature_disabled`）。
 - **v1.3.5 增量**：已有未验证管理员验证恢复（`POST /api/v1/auth/verify-email/bootstrap`、`X-Admin-Bootstrap-Token`、`auth.admin_bootstrap_verified` 审计）；可选 `SMTP_*` 邮件适配器（`SMTP_HOST` 留空回落 `ConsoleMailer`，失败只记录错误类型）；`/readyz` 失败日志 + 数据库 `connect_timeout=3`；`backend/uv.lock` 入库 + `uv sync --frozen`（CI/Dockerfile）；Dockerfile `/healthz` 与 Compose `api` `/readyz` 健康检查口径对齐、引导令牌仅注入 `api`；静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`。
-- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **91 paths / 120 operations**（`info.version=1.3.5`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
+- **代码规模事实**：`backend/app/` 138 个 `.py`（约 20.5k 行含空行）；`docs/openapi.json` **91 paths / 120 operations**（`info.version=1.3.6`）；38 张逻辑表 + 2 个审计分区、29 条 RLS policy；迁移 0001–0006；Compose 14 个服务（含 `worker-audio`、`worker-render`）；9 个 Celery 队列、6 个任务模块；beat 为空；`frontend/` 尚不存在；`site/` 仅在 `dev` 分支。
 - **测试**：`pytest --collect-only` 801 tests；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350）；ruff / mypy（138 files）/ lint-imports 全绿。
 
 ### 2.2 未完成项与基线缺口（开工前必须先处理）
@@ -672,7 +673,8 @@
 - 验收：Given 大租户 20 个并发渲染 Then 小租户任务仍在 SLO 内被调度、无饥饿；Given 租户超额 Then 被限流/排队并返回可读状态，不挤占其他租户；Given 管理员调整权重/上限 Then 生效并审计；Given 长任务取消/租约回收 Then 配额释放正确；Given 指标 Then 可按租户观测队列等待。
 - 测试/风险回滚/文档：并发/公平性集成（多租户线程/mock worker）；单测令牌桶/权重；风险：Celery 公平性实现复杂 → 先 per-tenant Redis 信号量+路由，再评估独立队列/worker；回滚切回全局 FIFO（保留配额配置）。更新 architecture §4、celery-tasks、O3 指标、runbook。
 
-**T9 数据仓库/BI/成本预测** — P2 · 依赖 O1a,Px8,O3,T6 · 2.5d
+**T9 数据仓库/BI/成本预测** — P2 · 依赖 O1a,Px8,O3,T6 · 2.5d（详细实施计划：[2026-12-28-analytics-warehouse-flink-doris-paimon.md](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)，13 项 / ≈14.5 人日）
+- 详细方案（v1.3.6 规划）：Mode A `doris_direct`（Flink CDC → Doris）与 Mode B `lakehouse`（Flink CDC → Paimon（MinIO/S3）→ Doris，全量历史 / 对账 / 时间范围回补）；三层默认关闭（`ANALYTICS_MODE=off`、平台开关 `analytics_warehouse` `default_enabled=False`、独立 `docker-compose.analytics.yml` + `profiles: ["analytics"]`）；Doris 只读账号 `erik_ro`、租户隔离、导出审计、不落 PII；启用阈值（报表 p95 > 300ms、单表 > 5000 万行、日增 > 1000 万行、历史 / 回补 / 多消费方）见计划与 architecture §12。
 - 目标/范围/文件/接口：分析数据层：只读副本或 ETL 到独立 analytics schema/ClickHouse（按 architecture §12 阈值触发）；日/周 ETL（任务/账本/用量/成本/失败/延迟）；成本预测与趋势/异常检测、租户/项目毛利看板、容量预测（存储/队列/DB 增长）；管理员/租户报表导出（CSV/API）与定时快照；数据保留与权限（脱敏）。
 - 验收：Given ETL 运行 Then 与主库源数据对账一致（任务/账本/成本误差在容忍范围）；Given 成本预测/异常 Then 能输出趋势与阈值告警；Given 容量增长 Then 预测触达 architecture §12 阈值并告警；Given 租户报表 Then 仅本租户数据；Given 主库不可用 Then 不影响核心业务（异步/只读）。
 - 测试/风险回滚/文档：ETL 单测/集成对账/预测边界；风险：引入 ClickHouse/OLAP 复杂度 → 先只读副本+物化视图，超过阈值再迁 OLAP；回滚停 ETL 不影响主库。更新 architecture §8/§12、deploy docker、docs/ops/runbook、site。
@@ -1014,7 +1016,7 @@ graph LR
 
 ### 5.3 分支、worktree 与合并策略
 
-- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新；规划文档基线 `main` / tag `v1.3.5`（125 项计划）；同步 `dev` 与 `site/`。
+- **基线**：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；同步 `dev` 与 `site/`。
 - **每任务一 worktree + 一分支**：`feat/v1.4-<taskid>`（如 `feat/v1.4-G4`），基于集成分支；一任务一写者；共享文件（`main.py`、`celery_app.py`、`docker-compose.yml`、`docs/openapi.json`、`pyproject.toml`）由 TL/集成 owner 合并，其他任务通过 PR 提交变更意图。
 - **合并**：PR 到 `feat/v1.4`，需 1 名评审（安全相关需 Security 评审）+ CI 全绿；迭代末 `feat/v1.4` 合入 `main`、打 tag、同步 `dev`（docs/`site/`）。禁止直接推 `main`；tag 只用 `vX.Y.Z`。
 - **SDD 流程**：每任务先写 `task-<ID>-brief.md`（或复用现有 brief）→ 实现→测试→自检→review→修复轮（≤5）→ `task-<ID>-report.md` 更新 `progress.md`；任务报告必须列出偏离、风险、测试命令结果。
@@ -1159,8 +1161,8 @@ graph LR
 
 ## 附录 A：本次核验的基线事实（只读）
 
-- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新；规划文档基线 `main` / tag `v1.3.5`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
-- 代码：`docs/openapi.json` 91 paths / 120 operations（`info.version=1.3.5`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 801 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
+- 仓库：代码基线 tag `v1.3.1`（`5b62f08`）+ v1.3.2/v1.3.3/v1.3.4/v1.3.5 安装链路、安全 / 就绪、账号恢复 / SMTP 与文档更新 + v1.3.6 大数据分析链路规划（文档发布）；规划文档基线 `main` / tag `v1.3.6`（125 项计划）；工作树仅 `.gitignore` 修改及未跟踪工具文件（`.agents/`、`.claude-flow/`、`.claude/`、`.mcp.json`、`.swarm/`、`AGENTS.md`、`CLAUDE.md`、`backend/.claude-flow/`、`ruvector.db`）。
+- 代码：`docs/openapi.json` 91 paths / 120 operations（`info.version=1.3.6`）；`backend/app` 138 个 `.py`（约 20.5k 行含空行）；`backend/tests` 801 tests collected；`backend/alembic/versions` 6 个迁移（0001–0006）；`deploy/compose/docker-compose.yml` 14 服务；`frontend/` 不存在；`site/` 仅在 `dev` 分支。
 - v1.3.0 增量：`render/export_service.py`、`render/ffmpeg_pipeline.py`、`render/overlay_service.py`、`render/presets.py`、`workers/tasks/render.py`、`workers/tasks/captions.py`、`providers/adapters/asr.py`、迁移 `0005_video_export_captions`；v1.3.1：`core/switches.py`、`modules/v1/system/*`、11 处守卫、迁移 `0006_feature_switches`、`tests/unit/test_switches.py` + `tests/integration/test_feature_switches_*.py`。
 - 未直接核验/受限项：`.env.example` 因权限设置无法读取/修改，其缺键结论沿用历史报告与部署文档；真实供应商外呼、oss 实机、ClamAV 镜像实机未验证。
 

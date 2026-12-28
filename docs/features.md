@@ -1,6 +1,6 @@
 # 功能文档
 
-> 状态：v1.3.5（2026-12-27）。v1.3.5 补充已有未验证管理员验证恢复接口（`POST /api/v1/auth/verify-email/bootstrap`）、可选 `SMTP_*` 邮件投递适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`uv.lock` 冻结安装与静态站点安全 / 无障碍增强；v1.3.4 已交付管理员引导令牌与邮箱验证、可信代理解析、`/readyz` 数据库就绪检查与静态站点无障碍审计。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
+> 状态：v1.3.6（2026-12-28）。v1.3.6 为文档 / 规划发布：新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` / Flink + Paimon + Doris `lakehouse`，默认关闭，P2 backlog，详见 [实施计划](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)），不改变运行时功能；v1.3.5 补充已有未验证管理员验证恢复接口（`POST /api/v1/auth/verify-email/bootstrap`）、可选 `SMTP_*` 邮件投递适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`uv.lock` 冻结安装与静态站点安全 / 无障碍增强；v1.3.4 已交付管理员引导令牌与邮箱验证、可信代理解析、`/readyz` 数据库就绪检查与静态站点无障碍审计。本文描述产品面向用户的功能设计与验收口径；实现进度见 [README.md](README.md) 的「当前交付状态」，技术实现见 [architecture.md](architecture.md)，功能/架构/请求周期/生命周期图见 [README](../README.md)。
 
 ## 1. 一句话定位
 
@@ -51,7 +51,7 @@
 | 安全 | RLS + 对象级授权、跨租户 404、Argon2id + JWT 轮换/重用检测、上传扫描、SSRF/DNS rebinding 防护、审计只追加 | 🟡 部分交付（F1–F12/M1–M3/A1–A2 + v1.2.0/v1.2.1：RLS、Argon2id+JWT、全局 API 限流与租户 `api_rpm`、邀请/密码校验限流、登录/找回时序对齐、refresh 并发 CAS、跨租户登出、重置作废改邮箱 token、邮件日志脱敏、生产密钥强度/媒体签名密钥/ClamAV 校验、限流 fail-closed 选项、缓存 TTL 抖动/singleflight/负缓存、安全头、SSRF/凭据加密、审计只追加且 `app_rls` 仅 SELECT/INSERT、管理员引导令牌与已验证邮箱校验、可信代理解析与 `/readyz` 就绪检查；应用层字段加密、验证码/WAF、2FA 与安全专项 O5 收尾） |
 | 业务关停开关 | 平台级运行时业务关停开关（注册、租户创建、成员邀请、文件上传、LLM 生成、ASR 字幕、视频导出、计费预扣）、管理端开关、审计、租户侧状态查询 | ✅ 已交付（v1.3.1：`erik_feature_switch`、`/admin/switches`、`/system/switches`、503 `FEATURE_DISABLED`；审核/审计/登录/只读不可关） |
 | 运营后台 | 租户/用量、任务失败重投、审核队列、模型路由与单价、熔断开关、break-glass、审计日志、毛利、关停开关/套餐 UI | 规划（O1a/O1b、FE10a–c；v1.3.1 已有开关 API） |
-| 静态官网 | 中英文 12 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.5，聚焦已发布能力与版本记录） |
+| 静态官网 | 中英文 12 页、独立语言图片、three.js 动效、搜索、灯箱/打赏弹框、404、SEO、发布影片 | ✅ 已交付（dev 分支 `site/`，已同步 v1.3.6，聚焦已发布能力与版本记录） |
 | 一键安装 | `deploy/scripts/install.sh` 自动生成随机密钥 `.env`、构建启动 14 服务 Compose 栈、健康检查、迁移、存储初始化与模型种子 | ✅ 已交付（v1.3.2） |
 | 发布影片 | Cinetic Studio 代码渲染 21.5s 发布片（原创配乐 + 可编辑源码） | ✅ 已交付（`docs/media/cinetic/`） |
 

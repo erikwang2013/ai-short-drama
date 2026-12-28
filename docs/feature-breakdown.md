@@ -1,8 +1,9 @@
 # AI 短剧生产系统 · 功能深拆（Feature Breakdown）
 
-> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.5`，2026-12-27；后端业务代码在 v1.3.1 功能基线 `5b62f08` 上叠加 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复）
-> 编制日期：2026-12-27 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
-> 说明：本文件随 v1.3.5 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 仓库：`/home/wwwroot/open-project/ai-short-drama`（当前发布基线：`main` / tag `v1.3.6`，2026-12-28；后端业务代码在 v1.3.1 功能基线 `5b62f08` 上叠加 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固，v1.3.2 为一键安装与文档 / 静态站点更新，v1.3.3 为安装链路与 CI 修复，v1.3.6 为大数据分析链路规划（文档发布））
+> 编制日期：2026-12-28 ｜ 方法：只读核查代码/迁移/测试/OpenAPI/Compose/CI/dev 分支规划文档；所有数字均给出核查口径。
+> 说明：本文件随 v1.3.6 同步更新（后端代码与数据指标沿用 v1.3.1 核对结果）；开发任务规划见 [development-plan.md](development-plan.md)（125 项任务，v1.4–v1.6；v1.6 主线 102 项 + 23 项 Phase 2/3 backlog；候选池已冻结）。
+> 更新（2026-12-28，v1.3.6）：文档 / 规划发布——新增大数据分析链路实施计划（Flink 直写 Doris `doris_direct` / Flink + Paimon + Doris `lakehouse`，三层默认关闭，13 项 / ≈14.5 人日，P2 backlog，扩展 T9；见 [实施计划](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)），同步架构 §10/§12、开发规划 T9、README/docs 与静态站点；无后端代码 / 迁移 / API 契约 / Compose 变更，OpenAPI 仅 `info.version` 更新为 1.3.6（91 paths / 120 operations 不变）；测试口径沿用 v1.3.5。
 > 更新（2026-12-27，v1.3.5）：已有未验证管理员验证恢复接口（`POST /api/v1/auth/verify-email/bootstrap`、`X-Admin-Bootstrap-Token`、`auth.admin_bootstrap_verified` 审计）、可选 `SMTP_*` 邮件适配器、`/readyz` 失败日志与数据库 3 秒连接超时、`backend/uv.lock` 入库与 `uv sync --frozen`、Dockerfile/Compose 健康检查口径与引导令牌作用域修正、静态站点 CSP / ARIA / 背景 inert / 53 项 `check_ui.py`；OpenAPI 91 paths / 120 operations；单元 + 架构测试 448 passed、集成 353 passed。
 > 更新（2026-12-27，v1.3.4）：安全与就绪加固（管理员注册令牌与邮箱验证、`TRUSTED_PROXIES` 默认、nginx `X-Forwarded-For` 覆写、`/readyz` DB 就绪检查与健康检查联动）、CI 集成任务启动顺序、文档修正与静态站点 axe-core WCAG A/AA 审计 / `check_ui.py` 检查；单元 + 架构测试 445 passed、集成 352 passed。
 > 更新（2026-12-27，v1.3.3）：修复一键安装运行链路（ClamAV 加入 `app` 网络更新病毒库并修正健康检查路径、PgBouncer `LISTEN_PORT=6432`、nginx `/api/` 反向代理）、CI 改为仅手动触发并新增架构回归测试；真实一键安装验证通过（14 服务健康、迁移 0006、存储桶与模型种子、注册 / 登录 / 管理端接口）。
@@ -24,27 +25,27 @@
 
 | 项 | 状态 |
 |---|---|
-| 分支 / HEAD | `main` / tag `v1.3.5`（v1.3.1 功能基线 `5b62f08` + v1.3.4 安全与就绪加固 + v1.3.5 账号恢复 / SMTP / 可复现构建）；`dev` 同步文档与静态站点 |
-| 版本口径 | README/docs/OpenAPI 标称 **v1.3.5**；tag `v1.3.5` 已推送，GitHub Release 已发布 |
-| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复）→ v1.3.4（安全、就绪检查与站点无障碍）→ v1.3.5（账号恢复、SMTP 与可复现构建） |
+| 分支 / HEAD | `main` / tag `v1.3.6`（v1.3.1 功能基线 `5b62f08` + v1.3.4 安全与就绪加固 + v1.3.5 账号恢复 / SMTP / 可复现构建 + v1.3.6 大数据分析链路规划文档）；`dev` 同步文档与静态站点 |
+| 版本口径 | README/docs/OpenAPI 标称 **v1.3.6**；tag `v1.3.6` 已推送，GitHub Release 已发布 |
+| 已发布版本 | v1.1.0（后端内核 F1–F12/M1–M6/P1–P7/A1–A2）→ v1.2.0（安全/缓存/双存储/LLM 适配/SVG）→ v1.2.1（P1 修复/`erik_` 前缀/G1 计费核心）→ v1.3.0（视频导出/语音字幕）→ v1.3.1（业务关停开关）→ v1.3.2（一键安装、文档与静态站点更新）→ v1.3.3（安装链路与 CI 修复）→ v1.3.4（安全、就绪检查与站点无障碍）→ v1.3.5（账号恢复、SMTP 与可复现构建）→ v1.3.6（大数据分析链路规划，默认关闭，文档发布） |
 | 工作区 | 仅 `.gitignore` 修改及工具目录未跟踪（`.agents/` `.claude-flow/` `.claude/` `.mcp.json` `.swarm/` `AGENTS.md` `CLAUDE.md` `backend/.claude-flow/` `ruvector.db`）；业务改动均已提交 |
 | 任务进度 | 原 67 项已交付 F1–F12(12)、M1–M6(6)、P1–P7(7)、A1–A2(2)、G1(1)、R5a 与 S5 基本完成（v1.3.0/v1.3.1 计划外增量另计）；当前剩余计划 **125 项**（第一轮 10 + 第二轮 11 + 第三轮 14 + 第四轮 8 + 第五轮 10 + 第六轮 X3，另有 R14 前移；其中 23 项 P2 为 Phase 2/3 backlog，见 development-plan.md §3；候选池冻结） |
-| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复、v1.3.4 安全 / 就绪 / 站点无障碍加固、v1.3.5 账号恢复 / SMTP / 可复现构建加固 |
+| 规划外增量 | v1.2.x 加固/双存储/LLM 适配、v1.3.0 单源视频导出与 ASR 字幕/文字叠加、v1.3.1 8 项关停开关、v1.3.2 一键安装与站点更新、v1.3.3 安装链路与 CI 修复、v1.3.4 安全 / 就绪 / 站点无障碍加固、v1.3.5 账号恢复 / SMTP / 可复现构建加固、v1.3.6 大数据分析链路规划（文档发布） |
 
 ### 1.3 已核实数量指标
 
 | 指标 | 数值 | 核实方式 |
 |---|---|---|
 | 后端源码 | 138 个 `.py`，20,543 行（含空行） | `find backend/app -name '*.py'` + `cat \| wc -l` |
-| API 路径 / 操作 | 91 paths / **120 operations** | `docs/openapi.json`（info.version `1.3.5`） |
+| API 路径 / 操作 | 91 paths / **120 operations** | `docs/openapi.json`（info.version `1.3.6`） |
 | 数据表 | **38 逻辑表** + 2 个 audit 分区（共 40 条 `create table`） | 迁移 0001–0006 与 `docs/schema.sql` |
 | RLS | **29** 张表 × 29 条 `tenant_isolation` 策略（ENABLE + FORCE） | 架构测试 `test_rls_coverage.py` |
 | 迁移 | 6 个版本：`0001_baseline` → `0002_invite_lookup_fn` → `0003_fix_hardening` → `0004_prefix_erik` → `0005_video_export_captions` → `0006_feature_switches` | `backend/alembic/versions/` |
 | Celery | 9 个队列；6 个任务模块（`poc`/`script`/`storyboard`/`upload_scan`/`captions`/`render`）；`beat_schedule={}` | `app/workers/celery_app.py` |
 | Compose | 14 服务（含 `worker-audio`、`worker-render -c 1`）；3 网络（edge/app/data） | `deploy/compose/docker-compose.yml` |
 | CI | 4 个 job：lint / unit / integration / architecture | `.github/workflows/ci.yml` |
-| 测试 | 收集 **801** 条；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350） | `pytest --collect-only`；发布记录 |
-| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.5） | 仓库根目录 + `git ls-tree dev:` |
+| 测试 | 收集 **801** 条；v1.3.5 发布时 unit+architecture 448 passed、integration 353 passed（v1.3.6 文档发布未改动测试；v1.3.4 发布时 445 + 352；v1.3.1 发布时 440 + 350） | `pytest --collect-only`；发布记录 |
+| 前端 | 0 代码；静态官网仅在 `dev` 分支 `site/`（12 页中英文，聚焦已发布能力与版本记录，已同步 v1.3.6） | 仓库根目录 + `git ls-tree dev:` |
 | 软删表 | 5 张：`erik_project`、`erik_asset`、`erik_episode`、`erik_scene`、`erik_shot` | 迁移与 ORM |
 
 ---
@@ -220,7 +221,7 @@
 
 ### 4.3 P2（Phase 2/3 与可选增强）
 
-- Phase 2/3 backlog（共 23 项 P2）：视觉一致性校验（R10）、多候选抽卡与对比（R11）、时间线/多轨编辑与 Lip-sync/多语言配音（R12）、协作增强（R13）、客户成功与运营支持（O13）、资产/模板批量导入导出与版权库（A10）、商业运营扩展（B4）、通用幂等中间件与事务 outbox（D6）、模型质量评估基准（L7）、企业 SSO/SCIM/租户 KMS/数据驻留（S11）、渐进发布/Canary（D7）、质量工程门禁（D8）、发布工程/零停机（D9）、模型生命周期治理（L8）、全局搜索与语义检索（A11）、多语言与本地化（Px11）、内容/项目导入迁移（A12）、实时协作（R15）、白标/自定义域/品牌（Px12）、租户自定义审批流（O15）、开发者门户/SDK/沙箱（Px13）、财务自动化（B5）、数据仓库/BI/成本预测（T9）；以及 R8/R9、L5、B2、O6、Px4/Px6、D1/D2/D4、模板化 motion 渲染、外部审片链接、C 端向导、多级审批、开放 API/Webhook（Phase 2/3）。
+- Phase 2/3 backlog（共 23 项 P2）：视觉一致性校验（R10）、多候选抽卡与对比（R11）、时间线/多轨编辑与 Lip-sync/多语言配音（R12）、协作增强（R13）、客户成功与运营支持（O13）、资产/模板批量导入导出与版权库（A10）、商业运营扩展（B4）、通用幂等中间件与事务 outbox（D6）、模型质量评估基准（L7）、企业 SSO/SCIM/租户 KMS/数据驻留（S11）、渐进发布/Canary（D7）、质量工程门禁（D8）、发布工程/零停机（D9）、模型生命周期治理（L8）、全局搜索与语义检索（A11）、多语言与本地化（Px11）、内容/项目导入迁移（A12）、实时协作（R15）、白标/自定义域/品牌（Px12）、租户自定义审批流（O15）、开发者门户/SDK/沙箱（Px13）、财务自动化（B5）、数据仓库/BI/成本预测（T9，详细计划：[大数据分析链路 Flink 直写 Doris / Flink + Paimon + Doris，默认关闭](superpowers/plans/2026-12-28-analytics-warehouse-flink-doris-paimon.md)，13 项 / ≈14.5 人日）；以及 R8/R9、L5、B2、O6、Px4/Px6、D1/D2/D4、模板化 motion 渲染、外部审片链接、C 端向导、多级审批、开放 API/Webhook（Phase 2/3）。
 
 ---
 
@@ -257,4 +258,4 @@
 
 ---
 
-*核实范围说明：本拆解基于 2026-12-27 `main`（v1.3.5 发布基线；v1.3.1 功能基线 `5b62f08` 叠加 v1.3.4 安全与就绪加固与 v1.3.5 账号恢复 / SMTP / 可复现构建加固）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
+*核实范围说明：本拆解基于 2026-12-28 `main`（v1.3.6 发布基线；v1.3.1 功能基线 `5b62f08` 叠加 v1.3.4 安全与就绪加固、v1.3.5 账号恢复 / SMTP / 可复现构建加固与 v1.3.6 大数据分析链路规划文档）工作树快照；`.env.example` 因权限设置未读取/修改（缺键结论沿用历史报告与部署文档）；真实供应商外呼、oss 与 ClamAV 实机未验证；未逐页复核 `dev` 分支 `site/` 内容。*
