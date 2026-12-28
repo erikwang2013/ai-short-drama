@@ -1,0 +1,122 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
+name: CI
+
+on:
+  # Manual trigger only; push / pull_request do not run CI automatically.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  lint:
+    name: Lint, types and secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Check lockfile
+        working-directory: backend
+        run: uv lock --check
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --dev
+      - name: Ruff
+        working-directory: backend
+        run: uv run ruff check .
+      - name: Mypy
+        working-directory: backend
+        run: uv run mypy app
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --dev
+      - name: Start test services
+        run: docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer redis
+      - name: Run unit tests
+        working-directory: backend
+        run: uv run pytest tests/unit -q
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --dev
+      - name: Start integration test services
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --build --wait postgres pgbouncer rabbitmq redis minio api
+          # nginx resolves the `api` upstream at startup and its /readyz healthcheck proxies to it.
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --no-deps --wait nginx
+      - name: Run integration tests
+        working-directory: backend
+        run: uv run pytest tests/integration -q
+
+  architecture:
+    name: Architecture guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.14"
+          enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen --dev
+      - name: Start database services
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml -f deploy/compose/docker-compose.test.yml up -d --wait postgres pgbouncer
+      - name: Import boundaries
+        working-directory: backend
+        run: uv run lint-imports
+      - name: Verify committed OpenAPI schema
+        run: |
+          cd backend
+          uv run python scripts/export_openapi.py
+          cd ..
+          git diff --exit-code -- docs/openapi.json
+      - name: Check Alembic single head
+        working-directory: backend
+        run: |
+          heads="$(uv run alembic heads)"
+          echo "$heads"
+          test "$(printf '%s\n' "$heads" | grep -c '(head)')" -eq 1
+      - name: Run architecture tests
+        working-directory: backend
+        run: uv run pytest tests/architecture -q

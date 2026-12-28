@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 """Art kit for the AI 短剧生产系统 launch film.
 
 Vector drawing helpers for Skia, the Drama Sprite (小剧灵) pet loader, and the

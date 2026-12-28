@@ -1,12 +1,17 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # Local test override: exposes data services and nginx on loopback only.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.test.yml up -d
 services:
   pgbouncer:
     ports:
-      - "127.0.0.1:6432:5432"
+      - "127.0.0.1:6432:6432"
   redis:
+    # Tests hardcode passwordless redis://127.0.0.1:6379 URLs; drop the base requirepass.
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
   rabbitmq:
     ports:
       - "127.0.0.1:5672:5672"
@@ -16,6 +21,16 @@ services:
   nginx:
     ports: !override
       - "127.0.0.1:8080:80"
+      - "127.0.0.1:8090:8090"
+  api:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  worker-orch:
+    environment:
+      REDIS_URL: redis://redis:6379/0
+  beat:
+    environment:
+      REDIS_URL: redis://redis:6379/0
 
 # Docker does not publish ports for containers on an internal network; open `data`
 # for local tests only (main compose keeps it internal). Access stays loopback-only.

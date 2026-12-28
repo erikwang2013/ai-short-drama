@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 from pathlib import Path
 from typing import Any
 
@@ -204,19 +205,51 @@ def test_env_example_has_no_real_secrets() -> None:
 def test_test_override_binds_ports_to_loopback_only() -> None:
     services = _services(TEST_COMPOSE)
     expected = {
-        "pgbouncer": "6432",
-        "redis": "6379",
-        "rabbitmq": "5672",
-        "minio": "9000",
-        "nginx": "8080",
+        "pgbouncer": ["6432"],
+        "redis": ["6379"],
+        "rabbitmq": ["5672"],
+        "minio": ["9000"],
+        "nginx": ["8080", "8090"],
     }
-    assert set(services) == set(expected)
-    for name, host_port in expected.items():
+    assert set(services) == set(expected) | BACKEND_SERVICES
+    for name, host_ports in expected.items():
         ports = services[name]["ports"]
         assert ports, f"{name} must publish a port for local tests"
-        for port in ports:
+        assert len(ports) == len(host_ports), f"{name} ports {ports} != {host_ports}"
+        for port, host_port in zip(ports, host_ports):
             assert str(port).startswith(f"127.0.0.1:{host_port}:"), (
                 f"{name} port {port} must bind 127.0.0.1:{host_port}"
             )
     # postgres itself stays private; tests connect through pgbouncer.
     assert "postgres" not in services
+    # The test Redis is passwordless, so backend containers must not keep the base credentials.
+    for name in BACKEND_SERVICES:
+        service = services[name]
+        assert not service.get("ports"), f"{name} must not publish ports in test override"
+        assert _env(service).get("REDIS_URL") == "redis://redis:6379/0"
+
+def test_clamav_pgbouncer_nginx_wiring() -> None:
+    services = _services(MAIN_COMPOSE)
+    assert {"app", "data"} <= set(services["clamav"]["networks"])
+    assert services["clamav"]["healthcheck"]["test"] == ["CMD", "/usr/local/bin/clamdcheck.sh"]
+    pg = services["pgbouncer"]
+    assert _env(pg)["LISTEN_PORT"] == "6432"
+    assert "-p 6432" in " ".join(str(part) for part in pg["healthcheck"]["test"])
+    nginx_conf = (COMPOSE_DIR.parent / "nginx" / "nginx.conf").read_text(encoding="utf-8")
+    assert "location /api/" in nginx_conf
+    assert "proxy_pass http://api:8000;" in nginx_conf
+    assert "location = /readyz" in nginx_conf
+    assert "X-Forwarded-For $remote_addr;" in nginx_conf
+    assert "TRUSTED_PROXIES" in _env(_services(MAIN_COMPOSE)["api"])
+    assert "172.16.0.0/12" in _env(_services(MAIN_COMPOSE)["api"])["TRUSTED_PROXIES"]
+    api_health = " ".join(str(part) for part in services["api"]["healthcheck"]["test"])
+    assert "/readyz" in api_health
+    nginx_health = " ".join(str(part) for part in services["nginx"]["healthcheck"]["test"])
+    assert "/readyz" in nginx_health
+    test_pg = _services(TEST_COMPOSE)["pgbouncer"]
+    assert test_pg["ports"] == ["127.0.0.1:6432:6432"]
+    api_env = _env(_services(MAIN_COMPOSE)["api"])
+    assert api_env.get("PLATFORM_ADMIN_BOOTSTRAP_TOKEN") is not None
+    assert "PLATFORM_ADMIN_BOOTSTRAP_TOKEN" not in _env(services["worker-orch"])
+    dockerfile = (REPO_ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    assert "http://127.0.0.1:8000/healthz" in dockerfile

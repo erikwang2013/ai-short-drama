@@ -1,3 +1,4 @@
+# Copyright 2026 erikwang2013. Licensed under the Apache License 2.0. https://erik.xyz
 # AI short drama MVP stack. See .env.example for variables; defaults are local-dev only.
 # Network tiers: edge = nginx <-> api, app = api/worker/beat, data = internal data services.
 x-backend-env: &backend-env
@@ -10,11 +11,34 @@ x-backend-env: &backend-env
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}
   S3_SECRET_KEY: ${S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin}}
   S3_BUCKET: ${S3_BUCKET:-media}
+  S3_PUBLIC_ORIGIN: ${S3_PUBLIC_ORIGIN:-http://localhost:8090}
   MEDIA_SIGN_SECRET: ${MEDIA_SIGN_SECRET:-change-me}
   JWT_SECRET: ${JWT_SECRET:-change-me}
   JWT_ISSUER: ${JWT_ISSUER:-ai-short-drama}
   JWT_AUDIENCE: ${JWT_AUDIENCE:-api}
-  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32,::1/128,172.16.0.0/12}
+  CREDENTIAL_ENC_KEY: ${CREDENTIAL_ENC_KEY:-}
+  PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
+  APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-no-reply@ai-short-drama.local}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_TIMEOUT_S: ${SMTP_TIMEOUT_S:-10}
+  S3_PRESIGN_MODE: ${S3_PRESIGN_MODE:-post}
+  S3_UPSTREAM: ${S3_UPSTREAM:-minio:9000}
+  MODERATION_POLICY_VERSION: ${MODERATION_POLICY_VERSION:-v1}
+  MODERATION_BLOCKLIST: ${MODERATION_BLOCKLIST:-}
+  MAX_REQUEST_BODY_BYTES: ${MAX_REQUEST_BODY_BYTES:-1048576}
+  MAX_UPLOAD_MB_DEFAULT: ${MAX_UPLOAD_MB_DEFAULT:-200}
+  API_RATE_LIMIT_ENABLED: ${API_RATE_LIMIT_ENABLED:-true}
+  API_RATE_LIMIT_PER_MINUTE: ${API_RATE_LIMIT_PER_MINUTE:-3000}
+  RATE_LIMIT_FAIL_CLOSED: ${RATE_LIMIT_FAIL_CLOSED:-false}
+  CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
+  CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+  CLAMAV_ENABLED: ${CLAMAV_ENABLED:-true}
 
 services:
   postgres:
@@ -43,6 +67,7 @@ services:
       DB_USER: ${POSTGRES_USER:-app}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-app}
       DB_NAME: ${POSTGRES_DB:-postgres}
+      LISTEN_PORT: "6432"
       POOL_MODE: transaction
       MAX_CLIENT_CONN: "200"
       DEFAULT_POOL_SIZE: "25"
@@ -54,7 +79,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -q"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -q"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -115,6 +140,21 @@ services:
       retries: 5
       start_period: 10s
 
+  clamav:
+    image: clamav/clamav:1.4_base
+    volumes:
+      - clamavdata:/var/lib/clamav
+    networks:
+      # Needs egress on the non-internal app network to update the virus database via freshclam.
+      - app
+      - data
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
   api:
     image: ai-short-drama-backend:${IMAGE_TAG:-dev}
     build:
@@ -123,7 +163,10 @@ services:
         PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://pypi.org/simple}
     user: "1000:1000"
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Only the API exposes admin bootstrap registration / recovery.
+      PLATFORM_ADMIN_BOOTSTRAP_TOKEN: ${PLATFORM_ADMIN_BOOTSTRAP_TOKEN:-}
     networks:
       - edge
       - app
@@ -144,7 +187,7 @@ services:
         - -c
         - |
           import urllib.request
-          urllib.request.urlopen("http://127.0.0.1:8000/healthz", timeout=2)
+          urllib.request.urlopen("http://127.0.0.1:8000/readyz", timeout=2)
       interval: 10s
       timeout: 5s
       retries: 5
@@ -154,6 +197,112 @@ services:
     image: ai-short-drama-backend:${IMAGE_TAG:-dev}
     user: "1000:1000"
     command: celery -A app.workers.celery_app worker -Q orchestration -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-llm:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q llm -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-moderation:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q moderation -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      clamav:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-audio:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q audio -l info
+    environment: *backend-env
+    networks:
+      - app
+      - data
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  worker-render:
+    image: ai-short-drama-backend:${IMAGE_TAG:-dev}
+    user: "1000:1000"
+    command: celery -A app.workers.celery_app worker -Q render -c 1 -l info
     environment: *backend-env
     networks:
       - app
@@ -198,18 +347,25 @@ services:
 
   nginx:
     image: nginx:1.30-alpine
+    environment:
+      MEDIA_SIGN_SECRET: ${MEDIA_SIGN_SECRET:-change-me}
+      S3_UPSTREAM: ${S3_UPSTREAM:-minio:9000}
+      S3_BUCKET: ${S3_BUCKET:-media}
     ports:
       - "${HTTP_PORT:-8080}:80"
+      - "${S3_PORT:-8090}:8090"
     volumes:
-      - ../../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
     networks:
       - edge
       - data
     depends_on:
       api:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/readyz >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -226,3 +382,4 @@ volumes:
   rabbitmqdata:
   redisdata:
   miniodata:
+  clamavdata:

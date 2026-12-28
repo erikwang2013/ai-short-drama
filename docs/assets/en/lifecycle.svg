@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 940" width="1280" height="940" role="img" aria-labelledby="let led" font-family="'Inter','Segoe UI','Helvetica Neue','Noto Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif">
+<title id="let">Lifecycle v1.2.0</title>
+<desc id="led">A: Shot state machine (draft → rendered), failure rollback, review reject, re-edit, stale results and locking; B: GenerationTask / Celery task lifecycle and worker failure containment</desc>
+<metadata>Copyright 2026 erikwang2013 — https://erik.xyz</metadata>
+<defs><linearGradient id="lebg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151121"/><stop offset="1" stop-color="#0A0812"/></linearGradient><radialGradient id="lega" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFB454" stop-opacity=".20"/><stop offset="1" stop-color="#FFB454" stop-opacity="0"/></radialGradient><radialGradient id="legr" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF5F7E" stop-opacity=".18"/><stop offset="1" stop-color="#FF5F7E" stop-opacity="0"/></radialGradient><radialGradient id="legv" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9C8CFF" stop-opacity=".18"/><stop offset="1" stop-color="#9C8CFF" stop-opacity="0"/></radialGradient><pattern id="legrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".035"/></pattern><marker id="lear-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#A79FB4"/></marker><marker id="lear-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FFB454"/></marker><marker id="lear-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FF5F7E"/></marker><marker id="lear-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#9C8CFF"/></marker><marker id="lear-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#7BE8C8"/></marker><marker id="lear-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#6FB5FF"/></marker></defs>
+<rect width="1280" height="940" fill="url(#lebg)"/><rect width="1280" height="940" fill="url(#legrid)"/><circle cx="1020" cy="40" r="330" fill="url(#lega)"/><circle cx="120" cy="800" r="300" fill="url(#legr)"/><rect x="10" y="10" width="1260" height="920" rx="26" fill="none" stroke="#ffffff" stroke-opacity=".07"/>
+<path d="M48 43 h24" stroke="#FFB454" stroke-width="3" stroke-linecap="round"/><text x="84" y="48" font-size="13" font-weight="700" fill="#FFB454" letter-spacing="1.6">LIFECYCLE · v1.2</text><text x="48" y="96" font-size="34" font-weight="800" fill="#F7F1E7">Lifecycle v1.2.0</text><text x="48" y="128" font-size="15.5" font-weight="500" fill="#A79FB4">Shot state machine × GenerationTask / Celery task lifecycle</text>
+<rect x="944.19" y="37" width="26" height="13" rx="4" fill="#181426" stroke="#A79FB4" stroke-width="1.4"/><text x="977.19" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">Solid · delivered</text><rect x="1096.5" y="37" width="26" height="13" rx="4" fill="#14111F" stroke="#A79FB4" stroke-width="1.4" stroke-dasharray="4 3"/><text x="1129.5" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">Dashed · planned</text>
+<rect x="44" y="152" width="1192" height="428" rx="16" fill="#201A31" stroke="#352D4D" stroke-width="1.5"/>
+<rect x="44" y="170" width="4" height="24" rx="2" fill="#FFB454"/>
+<text x="64" y="187" font-size="16.5" font-weight="700" fill="#F7F1E7">A · 镜头状态机 Shot State Machine</text>
+<text x="1216" y="187" font-size="11.5" font-weight="500" fill="#A79FB4" text-anchor="end">All transitions via CAS transition_shot(shot_id, expect, to, **fields)</text>
+<rect x="64" y="200" width="172" height="76" rx="12" fill="#181426" stroke="#352D4D" stroke-width="1.5"/><text x="76" y="224" font-size="12.5" font-weight="700" fill="#F7F1E7">draft</text><text x="76" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Draft · initial</text><text x="76" y="262" font-size="11" font-weight="600" fill="#7BE8C8">Delivered · shot CRUD</text>
+<rect x="260" y="200" width="172" height="76" rx="12" fill="#181426" stroke="#352D4D" stroke-width="1.5"/><text x="272" y="224" font-size="12.5" font-weight="700" fill="#F7F1E7">storyboard_ready</text><text x="272" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Storyboard ready</text><text x="272" y="262" font-size="11" font-weight="600" fill="#7BE8C8">Delivered · generation</text>
+<rect x="456" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="468" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">assets_bound</text><text x="468" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Assets bound</text><text x="468" y="262" font-size="11" font-weight="600" fill="#B9ADFF">Planned · binding A6</text>
+<rect x="652" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="664" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">keyframe_generating</text><text x="664" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Keyframe generating</text><text x="664" y="262" font-size="11" font-weight="600" fill="#B9ADFF">Planned · G4–G10</text>
+<rect x="848" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="860" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">keyframe_ready</text><text x="860" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Keyframe ready</text><text x="860" y="262" font-size="11" font-weight="600" fill="#B9ADFF">Planned · pipeline</text>
+<rect x="1044" y="200" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="1056" y="224" font-size="12.5" font-weight="700" fill="#B9ADFF">video_generating</text><text x="1056" y="243" font-size="11.2" font-weight="500" fill="#A79FB4">Video generating</text><text x="1056" y="262" font-size="11" font-weight="600" fill="#B9ADFF">Planned · two-phase</text>
+<path d="M238 238 L258 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-muted)"/>
+<path d="M434 238 L454 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M630 238 L650 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M826 238 L846 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M1022 238 L1042 238" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M1130 276 L1130 288 L150 288 L150 306" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<text x="640" y="303" font-size="11" font-weight="500" fill="#7D7590" text-anchor="middle">接续 Continue</text>
+<rect x="64" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="76" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">video_ready</text><text x="76" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">Video ready</text><text x="76" y="372" font-size="11" font-weight="600" fill="#B9ADFF">Planned · video.finalize</text>
+<rect x="260" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="272" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">continuity_checking</text><text x="272" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">Continuity checking</text><text x="272" y="372" font-size="11" font-weight="600" fill="#B9ADFF">Planned · rules R4</text>
+<rect x="456" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="468" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">review_pending</text><text x="468" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">Review pending</text><text x="468" y="372" font-size="11" font-weight="600" fill="#B9ADFF">Planned · review R1–R3</text>
+<rect x="652" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="664" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">approved</text><text x="664" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">Approved</text><text x="664" y="372" font-size="11" font-weight="600" fill="#B9ADFF">Planned · approved</text>
+<rect x="848" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/><text x="860" y="334" font-size="12.5" font-weight="700" fill="#B9ADFF">rendered</text><text x="860" y="353" font-size="11.2" font-weight="500" fill="#A79FB4">Rendered · final</text><text x="860" y="372" font-size="11" font-weight="600" fill="#B9ADFF">Planned · render R6</text>
+<path d="M238 348 L258 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M434 348 L454 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M630 348 L650 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<path d="M826 348 L846 348" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" stroke-dasharray="5 4" marker-end="url(#lear-muted)"/>
+<rect x="1044" y="310" width="172" height="76" rx="12" fill="#14111F" stroke="#5B5078" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1056" y="334" font-size="11.8" font-weight="700" fill="#B9ADFF">Planned states</text>
+<text x="1056" y="353" font-size="11" font-weight="500" fill="#A79FB4">assets_bound onward planned</text>
+<text x="1056" y="371" font-size="11" font-weight="500" fill="#A79FB4">Binding A6 comes first</text>
+<rect x="64" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="78" y="428" font-size="12.5" font-weight="700" fill="#FF5F7E">Failure rollback</text>
+<text x="78" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· Writes failed_stage + last_error</text>
+<text x="78" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· Rolls back to prior stage; rerun allowed</text>
+<text x="78" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· keyframe_generating ✗ → storyboard_ready</text>
+<text x="78" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· video_generating ✗ → keyframe_ready</text>
+<text x="78" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· continuity_checking ✗ → video_ready</text>
+<rect x="355" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="369" y="428" font-size="12.5" font-weight="700" fill="#FFB454">Review reject · Re-edit</text>
+<text x="369" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· Reject: reason_code + back_to</text>
+<text x="369" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· back_to ∈ storyboard_ready /</text>
+<text x="369" y="487" font-size="11" font-weight="500" fill="#DDD5E8">  keyframe_ready / video_ready</text>
+<text x="369" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· PATCH approved / rendered →</text>
+<text x="369" y="523" font-size="11" font-weight="500" fill="#DDD5E8">  back to storyboard_ready</text>
+<text x="369" y="541" font-size="11" font-weight="500" fill="#DDD5E8">· Moderation fail: no auto rerun</text>
+<rect x="646" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="660" y="428" font-size="12.5" font-weight="700" fill="#9C8CFF">Stale result</text>
+<text x="660" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· On finish: shot rev changed or locked</text>
+<text x="660" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· Version written with stale=true</text>
+<text x="660" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· No current_version_id update</text>
+<text x="660" y="505" font-size="11" font-weight="500" fill="#DDD5E8">· No status advance</text>
+<text x="660" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· Still settles as success + notifies</text>
+<rect x="937" y="404" width="279" height="152" rx="14" fill="#151222" stroke="#2E2744" stroke-width="1.5"/>
+<text x="951" y="428" font-size="12.5" font-weight="700" fill="#7BE8C8">Locking &amp; concurrency</text>
+<text x="951" y="451" font-size="11" font-weight="500" fill="#DDD5E8">· locked blocks edit / delete</text>
+<text x="951" y="469" font-size="11" font-weight="500" fill="#DDD5E8">· One active task per (shot, kind)</text>
+<text x="951" y="487" font-size="11" font-weight="500" fill="#DDD5E8">· one-active unique → 409</text>
+<text x="951" y="505" font-size="11" font-weight="500" fill="#DDD5E8">  TASK_ALREADY_ACTIVE</text>
+<text x="951" y="523" font-size="11" font-weight="500" fill="#DDD5E8">· Edit If-Match: rev → 409 STALE_WRITE</text>
+<text x="951" y="541" font-size="11" font-weight="500" fill="#DDD5E8">· Task snapshot freezes inputs</text>
+<rect x="44" y="594" width="1192" height="286" rx="16" fill="#201A31" stroke="#352D4D" stroke-width="1.5"/>
+<rect x="44" y="612" width="4" height="24" rx="2" fill="#9C8CFF"/>
+<text x="64" y="629" font-size="16.5" font-weight="700" fill="#F7F1E7">B · 生成任务生命周期 GenerationTask / Celery</text>
+<text x="1216" y="629" font-size="11.5" font-weight="500" fill="#A79FB4" text-anchor="end">RabbitMQ · JSON-only · acks_late · reject_on_worker_lost</text>
+<rect x="64" y="640" width="200" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="78" y="665" font-size="12.4" font-weight="700" fill="#FFB454">create_task · queued</text>
+<text x="78" y="687" font-size="11" font-weight="500" fill="#DDD5E8">Idempotency-Key + body hash</text>
+<text x="78" y="706" font-size="11" font-weight="500" fill="#DDD5E8">Same key, diff payload → 409</text>
+<text x="78" y="725" font-size="11" font-weight="500" fill="#A79FB4">one-active per (shot, kind)</text>
+<rect x="284" y="640" width="200" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="298" y="665" font-size="12.4" font-weight="700" fill="#6FB5FF">claim_task · running</text>
+<text x="298" y="687" font-size="11" font-weight="500" fill="#DDD5E8">CAS: UPDATE … WHERE queued</text>
+<text x="298" y="706" font-size="11" font-weight="500" fill="#DDD5E8">acks_late=True · redeliver</text>
+<text x="298" y="725" font-size="11" font-weight="500" fill="#A79FB4">Worker crash → redelivery</text>
+<rect x="504" y="640" width="220" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="518" y="665" font-size="12.4" font-weight="700" fill="#9C8CFF">attempt(s) · calls</text>
+<text x="518" y="687" font-size="11" font-weight="500" fill="#DDD5E8">start/finish → attempt</text>
+<text x="518" y="706" font-size="11" font-weight="500" fill="#DDD5E8">transient → next candidate ≤ 2</text>
+<text x="518" y="725" font-size="11" font-weight="500" fill="#A79FB4">content/invalid: no fallback</text>
+<rect x="744" y="640" width="232" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="758" y="665" font-size="12.4" font-weight="700" fill="#FF5F7E">output moderation</text>
+<text x="758" y="687" font-size="11" font-weight="500" fill="#DDD5E8">Output moderation gate + record</text>
+<text x="758" y="706" font-size="11" font-weight="500" fill="#DDD5E8">blocked → fail moderation_blocked</text>
+<text x="758" y="725" font-size="11" font-weight="500" fill="#A79FB4">→ manual review queue; no rerun</text>
+<rect x="996" y="640" width="220" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="1010" y="665" font-size="12.4" font-weight="700" fill="#7BE8C8">succeed · settle</text>
+<text x="1010" y="687" font-size="11" font-weight="500" fill="#DDD5E8">consume_direct ledger (unique)</text>
+<text x="1010" y="706" font-size="11" font-weight="500" fill="#DDD5E8">Snapshot input → write version</text>
+<text x="1010" y="725" font-size="11" font-weight="500" fill="#A79FB4">Stale still settles + notifies</text>
+<path d="M266 689 L282 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-muted)"/>
+<path d="M486 689 L502 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-muted)"/>
+<path d="M726 689 L742 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-muted)"/>
+<path d="M978 689 L994 689" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-muted)"/>
+<rect x="64" y="758" width="370" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="78" y="783" font-size="12.4" font-weight="700" fill="#6FB5FF">Worker failure containment</text>
+<text x="78" y="806" font-size="11" font-weight="500" fill="#DDD5E8">reject_on_worker_lost + acks_late → redeliver</text>
+<text x="78" y="825" font-size="11" font-weight="500" fill="#A79FB4">claim_task CAS prevents double-claim · one-active</text>
+<text x="78" y="844" font-size="11" font-weight="500" fill="#A79FB4">Timeout/heartbeat reclaim · failure class persisted</text>
+<rect x="450" y="758" width="370" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="464" y="783" font-size="12.4" font-weight="700" fill="#FF5F7E">Fail outcomes</text>
+<text x="464" y="806" font-size="11" font-weight="500" fill="#DDD5E8">transient → retry / fail when fallback exhausted</text>
+<text x="464" y="825" font-size="11" font-weight="500" fill="#A79FB4">moderation_blocked / invalid → no auto rerun</text>
+<text x="464" y="844" font-size="11" font-weight="500" fill="#A79FB4">Release hold (planned) · provider cost recorded</text>
+<rect x="836" y="758" width="378" height="98" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="850" y="783" font-size="12.4" font-weight="700" fill="#9C8CFF">Stale result</text>
+<text x="850" y="806" font-size="11" font-weight="500" fill="#DDD5E8">On finish: rev changed or locked → stale=true</text>
+<text x="850" y="825" font-size="11" font-weight="500" fill="#A79FB4">No current_version_id update · no status advance</text>
+<text x="850" y="844" font-size="11" font-weight="500" fill="#A79FB4">Settles as success + notify · traceable version</text>
+<path d="M384 738 L384 756" fill="none" stroke="#6FB5FF" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-blue)"/>
+<path d="M614 738 L614 756" fill="none" stroke="#FF5F7E" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-rose)"/>
+<path d="M1106 738 L1106 756" fill="none" stroke="#9C8CFF" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#lear-violet)"/>
+<path d="M48 894 H1232" stroke="#ffffff" stroke-opacity=".09" stroke-width="1"/><text x="48" y="919" font-size="12" font-weight="500" fill="#7D7590">Tasks pass ids only, reading inputs from snapshots · failure classes: transient / content / moderation_blocked / invalid · delivered: draft → storyboard_ready</text><text x="1232" y="919" font-size="12.5" font-weight="600" fill="#A79FB4" text-anchor="end">AI Short Drama Production System · v1.2.0</text>
+</svg>

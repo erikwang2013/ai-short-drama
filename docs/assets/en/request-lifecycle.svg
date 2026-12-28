@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1068" width="1280" height="1068" role="img" aria-labelledby="ret red" font-family="'Inter','Segoe UI','Helvetica Neue','Noto Sans SC','PingFang SC','Microsoft YaHei',Arial,sans-serif">
+<title id="ret">Request Lifecycle v1.2.0</title>
+<desc id="red">Numbered request lifecycle: client → nginx → middleware chain → auth/authz → handler → with_tenant RLS → data layer → unified response; includes 401/403/404/409/413/422/429, async task and S3 upload proxy side paths</desc>
+<metadata>Copyright 2026 erikwang2013 — https://erik.xyz</metadata>
+<defs><linearGradient id="rebg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#151121"/><stop offset="1" stop-color="#0A0812"/></linearGradient><radialGradient id="rega" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFB454" stop-opacity=".20"/><stop offset="1" stop-color="#FFB454" stop-opacity="0"/></radialGradient><radialGradient id="regr" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FF5F7E" stop-opacity=".18"/><stop offset="1" stop-color="#FF5F7E" stop-opacity="0"/></radialGradient><radialGradient id="regv" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#9C8CFF" stop-opacity=".18"/><stop offset="1" stop-color="#9C8CFF" stop-opacity="0"/></radialGradient><pattern id="regrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".035"/></pattern><marker id="rear-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#A79FB4"/></marker><marker id="rear-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FFB454"/></marker><marker id="rear-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#FF5F7E"/></marker><marker id="rear-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#9C8CFF"/></marker><marker id="rear-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#7BE8C8"/></marker><marker id="rear-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 1.2 L9 5 L0 8.8 Z" fill="#6FB5FF"/></marker></defs>
+<rect width="1280" height="1068" fill="url(#rebg)"/><rect width="1280" height="1068" fill="url(#regrid)"/><circle cx="1020" cy="40" r="330" fill="url(#rega)"/><circle cx="120" cy="928" r="300" fill="url(#regr)"/><rect x="10" y="10" width="1260" height="1048" rx="26" fill="none" stroke="#ffffff" stroke-opacity=".07"/>
+<path d="M48 43 h24" stroke="#FFB454" stroke-width="3" stroke-linecap="round"/><text x="84" y="48" font-size="13" font-weight="700" fill="#FFB454" letter-spacing="1.6">REQUEST LIFECYCLE · v1</text><text x="48" y="96" font-size="34" font-weight="800" fill="#F7F1E7">Request Lifecycle v1.2.0</text><text x="48" y="128" font-size="15.5" font-weight="500" fill="#A79FB4">Client to data layer: middleware chain, auth/RBAC, RLS tenant context and unified response</text>
+<rect x="944.19" y="37" width="26" height="13" rx="4" fill="#181426" stroke="#A79FB4" stroke-width="1.4"/><text x="977.19" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">Solid · delivered</text><rect x="1096.5" y="37" width="26" height="13" rx="4" fill="#14111F" stroke="#A79FB4" stroke-width="1.4" stroke-dasharray="4 3"/><text x="1129.5" y="48" font-size="11.5" font-weight="600" fill="#A79FB4">Dashed · planned</text>
+<rect x="44" y="152" width="540" height="80" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="70" cy="180" r="11" fill="#FFB454" fill-opacity=".16" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/><text x="70" y="184" font-size="11.5" font-weight="700" fill="#FFB454" text-anchor="middle">1</text>
+<text x="88" y="186" font-size="14.5" font-weight="700" fill="#F7F1E7">客户端 · Client</text>
+<text x="60" y="208" font-size="11.2" font-weight="500" fill="#DDD5E8">HTTPS request · TLS termination at edge (planned)</text>
+<text x="60" y="226" font-size="11.2" font-weight="500" fill="#A79FB4">Bearer JWT · X-Request-Id · JSON body</text>
+<path d="M588 192 L608 192" fill="none" stroke="#A79FB4" stroke-width="2" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<rect x="612" y="152" width="624" height="80" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="638" cy="180" r="11" fill="#FFB454" fill-opacity=".16" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/><text x="638" y="184" font-size="11.5" font-weight="700" fill="#FFB454" text-anchor="middle">2</text>
+<text x="656" y="186" font-size="14.5" font-weight="700" fill="#F7F1E7">nginx 边缘 :8080 · Edge</text>
+<text x="628" y="208" font-size="11.2" font-weight="500" fill="#DDD5E8">/api/v1 reverse proxy → FastAPI · trust XFF only from nginx</text>
+<text x="628" y="226" font-size="11.2" font-weight="500" fill="#A79FB4">TLS termination (planned) · /media secure_link &amp; /upload proxy</text>
+<path d="M760 232 L760 254" fill="none" stroke="#A79FB4" stroke-width="2" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<text x="770" y="246" font-size="11" font-weight="500" fill="#7D7590">proxy_pass /api/v1</text>
+<rect x="44" y="256" width="1192" height="360" rx="16" fill="#201A31" stroke="#352D4D" stroke-width="1.5"/>
+<rect x="44" y="274" width="4" height="26" rx="2" fill="#FFB454"/>
+<text x="64" y="291" font-size="16.5" font-weight="700" fill="#F7F1E7">FastAPI API Process · Middleware → Auth → Tenant Context → Service</text>
+<text x="1216" y="291" font-size="11.5" font-weight="500" fill="#A79FB4" text-anchor="end">add_middleware LIFO: Request-Id outermost</text>
+<rect x="64" y="302" width="274" height="88" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="86" cy="326" r="10.5" fill="#FFB454" fill-opacity=".16" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/><text x="86" y="330" font-size="11.5" font-weight="700" fill="#FFB454" text-anchor="middle">3</text>
+<text x="102" y="330" font-size="12.8" font-weight="700" fill="#F7F1E7">Request-Id</text>
+<text x="78" y="356" font-size="11" font-weight="500" fill="#DDD5E8">Whitelisted X-Request-Id or uuid4 hex</text>
+<text x="78" y="374" font-size="11" font-weight="500" fill="#A79FB4">Context var · echoed on response</text>
+<rect x="356" y="302" width="274" height="88" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="378" cy="326" r="10.5" fill="#FF5F7E" fill-opacity=".16" stroke="#FF5F7E" stroke-opacity=".7" stroke-width="1.4"/><text x="378" y="330" font-size="11.5" font-weight="700" fill="#FF5F7E" text-anchor="middle">4</text>
+<text x="394" y="330" font-size="12.8" font-weight="700" fill="#F7F1E7">SecurityHeaders</text>
+<text x="370" y="356" font-size="11" font-weight="500" fill="#DDD5E8">nosniff · Referrer-Policy · CSP</text>
+<text x="370" y="374" font-size="11" font-weight="500" fill="#A79FB4">default-src &#x27;none&#x27; · HSTS (prod)</text>
+<rect x="648" y="302" width="274" height="88" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="670" cy="326" r="10.5" fill="#9C8CFF" fill-opacity=".16" stroke="#9C8CFF" stroke-opacity=".7" stroke-width="1.4"/><text x="670" y="330" font-size="11.5" font-weight="700" fill="#9C8CFF" text-anchor="middle">5</text>
+<text x="686" y="330" font-size="12.8" font-weight="700" fill="#F7F1E7">BodySizeLimit</text>
+<text x="662" y="356" font-size="11" font-weight="500" fill="#DDD5E8">Default cap 1 MiB (JSON only)</text>
+<text x="662" y="374" font-size="11" font-weight="500" fill="#A79FB4">Over → 413 PAYLOAD_TOO_LARGE</text>
+<rect x="940" y="302" width="274" height="88" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="962" cy="326" r="10.5" fill="#7BE8C8" fill-opacity=".16" stroke="#7BE8C8" stroke-opacity=".7" stroke-width="1.4"/><text x="962" y="330" font-size="11.5" font-weight="700" fill="#7BE8C8" text-anchor="middle">6</text>
+<text x="978" y="330" font-size="12.8" font-weight="700" fill="#F7F1E7">ApiRateLimit</text>
+<text x="954" y="356" font-size="11" font-weight="500" fill="#DDD5E8">Per-IP + tenant api_rpm limits</text>
+<text x="954" y="374" font-size="11" font-weight="500" fill="#A79FB4">Redis Lua window · 429 + Retry-After</text>
+<path d="M340 346 L354 346" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M632 346 L646 346" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M924 346 L938 346" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M639 392 L639 408" fill="none" stroke="#A79FB4" stroke-width="2" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<text x="650" y="404" font-size="11" font-weight="500" fill="#7D7590">auth chain</text>
+<rect x="64" y="412" width="369" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="86" cy="436" r="10.5" fill="#FFB454" fill-opacity=".16" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/><text x="86" y="440" font-size="11.5" font-weight="700" fill="#FFB454" text-anchor="middle">7</text>
+<text x="102" y="440" font-size="12.8" font-weight="700" fill="#F7F1E7">Auth · JWT</text>
+<text x="78" y="464" font-size="11" font-weight="500" fill="#DDD5E8">Bearer JWT (access 15 min · auth_version)</text>
+<text x="78" y="482" font-size="11" font-weight="500" fill="#A79FB4">Refresh rotation/reuse detection → 401</text>
+<rect x="455" y="412" width="369" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="477" cy="436" r="10.5" fill="#FF5F7E" fill-opacity=".16" stroke="#FF5F7E" stroke-opacity=".7" stroke-width="1.4"/><text x="477" y="440" font-size="11.5" font-weight="700" fill="#FF5F7E" text-anchor="middle">8</text>
+<text x="493" y="440" font-size="12.8" font-weight="700" fill="#F7F1E7">RBAC / Entitlements</text>
+<text x="469" y="464" font-size="11" font-weight="500" fill="#DDD5E8">Tenant roles ∪ project roles · scope checks</text>
+<text x="469" y="482" font-size="11" font-weight="500" fill="#A79FB4">plan.features/limits (api_rpm) · 403 · cross-tenant 404</text>
+<rect x="846" y="412" width="369" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="868" cy="436" r="10.5" fill="#9C8CFF" fill-opacity=".16" stroke="#9C8CFF" stroke-opacity=".7" stroke-width="1.4"/><text x="868" y="440" font-size="11.5" font-weight="700" fill="#9C8CFF" text-anchor="middle">9</text>
+<text x="884" y="440" font-size="12.8" font-weight="700" fill="#F7F1E7">Handler / Service</text>
+<text x="860" y="464" font-size="11" font-weight="500" fill="#DDD5E8">Validate 422 · idempotency 409 · If-Match 409</text>
+<text x="860" y="482" font-size="11" font-weight="500" fill="#A79FB4">Service layer · same-tx audit · response request_id</text>
+<path d="M435 454 L453 454" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M826 454 L844 454" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M1030 496 L1030 512" fill="none" stroke="#A79FB4" stroke-width="2" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<rect x="64" y="514" width="1152" height="82" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="86" cy="540" r="11" fill="#7BE8C8" fill-opacity=".16" stroke="#7BE8C8" stroke-opacity=".7" stroke-width="1.4"/><text x="86" y="544" font-size="11.5" font-weight="700" fill="#7BE8C8" text-anchor="middle">10</text>
+<text x="104" y="545" font-size="13.5" font-weight="700" fill="#F7F1E7">with_tenant · RLS Tenant Context</text>
+<text x="78" y="567" font-size="11.2" font-weight="500" fill="#DDD5E8">Same transaction: SET LOCAL ROLE app_rls + set_config(&#x27;app.tenant_id&#x27;, :tid, true) → RLS enforced</text>
+<text x="78" y="586" font-size="11" font-weight="500" fill="#A79FB4">Non-owner NOBYPASSRLS role for app/worker · tenant id only from auth · same-tx audit</text>
+<path d="M640 616 L640 638" fill="none" stroke="#A79FB4" stroke-width="2" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<circle cx="640" cy="626" r="10" fill="#0F0C18" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/>
+<text x="640" y="630" font-size="11" font-weight="700" fill="#FFB454" text-anchor="middle">11</text>
+<text x="656" y="630" font-size="11" font-weight="500" fill="#7D7590">SQL / 缓存 / 对象 I/O</text>
+<rect x="44" y="640" width="390" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="72" cy="668" r="13" fill="#FF5F7E" opacity="0.14"/><g transform="translate(72 668)" fill="none" stroke="#FF5F7E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="0" cy="-8" rx="10" ry="4"/><path d="M-10 -8 V8 C-10 10.5 -5.5 12 0 12 C5.5 12 10 10.5 10 8 V-8"/><path d="M-10 0 C-10 2.5 -5.5 4 0 4 C5.5 4 10 2.5 10 0"/></g>
+<text x="92" y="673" font-size="14.2" font-weight="700" fill="#F7F1E7">PostgreSQL 18</text>
+<text x="60" y="700" font-size="11" font-weight="500" fill="#DDD5E8">RLS via app.tenant_id · uuidv7() · same-tx audit</text>
+<text x="60" y="717" font-size="11" font-weight="500" fill="#A79FB4">PgBouncer transaction pool · prepare_threshold=None</text>
+<rect x="450" y="640" width="360" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="478" cy="668" r="13" fill="#FFB454" opacity="0.14"/><g transform="translate(478 668)" fill="none" stroke="#FFB454" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 -13 L-8 2 H-1 L-3 13 L9 -3 H2 Z" fill="#FFB454" fill-opacity=".3"/></g>
+<text x="498" y="673" font-size="14.2" font-weight="700" fill="#F7F1E7">Redis</text>
+<text x="466" y="700" font-size="11" font-weight="500" fill="#DDD5E8">Rate-limit window · 60s caches + version key</text>
+<text x="466" y="717" font-size="11" font-weight="500" fill="#A79FB4">Events pub/sub (SSE planned) · locks · fail-open alert</text>
+<rect x="826" y="640" width="410" height="84" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="847" cy="668" r="11" fill="#7BE8C8" opacity="0.18"/><g transform="translate(847 668)" fill="none" stroke="#7BE8C8" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 -6 L11 -6 L8 10 H-8 Z"/><path d="M-9 -6 a9 4 0 0 1 18 0"/></g>
+<circle cx="861" cy="663" r="11" fill="#6FB5FF" opacity="0.18"/><g transform="translate(861 663)" fill="none" stroke="#6FB5FF" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 -6 L11 -6 L8 10 H-8 Z"/><path d="M-9 -6 a9 4 0 0 1 18 0"/></g>
+<text x="878" y="668" font-size="12.5" font-weight="700" fill="#F7F1E7">MinIO / erikwang2013/oss</text>
+<text x="842" y="700" font-size="11" font-weight="500" fill="#DDD5E8">S3-compatible · private bucket · internal only</text>
+<text x="842" y="717" font-size="11" font-weight="500" fill="#A79FB4">Media via nginx /media · uploads via :8090 proxy</text>
+<rect x="44" y="744" width="780" height="96" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<circle cx="68" cy="772" r="11" fill="#FFB454" fill-opacity=".16" stroke="#FFB454" stroke-opacity=".7" stroke-width="1.4"/><text x="68" y="776" font-size="11.5" font-weight="700" fill="#FFB454" text-anchor="middle">12</text>
+<text x="86" y="778" font-size="14.5" font-weight="700" fill="#F7F1E7">响应 · Unified Response</text>
+<text x="808" y="778" font-size="11" font-weight="500" fill="#7D7590" text-anchor="end">returned to client</text>
+<rect x="60" y="788" width="360" height="40" rx="10" fill="#0F0C18" stroke="#352D4D"/>
+<text x="72" y="803" font-size="11" font-weight="500" fill="#DDD5E8" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">{ &quot;code&quot;: 0, &quot;message&quot;: &quot;ok&quot;,</text>
+<text x="72" y="819" font-size="11" font-weight="500" fill="#A79FB4" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">  &quot;request_id&quot;: &quot;...&quot;, &quot;details&quot;: { ... } }</text>
+<rect x="436" y="786" width="98.36" height="24" rx="8" fill="#FFB454" fill-opacity="0.12" stroke="#FFB454" stroke-opacity="0.45" stroke-width="1"/><text x="485.18" y="801.96" font-size="11" font-weight="600" fill="#FFB454" text-anchor="middle">X-Request-Id</text>
+<rect x="540.36" y="786" width="124.88" height="24" rx="8" fill="#FF5F7E" fill-opacity="0.12" stroke="#FF5F7E" stroke-opacity="0.45" stroke-width="1"/><text x="602.8" y="801.96" font-size="11" font-weight="600" fill="#FF5F7E" text-anchor="middle">X-API-Version: v1</text>
+<rect x="671.24" y="786" width="124.65" height="24" rx="8" fill="#7BE8C8" fill-opacity="0.12" stroke="#7BE8C8" stroke-opacity="0.45" stroke-width="1"/><text x="733.57" y="801.96" font-size="11" font-weight="600" fill="#7BE8C8" text-anchor="middle">Retry-After (429)</text>
+<text x="436" y="830" font-size="11" font-weight="500" fill="#A79FB4">No internal leaks · 422 strips input/ctx</text>
+<rect x="44" y="854" width="780" height="146" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="64" y="880" font-size="13.5" font-weight="700" fill="#F7F1E7">异步任务旁路 · Celery Async Path</text>
+<text x="808" y="880" font-size="11" font-weight="500" fill="#7D7590" text-anchor="end">enqueue only; returns task id now</text>
+<rect x="64" y="892" width="128" height="58" rx="10" fill="#181426" stroke="#352D4D" stroke-width="1.3"/>
+<text x="74" y="910" font-size="11.2" font-weight="700" fill="#FFB454">1. Enqueue</text>
+<text x="74" y="927" font-size="11" font-weight="500" fill="#DDD5E8">generation_task</text>
+<text x="74" y="942" font-size="11" font-weight="500" fill="#A79FB4">hash · one-active</text>
+<rect x="213" y="892" width="128" height="58" rx="10" fill="#181426" stroke="#352D4D" stroke-width="1.3"/>
+<text x="223" y="910" font-size="11.2" font-weight="700" fill="#7BE8C8">RabbitMQ</text>
+<text x="223" y="927" font-size="11" font-weight="500" fill="#DDD5E8">orchestration</text>
+<text x="223" y="942" font-size="11" font-weight="500" fill="#A79FB4">llm · moderation</text>
+<rect x="362" y="892" width="128" height="58" rx="10" fill="#181426" stroke="#352D4D" stroke-width="1.3"/>
+<text x="372" y="910" font-size="11.2" font-weight="700" fill="#7BE8C8">Workers</text>
+<text x="372" y="927" font-size="11" font-weight="500" fill="#DDD5E8">worker-llm</text>
+<text x="372" y="942" font-size="11" font-weight="500" fill="#A79FB4">worker-moderation</text>
+<rect x="511" y="892" width="128" height="58" rx="10" fill="#181426" stroke="#352D4D" stroke-width="1.3"/>
+<text x="521" y="910" font-size="11.2" font-weight="700" fill="#9C8CFF">Redis Events</text>
+<text x="521" y="927" font-size="11" font-weight="500" fill="#DDD5E8">pub/sub broadcast</text>
+<text x="521" y="942" font-size="11" font-weight="500" fill="#A79FB4">done/fail/stale</text>
+<rect x="660" y="892" width="128" height="58" rx="10" fill="#14111F" stroke="#5B5078" stroke-width="1.3" stroke-dasharray="6 5"/>
+<text x="670" y="910" font-size="11.2" font-weight="700" fill="#B9ADFF">SSE (planned)</text>
+<text x="670" y="927" font-size="11" font-weight="500" fill="#DDD5E8">ticket reconnect</text>
+<text x="670" y="942" font-size="11" font-weight="500" fill="#A79FB4">REST fallback</text>
+<path d="M194 921 L211 921" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M343 921 L360 921" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M492 921 L509 921" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<path d="M641 921 L658 921" fill="none" stroke="#A79FB4" stroke-width="1.8" stroke-linecap="round" opacity="0.8" marker-end="url(#rear-muted)"/>
+<text x="64" y="976" font-size="11" font-weight="500" fill="#A79FB4">Request only enqueues + returns task id; provider calls, moderation and writes run in workers; events pushed via SSE (planned)</text>
+<rect x="844" y="744" width="392" height="156" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="862" y="769" font-size="13.5" font-weight="700" fill="#F7F1E7">状态码与错误映射 · Error Map</text>
+<text x="860" y="793" font-size="11.2" font-weight="700" fill="#FF5F7E" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">401</text>
+<text x="898" y="793" font-size="11.2" font-weight="500" fill="#DDD5E8">Unauthenticated · expired token / auth_version</text>
+<text x="860" y="809" font-size="11.2" font-weight="700" fill="#FF5F7E" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">403</text>
+<text x="898" y="809" font-size="11.2" font-weight="500" fill="#DDD5E8">Role or entitlement denied</text>
+<text x="860" y="825" font-size="11.2" font-weight="700" fill="#FFB454" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">404</text>
+<text x="898" y="825" font-size="11.2" font-weight="500" fill="#DDD5E8">Not found · cross-tenant hidden</text>
+<text x="860" y="841" font-size="11.2" font-weight="700" fill="#FFB454" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">409</text>
+<text x="898" y="841" font-size="11.2" font-weight="500" fill="#DDD5E8">STALE_WRITE · idempotency · active task</text>
+<text x="860" y="857" font-size="11.2" font-weight="700" fill="#9C8CFF" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">413</text>
+<text x="898" y="857" font-size="11.2" font-weight="500" fill="#DDD5E8">Payload too large (PAYLOAD_TOO_LARGE)</text>
+<text x="860" y="873" font-size="11.2" font-weight="700" fill="#6FB5FF" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">422</text>
+<text x="898" y="873" font-size="11.2" font-weight="500" fill="#DDD5E8">Validation failed (strips input/ctx)</text>
+<text x="860" y="889" font-size="11.2" font-weight="700" fill="#7BE8C8" font-family="'SFMono-Regular','Menlo','Consolas','Noto Sans SC','PingFang SC','Microsoft YaHei',monospace">429</text>
+<text x="898" y="889" font-size="11.2" font-weight="500" fill="#DDD5E8">Rate limited · Retry-After (IP / tenant api_rpm)</text>
+<rect x="844" y="912" width="392" height="88" rx="16" fill="#181426" stroke="#352D4D" stroke-width="1.5"/>
+<text x="862" y="938" font-size="13.5" font-weight="700" fill="#F7F1E7">S3 上传代理旁路 · :8090</text>
+<text x="860" y="956" font-size="11" font-weight="500" fill="#DDD5E8">1. API presigns POST/PUT (TTL 600s, fixed key/size)</text>
+<text x="860" y="972" font-size="11" font-weight="500" fill="#DDD5E8">2. Browser → :8090 proxy → MinIO / erikwang2013/oss</text>
+<text x="860" y="988" font-size="11" font-weight="500" fill="#A79FB4">3. complete → upload.scan (ClamAV · EXIF · moderation)</text>
+<path d="M48 1022 H1232" stroke="#ffffff" stroke-opacity=".09" stroke-width="1"/><text x="48" y="1047" font-size="12" font-weight="500" fill="#7D7590">TLS termination planned at edge · rate limit fails open with alert if Redis is down · /healthz &amp; /metrics bypass /api/v1</text><text x="1232" y="1047" font-size="12.5" font-weight="600" fill="#A79FB4" text-anchor="end">AI Short Drama Production System · v1.2.0</text>
+</svg>

@@ -1,0 +1,2 @@
+# Track the backend lockfile for reproducible builds (root .gitignore ignores *.lock).
+!uv.lock
