@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>使用说明 · AI 短剧生产系统</title>
 <meta name="description" content="使用说明：已交付的后端生产流程、角色权限、计费与预算、视频导出与平台预设、语音字幕与文字叠加、运行时业务开关、API 版本化与常见问题。v1.3.7（2026-12-28）为安全、计费、可靠性与运维加固：关闭 nginx /upload/ 免签读取旁路（上传代理 :8090 仅 POST/PUT 并拒绝匿名读取）；真实 LLM/ASR 适配器按实际用量与成本结算并接入预扣 / 结算 / 释放，直接扣费补齐租户冻结、每日上限、三级预算与告警，导出拒绝冻结租户，余额不足时按既有约束回滚并失败任务；注册独立限流（20/15 分钟/IP），管理员白名单始终要求引导令牌，SMTP 失败返回 502；脚本 / 分镜入队失败补偿与 503，并发脚本导入标记旧任务 stale 且不覆盖新剧本，废弃上传定时清理并删除对象 / 退还配额，字幕时长与音频大小上限，渲染 2400s 租约 + claim token 防旧 worker 覆盖；Compose 重启 / 日志 / 资源限制，CI 在 push / PR 运行并纳入站点与 Compose / shell 校验，移动导航无 JS 与焦点顺序修复，站点披露不含前端工作台。无数据库迁移，OpenAPI 91 paths / 120 operations（info.version 1.3.7），14 个 Compose 服务不变。">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="keywords" content="使用说明,生产流程,审片,角色权限,计费,credits,API 版本化,/api/v1,API 接口,上传扫描,模型目录,全局限流,429,MinIO,oss,S3 预签名,大模型配置,Provider 预设,FAQ,视频导出,平台预设,render.export,worker-render,ASR,asr_mock,asr_openai,文字叠加,text-overlays,captions,worker-audio,RENDER_ENQUEUE_FAILED,CAPTION_ENQUEUE_FAILED,RENDER_NOT_READY,运行时业务开关,FEATURE_DISABLED,SWITCH_NOT_FOUND,feature_switch,admin switches,registration,tenant_creation,member_invite,file_upload,llm_generation,asr_captions,video_export,billing_hold,feature_disabled">
 <meta name="author" content="艾瑞可 erik">
 <meta name="theme-color" content="#0a0910">
